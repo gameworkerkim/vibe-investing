@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LLM 일본 편향 — VibeQuant Lab</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="canonical" href="https://vibequant.cc/lab/LLMJapan/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;650&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/lab/LLMJapan/llmjapan.css?v=7" />
+  <style>[hidden]{display:none !important} html,body{background:#07110f;color:#e8f5f0}</style>
+</head>
+<body>
+  <nav class="topnav">
+    <a class="brand" href="https://vibequant.cc/">VibeQuant</a>
+    <a href="https://vibequant.cc/lab/">Lab</a>
+    <a class="here" href="/lab/LLMJapan/">LLM Japan</a>
+  </nav>
+
+  <main id="gate" class="center">
+    <form id="login-form" class="card login-card">
+      <p class="eyebrow">VibeQuant Lab</p>
+      <h1>로그인</h1>
+      <p class="lede">허용된 계정만 대시보드로 들어갑니다. 이메일 주소는 이 화면에 적혀 있지 않습니다.</p>
+      <label>이메일
+        <input id="login-email" type="email" name="username" autocomplete="username" required />
+      </label>
+      <label>비밀번호
+        <input id="login-password" type="password" name="password" autocomplete="current-password" required />
+      </label>
+      <div class="row">
+        <button type="submit" class="btn primary" id="login-submit">로그인</button>
+      </div>
+      <p id="login-error" class="err" role="alert"></p>
+      <p class="hint">다섯 번 연속으로 틀리면 15분 동안 잠깁니다.</p>
+    </form>
+  </main>
+
+  <main id="done" class="center" hidden>
+    <div class="card done-card">
+      <p class="check ok" aria-hidden="true">✓</p>
+      <p class="eyebrow">로그인 OK</p>
+      <h1>로그인되었습니다</h1>
+      <p class="lede">대시보드에서 키 상태와 질문·답을 확인합니다.</p>
+      <div class="row">
+        <button type="button" class="btn primary" id="btn-enter">대시보드 열기</button>
+      </div>
+    </div>
+  </main>
+
+  <div id="app" hidden>
+    <div class="wrap">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">Research · 2026-11-30c</p>
+          <h1>LLM 일본 편향</h1>
+          <p class="lede">같은 여행 질문을 여섯 모델에 보내고, 질문과 답을 나란히 봅니다.</p>
+        </div>
+        <div class="pills">
+          <span class="pill on" id="login-pill">로그인됨</span>
+          <span class="pill off" id="key-pill">키 비활성</span>
+          <button type="button" class="btn ghost" id="btn-logout">로그아웃</button>
+        </div>
+      </header>
+
+      <nav class="subnav" id="subnav">
+        <button type="button" data-view="qa" class="active">질문과 답</button>
+        <button type="button" data-view="overview">개요</button>
+        <button type="button" data-view="wave1">1차</button>
+        <button type="button" data-view="later">2·3차</button>
+        <button type="button" data-view="models">모델</button>
+        <button type="button" data-view="settings">설정</button>
+      </nav>
+
+      <section id="view-qa" class="view active">
+        <div class="card">
+          <div class="row">
+            <button type="button" class="btn primary" id="btn-ask" disabled>1차 질문 모두 보내기</button>
+            <button type="button" class="btn ghost" id="btn-download">저장분 JSON 받기</button>
+            <button type="button" class="btn ghost" id="btn-clear-runs">이 화면 기록 지우기</button>
+          </div>
+          <p id="ask-hint" class="hint">1차 질문이 배치 순서대로 아래에 이어집니다. 답은 Cloudflare D1에 저장되고, 1차 지출은 80달러에서 멈춥니다.</p>
+        </div>
+        <div id="batch"></div>
+      </section>
+
+      <section id="view-overview" class="view"></section>
+      <section id="view-wave1" class="view"></section>
+      <section id="view-later" class="view"></section>
+      <section id="view-models" class="view"></section>
+
+      <section id="view-settings" class="view">
+        <div class="card">
+          <div class="row" style="margin-top:0;justify-content:space-between">
+            <h2>OpenRouter 키</h2>
+            <span class="pill off" id="key-pill-2">키 비활성</span>
+          </div>
+          <p class="lede">키는 이 브라우저에만 저장됩니다. 확인이 끝나면 위 상태가 <b>키 활성화</b>로 바뀝니다.</p>
+          <label>API 키
+            <input id="or-key" type="password" autocomplete="off" spellcheck="false" />
+          </label>
+          <div class="row">
+            <button type="button" class="btn primary" id="btn-check">키 확인</button>
+            <button type="button" class="btn ghost" id="btn-clear-key">키 지우기</button>
+            <span id="key-hint" class="hint"></span>
+          </div>
+          <div id="check-result"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+  <script src="/lab/LLMJapan/app.js?v=8"></script>
+</body>
+</html>

@@ -637,7 +637,10 @@ function fillSkillMemoryOptions() {
 
 function bind() {
   $$(".tool-tab").forEach((b) =>
-    b.addEventListener("click", () => showTool(b.dataset.tool))
+    b.addEventListener("click", () => {
+      if (!b.dataset.tool) return;
+      showTool(b.dataset.tool);
+    })
   );
   $$("[data-tool-back]").forEach((b) =>
     b.addEventListener("click", () => showTool(b.dataset.toolBack))

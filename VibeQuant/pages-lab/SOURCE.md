@@ -48,4 +48,5 @@ Do not set Root Directory to `CASSANDRA AI` on the monorepo unless you accept th
 |---|---|
 | App source | [`TokenForge/`](https://github.com/gameworkerkim/vibe-investing/tree/main/TokenForge) |
 | Worker API | `POST /api/v1/tokenforge/*` on `vibequant-api` |
-| Lab UI | same `pages/lab/` files as above. Tabs: **TokenForge** (default), **VaultGuard** (soon). |
+| Lab UI | same `pages/lab/` files as above. Tabs: **TokenForge** (default), **VaultGuard** (soon), **LLM Japan** → `/lab/LLMJapan/`. |
+| LLM Japan | static `pages/lab/LLMJapan/`. Login and OpenRouter check: `pages/functions/api/llmjapan/[[path]].js`. Study files: `01.Trading Strategy/Research-on-LLM-Bias-Toward-Japan/`. |

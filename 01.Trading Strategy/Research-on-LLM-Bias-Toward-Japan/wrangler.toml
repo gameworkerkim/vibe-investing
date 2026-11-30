@@ -1,0 +1,22 @@
+name = "llm-travel-bias"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# 1분마다 BATCH_SIZE건 처리. 무료 플랜: 호출당 외부 요청 50건, 동시 연결 6개, CPU 10ms
+[triggers]
+crons = ["* * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "llm_travel_bias"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"   # wrangler d1 create llm_travel_bias 의 출력값
+
+[vars]
+BATCH_SIZE = "6"
+MAX_TOKENS = "4000"
+TEMPERATURE = "1"
+REASONING_EFFORT = "low"   # 비우면 reasoning 파라미터를 보내지 않는다
+MAX_ATTEMPTS = "3"
+BUDGET_USD = "80"        # 1차 상한. 응답 usage.cost 누적이 이 값에 닿으면 새 작업을 잡지 않는다. 키 한도는 100달러.
+
+# 비밀값은 wrangler secret put 으로 등록한다: OPENROUTER_API_KEY, RUN_TOKEN
