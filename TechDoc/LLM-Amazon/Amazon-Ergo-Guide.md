@@ -340,17 +340,9 @@ OpenAI 호환 API를 지원하므로 기존 OpenAI SDK 코드의 `base_url`과 �
 
 ### 8.4 연동 구조 요약
 
-```
-[개발자 도구]                 [AWS 관리형 경로]                    [실행 하드웨어]
-OpenCode / Codex CLI  ──┐
-Claude Code + LiteLLM ──┼─>  Bedrock (global./us. 프로파일)  ──>  Trainium3 (400+ tok/s)
-Kiro                  ──┤                                   └─>  Trainium3SR (Turbo, 프리뷰)
-AgentCore harness     ──┘
-자사 애플리케이션      ───>  SageMaker AI (미세조정·호스팅)
+## AWS 실행 아키텍처
 
-[자체 운영 경로]
-Hugging Face 가중치  ──>  vLLM / SGLang  ──>  자체 GPU 클러스터 또는 trn3.48xlarge
-```
+![Amazon Ergo 실행 아키텍처](./amazon-ergo-architecture.png)
 
 ---
 
