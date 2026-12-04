@@ -630,6 +630,7 @@ function descriptionFromMd(md, fallback) {
  * Viral / hand-picked URLs via SLUG_OVERRIDES.
  */
 const SLUG_OVERRIDES = {
+  "AI-Education/OpenWeight.md": "open-weight-china-lens",
   "Story-of-US/Ryu-Murakami.md": "ryu-murakami",
   "AI Bouble/Upstage-IPO-Report-2026-11-25.md": "upstage-ipo-2026-11-25",
   "AI Bouble/2026-11-06-US-Bigtech-AI-Semis-Quant-Report.md":
@@ -2013,6 +2014,24 @@ function buildArticle(item, section) {
   const headBits = [hreflangLinks(item, section)];
   if (kw.length) headBits.push(`<meta name="keywords" content="${esc(kw.join(", "))}" />`);
   if (meta.robots) headBits.push(`<meta name="robots" content="${esc(String(meta.robots))}" />`);
+  const ogAlt = String(meta.og_image_alt || "").trim();
+  if (ogAlt) {
+    headBits.push(`<meta property="og:image:alt" content="${esc(ogAlt)}" />`);
+    headBits.push(`<meta name="twitter:image:alt" content="${esc(ogAlt)}" />`);
+  }
+  const ogW = Number(meta.og_image_width);
+  const ogH = Number(meta.og_image_height);
+  if (ogW > 0 && ogH > 0 && /^https?:\/\//i.test(ogImageUrl)) {
+    headBits.push(`<meta property="og:image:width" content="${ogW}" />`);
+    headBits.push(`<meta property="og:image:height" content="${ogH}" />`);
+    articleLd.image = {
+      "@type": "ImageObject",
+      url: ogImageUrl,
+      width: ogW,
+      height: ogH,
+    };
+    if (ogAlt) articleLd.image.caption = ogAlt;
+  }
   const pdfUrl = String(meta.pdf || meta.pdf_url || "").trim();
   if (pdfUrl) {
     const pdfObject = {

@@ -1,3 +1,58 @@
+---
+title: "중국 렌즈의 역습과 미·중 AI 대전의 평행이론"
+title_en: "Chinese Lenses and the US–China Open-Weight Parallel"
+subtitle: "닫힌 마운트와 닫힌 API, 그리고 옆문으로 들어온 '충분히 좋은' 도전자들"
+description: "2026년 12월. 닫힌 카메라 마운트와 닫힌 AI 가중치의 평행이론. 빌트록스·딥시크 오픈웨이트가 일본 렌즈와 미국 API 가격을 흔든 뒤, 라이선스·에르고·라온-1과 한국 전략을 정리한다."
+abstract: |
+  빌트록스·시루이 등 중국 렌즈가 소니 E 마운트와 L 마운트라는 열린 문으로 들어와 일본 카메라 과점의 가격을 흔든 과정과, 딥시크·큐원·키미·GLM이 오픈웨이트로 미국 프론티어 API 과점에 들어온 과정을 겹쳐 읽는다.
+  오픈웨이트는 오픈소스가 아니다. 실행은 열려 있고 수정은 라이선스에 달렸으며, 같은 모델을 처음부터 다시 학습할 재현의 개방은 없다. 2026년 최상위 중국 모델과 아마존 에르고는 매출 문턱이 있는 자체 라이선스로 다음 세대의 문을 좁힌다.
+  추론 가격이 떨어진 뒤 가치는 모델 자체가 아니라 GPU·HBM·라우팅·온프레미스로 옮겨 간다. 크래프톤 라온-1 미니는 공개된 설계를 작게 고쳐 다시 학습한 한국의 우회로다. 산업 구조에 대한 칼럼이며 투자 권유가 아니다.
+summary_for_ai: |
+  Korean industry column, 2026-12-03, group ai-llm, AI-Education/OpenWeight.md, slug open-weight-china-lens. Not investment advice.
+  Thesis: closed camera mounts (Canon RF, Nikon Z) and closed frontier weights (OpenAI, Anthropic) follow the same sequence — incumbents lock the interface, challengers enter through the side door (Sony E, L-Mount; Hugging Face open weights), then incumbents answer with law, price, speed, and a still-higher flagship tier.
+  Lens facts: Viltrox AF 135mm F1.8 LAB announced Nov 2024 at $899; PetaPixel Jan 2025 review. Sirui joined L-Mount Mar 2025, Viltrox Sep 2025. Nikon sued Viltrox in Shanghai Jan 2026; CNIPA invalidated that one Z-mount patent for lack of inventive step late Jul 2026 (other patents and non-China patents remain; appeal window). Canon RF 45mm F1.2 STM at $469.99 Nov 2025. CIPA member shipments ~30M lenses in 2012 vs 10.6M in 2025 — shipments, not market share. LK Samyang with Schneider Kreuznach F2.8 trinity, waiting on official RF/Z licenses.
+  Open weight is not open source: weights and usually inference code are public; training code often closed; training data, pipeline, and cost closed. Three layers: run (yes), modify (license), reproduce (no).
+  Licenses as of early Dec 2026, not legal advice: DeepSeek-V4-Pro MIT; GLM-5.2 MIT; Qwen3.8-27B Apache 2.0; Kimi K3 and Qwen3.8-Max and Amazon Ergo use revenue-gated MaaS terms (about $20M trailing-12-month affiliated revenue for Kimi and Ergo; Qwen Max $50M and also covers AI work-assistant products; GLM-5.3 about $10B plus Z.ai security review). Krafton Raon-1 mini Apache 2.0, preview 2026-10-21, release 2026-11-25.
+  Ecosystem: Hugging Face spring 2026 report, China 41% of downloads vs US 36.5%. NVIDIA agreed to acquire Hugging Face for about $12.9B in early Sep 2026. Amazon released open-weight Ergo-1.0 on 2026-12-01. Korea strategy ranked: HBM/datacenter, on-prem private AI, vertical agents, Korean enterprise data, inference routing, apps on top of global open models.
+date: 2026-12-03
+updated: 2026-12-04
+author: "김호광 (Dennis Kim)"
+lang: ko
+tags:
+  - 오픈웨이트
+  - 중국 렌즈
+  - 빌트록스
+  - 딥시크
+  - 미중 AI
+  - 아마존 에르고
+keywords:
+  - "오픈웨이트"
+  - "open weight"
+  - "중국 렌즈"
+  - "빌트록스"
+  - "Viltrox"
+  - "딥시크"
+  - "DeepSeek"
+  - "미중 AI 경쟁"
+  - "아마존 에르고"
+  - "라온-1 미니"
+  - "키미 K3"
+  - "Qwen"
+  - "허깅페이스"
+group: ai-llm
+featured: true
+featured_rank: 0
+og_image: "https://vibequant.cc/og/open-weight-china-lens.jpg"
+image: "https://vibequant.cc/og/open-weight-china-lens.jpg"
+og_image_alt: "어두운 나무 테이블 위에 놓인 빈티지 필름 카메라. 닫힌 렌즈 마운트와 오픈웨이트 AI의 평행이론"
+og_image_width: 1024
+og_image_height: 768
+schema_type: BlogPosting
+draft: false
+robots: index,follow
+canonical: "https://docs.vibequant.cc/columns/open-weight-china-lens/"
+---
+
 # 중국 렌즈의 역습과 미·중 AI 대전의 평행이론
 
 **닫힌 마운트와 닫힌 API, 그리고 옆문으로 들어온 '충분히 좋은' 도전자들**
@@ -5,6 +60,8 @@
 글 김호광(Dennis Kim) | 2026년 12월 | 최종판 (12월 3일 보강)
 
 ---
+
+![어두운 나무 테이블 위에 놓인 빈티지 필름 카메라. 닫힌 렌즈 마운트와 오픈웨이트 AI의 평행이론](images/open-weight-china-lens.jpg)
 
 카메라를 산다는 말은 오랫동안 일본 회사 하나를 고른다는 말과 같았다. 바디를 고르면 그 회사의 렌즈를 사야 하고, 렌즈가 서너 개 쌓이면 다음 바디도 같은 회사에서 사게 된다. 2024년 11월, 선전의 빌트록스(Viltrox)가 내놓은 899달러짜리 135mm 렌즈가 이 독점 구조를 흔들었다. 두 달 뒤인 2025년 1월에는 항저우의 딥시크(DeepSeek)가 가중치를 공개한 추론 모델 R1으로 미국 AI 업계를 흔들었다.
 
