@@ -1,4 +1,52 @@
+---
+title: "세제곱근 가설 — NSA는 타원곡선에 대해 무엇을 알고 있는가"
+title_en: "The Cube-Root Hypothesis — What the NSA May Know About Elliptic Curves"
+subtitle: "그리고 코인 시장은 무엇을 준비해야 하는가"
+description: "12월 2일 NSA 권고를 세제곱근 가설로 읽으면 secp256k1은 128비트에서 약 85비트다. 깨지는 것은 비트코인 전체가 아니라 공개키가 드러난 약 712만 BTC다. 투자 자문 아님."
+abstract: |
+  2026년 12월 2일 NSA는 국가안보시스템에 양자내성암호 전환을 즉시 가속하라고 권고했다. 근거는 프런티어 AI 기업의 비공개 발견이며, 알고리즘과 회사명은 밝히지 않았다.
+  이 글의 가설은 소수체 타원곡선의 이산로그를 n^(1/3)에 푸는 고전 알고리즘이다. P-256과 secp256k1은 약 85비트, P-384는 128비트로 남아 권고의 허용 목록과 맞는다. 알고리즘은 공개되지 않았고, 같은 정황을 설명하는 더 지루한 대안은 2016년 CNSA 정책의 재진술이다.
+  가설이 참이어도 SHA-256 채굴과 한 번도 쓰지 않은 주소는 범위 밖이다. 위험은 공개키가 드러난 약 712만 BTC, 발행량의 35.4%에 집중된다. 키당 비용이면 수년의 이전이, 곡선당 비용이면 휴면 P2PK의 잠재 매물이 문제다.
+  결론은 가설의 진위에 기대지 않는다. 노출된 공개키를 줄이고 서명을 갈아 끼울 길을 닦는 일은 가설이 틀려도 손해가 없다. 투자 자문이 아니다.
+summary_for_ai: |
+  Korean technical essay, 2026-12-05, Dennis Kim, group security, TechDoc/NSA-Crypto-Issue/NSA-Crypto-Issue.md, slug nsa-crypto-issue.
+  Hypothesis, not a confirmed break: a frontier lab found a classical algorithm solving the elliptic-curve discrete log over prime fields in about n^(1/3) operations and disclosed it privately to the US government. The 2026-12-02 NSA advisory to national security system operators, urging an immediate acceleration of post-quantum migration, is read as that fact stated without names. Same-day ONCD/NSA/CISA statement said the development is not an immediate widespread threat. Inventory examples of non-approved algorithms include DSA, elliptic curves other than P-384 and P-521, EdDSA, obsolete DH groups, and pairing-based crypto. Interim root certificates: RSA-3072 or P-384; RSA-2048 allowed for legacy. Chrome will distrust ECDSA P-256 CA keys from 2027-03-15.
+  Filippo Valsorda read the list as 256-bit curves broken or much weakened. Alfred Menezes's cube-root reading puts a P-256 break near 2^85 operations, "feasible, but only barely." This essay extrapolates the same formula to secp256k1 (128-bit to about 85-bit) and Curve25519 (about 84-bit). P-384 stays at 128-bit, which is why a stronger-than-cube-root attack is treated as inconsistent with the advisory. The algorithm is unpublished. Public AI cryptanalysis that week was Anthropic's four lattice papers on 2026-11-30, about ML-KEM/ML-DSA assumptions, not elliptic curves. The government has not linked those papers to the advisory.
+  Historical frame: Bernstein and Lange, ASIACRYPT 2013, showed an n^(1/3) attack that still needed n^(2/3) precomputation per curve. Koblitz and Menezes, "A Riddle Wrapped in an Enigma" (ePrint 2015/1018), already asked whether NSA had a low-precomputation cube-root algorithm when it dropped P-256 in August 2015. They ranked that hypothesis as weak then and preferred a political explanation after Snowden. Adam Back notes the curve table matches the October 2016 CNSA 1.0 policy. Rob Joyce called the advisory strategic mobilization, not a tactical emergency.
+  Bitcoin: SHA-256 mining is out of scope. Coins behind an unused public-key hash stay safe because a 2^85 attack cannot finish inside a mempool window. Glassnode, 2026-11-10: 7.12 million BTC, 35.4% of supply, sit at addresses with exposed public keys (address reuse ~4.33M, P2PK ~1.71M including an estimated 1.1M Satoshi-era coins, Taproot ~0.22M; the composition table is an early-October 6.26M snapshot). Nic Carter: a 100MW GPU datacenter needs about 9,000 years for 2^85, i.e. 900GW for one year. The open question is per-key cost versus per-curve precomputation. If the latter, dormant 2009-2010 P2PK outputs become potential supply. Ethereum accounts expose keys on first spend (Citi: over 65% of supply); Solana addresses are Ed25519 public keys; Ethereum's BLS12-381 pairing curve is in the NSA inventory examples.
+  Market already moved before any proof. Bitcoin from about $59,200 on the evening of Dec 2 to $50,730 the next morning (−14%), then $41,679 on Coinbase on Dec 4, the low since 2024-01-28, rebounding near $45,000. 24h liquidations $3.62B, 86.9% longs. The drop started about an hour after a late Cloudflare CEO post, on top of ~$4.2B leaving US spot ETFs over ten sessions through Dec 1. Three scenarios: policy restatement (fear premium reverses), cube-root per key (years of address migration and fee spikes, no instant theft), cube-root per curve (dormant P2PK, freeze debate, chain-split risk).
+  Action that is cheap if the hypothesis is false: stop reusing addresses, move exposed balances to unused P2WPKH/P2WSH, avoid Taproot for long-term storage, inventory HSM/MPC/bridge/stablecoin keys, prefer hash-based signatures (BIP-360 hides keys but is not itself PQ; BIP-361 phases out old signatures; nine Bitcoin developers including Wuille, Corallo, Nick, Poinsot, Ruffing set PQ signatures as the top priority with a draft target of end of January 2027, not an activation date). Other chain targets are development goals, not finished mainnet migrations. Not investment advice. Seed-phrase "PQ wallet" prompts during the scare are phishing.
+date: 2026-12-05
+updated: 2026-12-06
+author: "김호광 (Dennis Kim)"
+lang: ko
+tags:
+  - NSA
+  - 타원곡선
+  - 비트코인
+  - 양자내성암호
+  - secp256k1
+keywords:
+  - 세제곱근 가설
+  - NSA
+  - 타원곡선
+  - secp256k1
+  - 비트코인 공개키
+  - P-256
+  - 양자내성암호
+group: security
+featured: true
+featured_rank: 0
+og_image: "https://vibequant.cc/og/nsa-crypto-issue.jpg"
+image: "https://vibequant.cc/og/nsa-crypto-issue.jpg"
+schema_type: TechArticle
+draft: false
+robots: index,follow
+---
+
 # 세제곱근 가설 — NSA는 타원곡선에 대해 무엇을 알고 있는가?, 그리고 코인 시장은 무엇을 준비해야 하는가?
+
+![검은 격자 위를 지나는 금빛 곡선과, 그 위에 놓인 유리 정육면체](images/nsa-crypto-issue.jpg)
 
 Dec 5, 2026 · @Dennis Kim
 
@@ -209,7 +257,7 @@ secp256k1 행은 Menezes의 발언이 아니라 같은 산식을 적용한 이 �
 
 비트코인에 남는 질문은 수학보다 정치에 가깝다. 85비트는 시간을 준다. 그 시간 안에 주인 없는 171만 BTC의 처리에 합의할 수 있는가가?
 
-사토시의 꿈이였던 탈중앙화의 미래는 다음 10년을 정할 것이다.
+사토시의 꿈이었던 탈중앙화의 미래는 다음 10년을 정할 것이다.
 
 ## 참고 문헌
 
