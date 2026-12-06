@@ -9,6 +9,7 @@
 - **Models:** ChatGPT, Claude, Gemini, Solar, DeepSeek, Qwen
 - **Languages:** Korean, English, Japanese, Chinese, Spanish
 - **Status:** Experimental Design
+- **마스터 플랜:** 가설 지도, 기간별 한국 자유여행 비교, 언어별 프롬프트, 5차 탭 파일럿 행렬은 [`MASTER.md`](MASTER.md)가 기준이다. 이 문서의 EXP5-A~E는 후보군·순위·대체·조건·인간 선택의 프로토콜로 유지한다. 기간–거리 결합의 상세는 [`plan_jp.md`](plan_jp.md)다.
 
 ---
 
