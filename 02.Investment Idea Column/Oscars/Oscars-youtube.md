@@ -1,4 +1,52 @@
+---
+title: "오스카, 유튜브의 품에 안기다"
+title_en: "The Oscars Move Into YouTube's Arms"
+subtitle: "영화 시상식이 플랫폼의 콘텐츠가 된 순간"
+description: "2029년부터 오스카 전 세계 중계는 유튜브로 넘어간다. 5년 4억 1,500만 달러, ABC 마지막 해보다 44% 적은 대가로 아카데미가 산 것은 도달이고, 구글이 쥔 것은 쇼의 거부권이다."
+abstract: |
+  2025년 12월 17일 아카데미는 2029~2033년 오스카 전 세계 독점 중계권을 유튜브에 넘긴다고 발표했다. 1976년부터 이어진 ABC 체제는 2028년 제100회로 끝난다.
+  2026년 12월 3일 MSRB 공시로 드러난 금액은 5년 총 4억 1,500만 달러, 연평균 8,300만 달러다. ABC 마지막 해 1억 4,930만 달러보다 약 44% 적다. 수익 배분은 없다.
+  아카데미가 산 것은 스폰서십, 미국 밖 관객, 1년 내내 열린 채널이다. 구글은 광고 판매권, 해외 재판매권, 오락적 가치·제작·포맷에 대한 의견권과 중대 변경 거부권을 갖는다. 수상작 선정은 회원 투표에 남는다.
+  추천 알고리즘이 어떤 장면을 기억으로 남길지는 계약서 밖에 있다. 투자 권유가 아니다.
+summary_for_ai: |
+  Korean column, 2026-12-06, Dennis Kim, group industry, Oscars/Oscars-youtube.md, slug oscars-youtube.
+  AMPAS announced 2025-12-17 that YouTube gets exclusive global rights to the Oscars and other Academy content from the 101st ceremony in 2029 through 2033. ABC/Disney, the broadcaster since 1976, ends with the 100th show in 2028.
+  MSRB filing disclosed around 2026-12-03: YouTube pays $415 million over five years, about $83 million a year, with no revenue share. ABC's last two years were $145 million (2027) and $149.3 million (2028), so the rights fee falls about 44% versus the final ABC year. Disney was not willing to pay $100 million-plus on renewal, so the real choice was a cut network deal versus a global free platform.
+  Academy expects about $50 million extra over five years from sponsorship and naming rights. Ceremony moves from the Dolby Theatre to L.A. Live in 2029. Sponsorship in named categories (finance, aviation, hotels, luxury fashion, spirits) can be sold without Google approval; Google competitors are excluded.
+  Audience: US viewers peaked near 55 million in 1998, bottomed at 10.4 million in 2021, recovered to 19.7 million in 2025, then 17.86 million in 2026 (−9%). Same night social exposure rose 42% past 180 million. CEO Bill Kramer says more people watch outside the US than inside, but 2019 international rights were only about 12% of the fee. YouTube was 15.8% of US TV time in August 2026 Nielsen Gauge versus 17.5% for all broadcast.
+  Rights split: Academy keeps the vote and production costs; Google/YouTube sell global ads, resell ex-US rights, hold the VOD window at least four weeks, and can consult and veto material changes to entertainment value, production, and format. The unwritten edit is the recommendation algorithm, previewed by the 2022 Will Smith clip outrunning the 16.6 million live US audience.
+  Parallel exits: Emmys to Prime Video from 2027 (reported $15 million a year, free to non-subscribers); Actor Awards (ex-SAG) on Netflix from 2024; ACM Awards on Prime from 2022; Grammys leave CBS for ABC/Disney+/Hulu in 2027.
+  2026 ceremony: Warner Bros. 11 wins; Netflix 7 trophies but not the top prizes; Best Picture was the theatrical, film-shot One Battle After Another. CODA remains the only streaming Best Picture. Not investment advice.
+date: 2026-12-06
+updated: 2026-12-06
+author: "김호광 (Dennis Kim)"
+lang: ko
+tags:
+  - 오스카
+  - 유튜브
+  - 아카데미
+  - 시상식
+  - 미디어
+keywords:
+  - 오스카
+  - 유튜브
+  - 아카데미상
+  - AMPAS
+  - ABC
+  - 시상식 중계권
+group: industry
+featured: true
+featured_rank: 0
+og_image: "https://vibequant.cc/og/oscars-youtube.jpg"
+image: "https://vibequant.cc/og/oscars-youtube.jpg"
+schema_type: BlogPosting
+draft: false
+robots: index,follow
+---
+
 # 오스카, 유튜브의 품에 안기다 - 영화 시상식이 플랫폼의 콘텐츠가 된 순간
+
+![금빛 오스카 트로피 여러 개를 들고 있는 봉준호](images/oscars-youtube.jpg)
 
 Dec 6, 2026 · @Dennis Kim
 
@@ -18,7 +66,7 @@ Dec 6, 2026 · @Dennis Kim
 
 문제는 그 하룻밤의 관객이 줄었다는 것이다. 미국 내 시청자는 〈타이타닉〉이 휩쓴 1998년 약 5,500만 명으로 정점을 찍은 뒤 내리막을 걸었다. 팬데믹 한복판인 2021년에는 1,040만 명으로 바닥을 쳤고, 2025년 1,970만 명까지 회복했다가 [2026년 제98회 시상식에서 1,786만 명으로 다시 9% 줄었다](https://globalnews.ca/news/11735922/2026-oscars-ratings-viewers).
 
-역설적인 것은 이 숫자로도 오스카가 2025\~26 시즌 미국 프라임타임 예능 프로그램 1위라는 점이다. 오스카가 약해진 것이 아니라 오스카를 실어 나르던 지상파라는 그릇이 작아진 것이다. 아카데미가 풀어야 했던 문제는 '쇼를 어떻게 고칠 것인가?'가 아니라 '흥행이 되는 ㅇ떤 그릇으로 옮겨 탈 것인가?'였다.
+역설적인 것은 이 숫자로도 오스카가 2025\~26 시즌 미국 프라임타임 예능 프로그램 1위라는 점이다. 오스카가 약해진 것이 아니라 오스카를 실어 나르던 지상파라는 그릇이 작아진 것이다. 아카데미가 풀어야 했던 문제는 '쇼를 어떻게 고칠 것인가?'가 아니라 '흥행이 되는 어떤 그릇으로 옮겨 탈 것인가?'였다.
 
 ## 오스카는 왜 이런 선택을 했을까?
 
@@ -46,7 +94,7 @@ Dec 6, 2026 · @Dennis Kim
 
 미국 안에서도 저울은 이미 기울었다. 닐슨 집계에서 유튜브는 2026년 8월 미국 TV 시청 시간의 [15.8%를 차지해 역대 최고치](https://ppc.land/youtube-gains-record-15-8-of-us-tv-time-in-nielsens-august-gauge/)를 기록했다. 같은 달 지상파 전체의 점유율이 17.5%였다. 유튜브라는 앱 하나가 지상파 방송 전체와 맞먹는 TV 시청 시간을 가져가는 시대에, 크레이머의 말대로 ["하지 않는 쪽이 오히려 위험"](https://www.tubefilter.com/2026/09/29/academy-awards-oscars-youtube-zurich-film-festival/)했다.
 
-### 미디어 송출 전략의 변하, 하룻밤에서 365일로
+### 미디어 송출 전략의 변화, 하룻밤에서 365일로
 
 계약 대상은 시상식 하나가 아니다. 레드카펫과 백스테이지, 후보 발표, 거버너스 어워즈, 후보자 오찬, 학생 아카데미상, 과학기술상, 회원·감독 인터뷰, 영화 교육 프로그램, 팟캐스트가 모두 오스카 유튜브 채널로 들어간다. 구글 아트 앤 컬처는 5,200만 점이 넘는 아카데미 소장품 일부의 디지털화도 돕는다.
 

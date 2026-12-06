@@ -631,6 +631,7 @@ function descriptionFromMd(md, fallback) {
  */
 const SLUG_OVERRIDES = {
   "AI-Education/OpenWeight.md": "open-weight-china-lens",
+  "Oscars/Oscars-youtube.md": "oscars-youtube",
   "Story-of-US/Ryu-Murakami.md": "ryu-murakami",
   "AI Bouble/Upstage-IPO-Report-2026-11-25.md": "upstage-ipo-2026-11-25",
   "AI Bouble/2026-11-06-US-Bigtech-AI-Semis-Quant-Report.md":

@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>아마존 에르고(Amazon Ergo) 마스터 가이드 — VibeQuant</title>
+  <meta name="description" content="기준일: 2026 12 02 (에르고 공개 다음 날) 대상 독자: 에르고 도입을 검토하는 개발 리더, 인프라·보안 담당자 작성 근거: AWS Bedrock 공식 모델 카드와 코딩 도구 가이드, Hugging Face 모델 카드, 주요 매체 보도, 첨부 초안. 수치의 출처는…" />
+  <link rel="canonical" href="https://tech.vibequant.cc/tech/llm-amazon-amazon-ergo-guide/" />
+  <meta property="og:title" content="아마존 에르고(Amazon Ergo) 마스터 가이드" />
+  <meta property="og:description" content="기준일: 2026 12 02 (에르고 공개 다음 날) 대상 독자: 에르고 도입을 검토하는 개발 리더, 인프라·보안 담당자 작성 근거: AWS Bedrock 공식 모델 카드와 코딩 도구 가이드, Hugging Face 모델 카드, 주요 매체 보도, 첨부 초안. 수치의 출처는…" />
+  <meta property="og:url" content="https://tech.vibequant.cc/tech/llm-amazon-amazon-ergo-guide/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="VibeQuant" />
+  <meta property="og:image" content="https://vibequant.cc/og-default.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://vibequant.cc/og-default.png" />
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32.png" />
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../css/content.css?v=9" />
+  
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"아마존 에르고(Amazon Ergo) 마스터 가이드","description":"기준일: 2026 12 02 (에르고 공개 다음 날) 대상 독자: 에르고 도입을 검토하는 개발 리더, 인프라·보안 담당자 작성 근거: AWS Bedrock 공식 모델 카드와 코딩 도구 가이드, Hugging Face 모델 카드, 주요 매체 보도, 첨부 초안. 수치의 출처는…","author":{"@type":"Person","@id":"https://vibequant.cc/about/#person","name":"Dennis Kim","alternateName":"김호광","url":"https://vibequant.cc/about/","email":"gameworker@gmail.com","identifier":"https://orcid.org/0009-0002-0962-2175","sameAs":["https://github.com/gameworkerkim/gameworkerkim/blob/main/README.md","https://github.com/gameworkerkim","https://www.linkedin.com/in/testcode/","https://orcid.org/0009-0002-0962-2175","https://papers.ssrn.com/sol3/cf_dev/AbsByAuth.cfm?per_id=11276088","https://www.etnews.com/20260223000270"]},"publisher":{"@type":"Organization","@id":"https://vibequant.cc/#organization","name":"VibeQuant","url":"https://vibequant.cc/","logo":{"@type":"ImageObject","url":"https://vibequant.cc/og-default.png"},"sameAs":["https://github.com/gameworkerkim/vibe-investing","https://github.com/gameworkerkim","https://orcid.org/0009-0002-0962-2175","https://papers.ssrn.com/sol3/cf_dev/AbsByAuth.cfm?per_id=11276088","https://www.etnews.com/20260223000270","https://www.linkedin.com/in/testcode/"],"founder":{"@id":"https://vibequant.cc/about/#person"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://tech.vibequant.cc/tech/llm-amazon-amazon-ergo-guide/"},"isBasedOn":"https://github.com/gameworkerkim/vibe-investing/blob/main/TechDoc/LLM-Amazon/Amazon-Ergo-Guide.md","image":"https://vibequant.cc/og-default.png","url":"https://tech.vibequant.cc/tech/llm-amazon-amazon-ergo-guide/","datePublished":"2026-12-02","dateModified":"2026-12-02","inLanguage":"ko","keywords":"LLM · 에이전트, LLM-Amazon"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"VibeQuant","item":"https://vibequant.cc/"},{"@type":"ListItem","position":2,"name":"Tech","item":"https://tech.vibequant.cc/tech/"},{"@type":"ListItem","position":3,"name":"아마존 에르고(Amazon Ergo) 마스터 가이드","item":"https://tech.vibequant.cc/tech/llm-amazon-amazon-ergo-guide/"}]}</script>
+</head>
+<body class="content-body">
+  <header class="site-top">
+    <a class="site-brand" href="https://vibequant.cc/">VibeQuant</a>
+    <nav class="site-nav" aria-label="Primary">
+      <a class="site-nav-link" href="https://docs.vibequant.cc/columns/">Columns</a>
+        <a class="site-nav-link is-active" href="https://tech.vibequant.cc/tech/">Tech</a>
+        <a class="site-nav-link" href="https://play.vibequant.cc/play/">Play</a>
+        <a class="site-nav-link" href="https://cti.vibequant.cc/cti/">CTI</a>
+        <a class="site-nav-link" href="https://vibequant.cc/essays/">Essay</a>
+        <a class="site-nav-link" href="https://vibequant.cc/lab/">Lab</a>
+        <a class="site-nav-link" href="https://vibequant.cc/research/">Research</a>
+        <a class="site-nav-link" href="https://github.com/gameworkerkim/vibe-investing" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="site-nav-link" href="https://vibequant.cc/about/">About</a>
+    </nav>
+  </header>
+  
+  <main class="article-wrap">
+    <p class="crumb"><a href="../../tech/">Tech</a> · LLM · 에이전트</p>
+    <article class="article">
+      <header class="article-head">
+        <p class="eyebrow">LLM · 에이전트</p>
+        <h1>아마존 에르고(Amazon Ergo) 마스터 가이드</h1>
+        <p class="article-dates"><time datetime="2026-12-02">발행 2026.12.02</time> · 주제 LLM · 에이전트 · LLM-Amazon</p>
+        
+        <p class="lede">기준일: 2026 12 02 (에르고 공개 다음 날) 대상 독자: 에르고 도입을 검토하는 개발 리더, 인프라·보안 담당자 작성 근거: AWS Bedrock 공식 모델 카드와 코딩 도구 가이드, Hugging Face 모델 카드, 주요 매체 보도, 첨부 초안. 수치의 출처는…</p>
+        
+        <nav class="share-bar" aria-label="공유" data-url="https://tech.vibequant.cc/tech/llm-amazon-amazon-ergo-guide/" data-title="아마존 에르고(Amazon Ergo) 마스터 가이드" data-text="기준일: 2026 12 02 (에르고 공개 다음 날) 대상 독자: 에르고 도입을 검토하는 개발 리더, 인프라·보안 담당자 작성 근거: AWS Bedrock 공식 모델 카드와 코딩 도구 가이드, Hugging Face 모델 카드, 주요 매체 보도, 첨부 초안. 수치의 출처는…" data-lang="ko">
+  <span class="share-label">공유</span>
+  <a class="share-btn" data-share="x" href="https://twitter.com/intent/tweet?url=https%3A%2F%2Ftech.vibequant.cc%2Ftech%2Fllm-amazon-amazon-ergo-guide%2F&amp;text=%EC%95%84%EB%A7%88%EC%A1%B4%20%EC%97%90%EB%A5%B4%EA%B3%A0(Amazon%20Ergo)%20%EB%A7%88%EC%8A%A4%ED%84%B0%20%EA%B0%80%EC%9D%B4%EB%93%9C" target="_blank" rel="noopener noreferrer">X</a>
+  <a class="share-btn" data-share="facebook" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Ftech.vibequant.cc%2Ftech%2Fllm-amazon-amazon-ergo-guide%2F" target="_blank" rel="noopener noreferrer">Facebook</a>
+  <a class="share-btn" data-share="linkedin" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Ftech.vibequant.cc%2Ftech%2Fllm-amazon-amazon-ergo-guide%2F" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+  <button type="button" class="share-btn" data-share="copy">링크 복사</button>
+  <span class="share-status" data-share-status hidden></span>
+</nav>
+      </header>
+      <div class="article-body prose"><p>분석, 비교, Getting Started 통합본</p>
+<ul>
+<li>기준일: 2026-12-02 (에르고 공개 다음 날)</li>
+<li>대상 독자: 에르고 도입을 검토하는 개발 리더, 인프라·보안 담당자</li>
+<li>작성 근거: AWS Bedrock 공식 모델 카드와 코딩 도구 가이드, Hugging Face 모델 카드, 주요 매체 보도, 첨부 초안. 수치의 출처는 문서 끝 &quot;출처&quot;에 정리했다.</li>
+</ul>
+<hr>
+<h2>목차</h2>
+<ol>
+<li>핵심 요약</li>
+<li>인포그래픽: 코딩 성능과 주요 특징 비교</li>
+<li>에르고란 무엇인가</li>
+<li>아키텍처와 사양</li>
+<li>벤치마크 성능</li>
+<li>가격과 속도: 다른 모델 대비 장점</li>
+<li>오픈웨이트 라이선스와 사용 시 주의점</li>
+<li>AWS 연동성</li>
+<li>중국산 오픈웨이트와의 차별점</li>
+<li>한국 모델과의 비교: 업스테이지 솔라, 크래프톤 라온</li>
+<li>Getting Started</li>
+<li>도입 판단 가이드</li>
+<li>첨부 초안 대비 정정 사항</li>
+<li>출처</li>
+</ol>
+<hr>
+<h2>1. 핵심 요약</h2>
+<ul>
+<li>에르고는 Amazon Frontier Model Research(FMR)가 2026년 12월 1일 AWS re:Invent에서 공개한 아마존의 첫 자체 개발 오픈웨이트 모델이다. 용도는 에이전트 코딩과 장기 실행 업무로 좁혀져 있다.</li>
+<li>구조는 전체 1.1조 파라미터, 토큰당 활성 550억 파라미터의 MoE이고, 컨텍스트 100만 토큰, 최대 출력 12만 8천 토큰이다. 텍스트 전용이며 추론을 끌 수 없다.</li>
+<li>가격은 Bedrock 기준 입력 $1, 출력 $3, 캐시 읽기 $0.03(100만 토큰당)이다. Claude Opus 5.5($4 / $20)의 입력 4분의 1, 출력 약 7분의 1 수준이다.</li>
+<li>속도는 Trainium3에서 초당 400토큰 이상, Trainium3SR을 쓰는 Turbo 모드에서 초당 2,200토큰(제한 프리뷰, 가격 미발표)이다.</li>
+<li>성능은 &quot;미국 오픈웨이트 중 1위&quot;가 정확한 표현이다. 전체 오픈웨이트로 넓히면 공개 벤치마크 대부분에서 Kimi K3.1 Pro가 앞서고, 최신 폐쇄형 모델(Opus 5.5, GPT-6 Astra)에는 아마존 내부 평가에서 15~20점 뒤진다.</li>
+<li>라이선스는 상업 이용, 미세조정, 재배포를 허용한다. 예외는 하나로, 계열사 합산 연매출 $2,000만을 넘는 사업자가 에르고를 API·호스팅 형태(MaaS)로 외부에 팔려면 아마존과 별도 서면 계약이 필요하다.</li>
+<li>국내 도입의 최대 주의점은 리전이다. Bedrock의 에르고는 리전 내 추론을 지원하지 않는다. 서울 리전에서는 Global 교차 리전 프로파일만 쓸 수 있어, 데이터 국내 처리 의무가 있는 조직은 Bedrock 경로를 그대로 쓰기 어렵다.</li>
+<li>한국 모델과는 체급과 용도가 다르다. 에르고는 대형 코딩 에이전트용, 솔라 오픈 2와 라온-1 미니는 적은 GPU로 국내에서 직접 돌릴 수 있는 한국어 중심 모델이다.</li>
+</ul>
+<hr>
+<h2>2. 인포그래픽: 코딩 성능과 주요 특징 비교</h2>
+<p><img src="./amazon-ergo-infographic.png" alt="Amazon Ergo 코딩 성능과 주요 특징 비교 인포그래픽"></p>
+<p>읽는 법</p>
+<ul>
+<li>코딩 벤치마크 수치는 아마존 모델 카드 기준이며 대부분 아마존이 직접 측정했다. 독립 리더보드 수치는 5장 표에 별도 표시했다.</li>
+<li>가격 막대에서 솔라 프로 4가 가장 싸지만 체급이 다른 모델이다. 같은 일을 시켰을 때의 작업당 비용은 별개 문제다.</li>
+<li>특징 비교 표는 우열이 아니라 용도 구분용이다.</li>
+</ul>
+<hr>
+<h2>3. 에르고란 무엇인가?</h2>
+<h3>3.1 출시 개요</h3>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>공개일</td>
+<td>2026-12-01, AWS re:Invent 2026 (라스베이거스)</td>
+</tr>
+<tr>
+<td>개발 조직</td>
+<td>Amazon Frontier Model Research (FMR)</td>
+</tr>
+<tr>
+<td>발표자</td>
+<td>Peter DeSantis 수석부사장 (AI 모델·칩·양자 조직 총괄)</td>
+</tr>
+<tr>
+<td>성격</td>
+<td>아마존 최초의 자체 개발 오픈웨이트 모델. 기존 Nova 계열은 Bedrock API 전용이었다</td>
+</tr>
+<tr>
+<td>주 용도</td>
+<td>에이전트 코딩, 다단계 장기 실행 업무 자동화</td>
+</tr>
+<tr>
+<td>제공 경로</td>
+<td>Amazon Bedrock, Kiro, Amazon SageMaker AI(미세조정·호스팅), Hugging Face(<code>Amazon-FMR/Ergo</code>)</td>
+</tr>
+<tr>
+<td>Bedrock 표기</td>
+<td>Amazon Ergo-1.0</td>
+</tr>
+</tbody></table>
+<h3>3.2 아마존이 내세운 출시 이유</h3>
+<ol>
+<li>미국산 오픈웨이트 공백. 고성능 오픈웨이트 시장은 Moonshot AI, DeepSeek, Z.ai, 알리바바 등 중국 연구소가 주도해 왔다. 아마존 측은 고객이 공급 연속성, 보안, 새 규제를 걱정한다고 설명했다.</li>
+<li>규제 환경. 미국 상무부가 중국 AI 연구소를 Entity List에 올리는 방안을 검토했다는 보도가 있었고, 11월에는 미국 기업의 중국 모델 사용 공개를 의무화하는 방안이 검토 중이라는 보도와 미중경제안보검토위원회의 제한 권고가 이어졌다. 아직 확정된 금지 조치는 없다.</li>
+<li>프롬프트와 데이터 통제. 폐쇄형 API에 보내는 프롬프트와 데이터를 기업이 통제할 수 없다는 우려에 대해, 자체 인프라 구동과 자체 데이터 미세조정이 가능한 모델로 답한다는 구도다.</li>
+<li>사업 모델. 모델은 무료로 풀고 속도를 판다. 최고 속도는 아마존 자체 칩에서만 나온다.</li>
+</ol>
+<h3>3.3 개발 과정에서 공개된 사실</h3>
+<ul>
+<li>학습 인프라를 처음부터 11개월 만에 구축했다고 밝혔다.</li>
+<li>사전학습은 AWS GPU 클러스터에서, 사후학습은 Trainium을 포함한 여러 가속기에서 진행했다.</li>
+<li>칩 팀과 모델 팀이 한 조직 아래에서 공동 설계했다. 기존 모델 구조가 자체 칩에 잘 맞지 않는다는 점이 자체 모델 개발의 계기였다고 한다.</li>
+<li>베이스 모델의 연산 효율은 Kimi K2 Base 대비 코드 19.6배, 문서 5.9배라고 주장한다.</li>
+<li>아마존은 더 큰 모델을 계속 학습하겠다고 밝혔다.</li>
+</ul>
+<hr>
+<h2>4. 아키텍처와 사양</h2>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>값</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>구조</td>
+<td>Mixture-of-Experts 트랜스포머</td>
+</tr>
+<tr>
+<td>전체 파라미터</td>
+<td>1.1조 (1.1T)</td>
+</tr>
+<tr>
+<td>토큰당 활성 파라미터</td>
+<td>550억 (55B)</td>
+</tr>
+<tr>
+<td>전문가 구성</td>
+<td>라우팅 전문가 256개 중 토큰당 8개 활성, 공유 전문가 1개</td>
+</tr>
+<tr>
+<td>컨텍스트 윈도우</td>
+<td>1M 토큰</td>
+</tr>
+<tr>
+<td>최대 출력</td>
+<td>128K (131,072) 토큰</td>
+</tr>
+<tr>
+<td>입출력</td>
+<td>텍스트 입력, 텍스트 출력</td>
+</tr>
+<tr>
+<td>추론</td>
+<td>항상 추론. 강도는 low, medium, high, xhigh, max 중 선택</td>
+</tr>
+<tr>
+<td>지식 기준 시점</td>
+<td>Bedrock 모델 카드는 2026년 5월, Hugging Face 모델 카드는 2026년 6월로 표기</td>
+</tr>
+<tr>
+<td>가중치 용량</td>
+<td>MXFP4 626GB, MXFP8 1.17TB, BF16 2.22TB</td>
+</tr>
+</tbody></table>
+<p>모델 카드가 스스로 밝힌 한계</p>
+<ul>
+<li>이미지, 스크린샷, 다이어그램을 읽지 못한다.</li>
+<li>추론을 끌 수 없어 단순 작업에서도 출력 토큰이 더 든다.</li>
+<li>첫 시도 정확도는 최상위 폐쇄형 모델에 못 미친다. 에이전트가 변경 사항을 스스로 테스트하고 검증하게 하라는 권고가 붙어 있다.</li>
+<li>일반 지식과 과학 추론은 상대적으로 약하다.</li>
+<li>덜 대표된 언어, 프레임워크, 도메인에서는 성능이 고르지 않을 수 있다. 한국어 성능 수치는 공개된 것이 없다.</li>
+</ul>
+<hr>
+<h2>5. 벤치마크 성능</h2>
+<h3>5.1 주요 수치</h3>
+<p>굵은 글씨는 해당 행의 오픈웨이트 1위다. † 표시는 독립 운영 공개 리더보드 수치이고, 나머지는 아마존 자체 측정이다. 폐쇄형 모델 열은 참조용이며 빈칸은 확인된 수치가 없다는 뜻이다.</p>
+<table>
+<thead>
+<tr>
+<th>벤치마크</th>
+<th>Ergo</th>
+<th>Kimi K3.1 Pro</th>
+<th>GLM 5.3</th>
+<th>Inkling 2 Small</th>
+<th>Mistral Large 4</th>
+<th>Opus 5.5 (폐쇄)</th>
+<th>GPT-6 Astra (폐쇄)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>FMR-Bench AI SWE (내부)</td>
+<td><strong>65.4</strong></td>
+<td>58.6</td>
+<td>44.3</td>
+<td>51.3</td>
+<td>39.4</td>
+<td>85.3</td>
+<td>80.8</td>
+</tr>
+<tr>
+<td>FMR-Bench Ultra Long Horizon (내부)</td>
+<td><strong>20.5</strong></td>
+<td>13.1</td>
+<td>9.7</td>
+<td>6.0</td>
+<td>7.5</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>FMR-Bench Code Quality (내부)</td>
+<td><strong>32.1</strong></td>
+<td>28.1</td>
+<td>19.7</td>
+<td>26.6</td>
+<td>20.4</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>DeepSWE</td>
+<td>74.2</td>
+<td><strong>77.9</strong></td>
+<td>69.5</td>
+<td>67.3</td>
+<td>59.1</td>
+<td>71.3</td>
+<td>71.2</td>
+</tr>
+<tr>
+<td>FrontierSWE v2</td>
+<td><strong>31.5</strong></td>
+<td>29.3</td>
+<td>30.2†</td>
+<td>25.9†</td>
+<td>15.8</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Terminal-Bench 4.0</td>
+<td>46.2</td>
+<td><strong>63.3</strong></td>
+<td>36.9</td>
+<td>12.9</td>
+<td>30.1</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>ProgramBench</td>
+<td>23.5</td>
+<td><strong>24.1</strong></td>
+<td>14.8</td>
+<td>12.2</td>
+<td>12.7</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Terminal-Bench Science 0.1</td>
+<td>21.3</td>
+<td><strong>35.7</strong></td>
+<td>5.7†</td>
+<td>2.9</td>
+<td>3.1</td>
+<td>61.2</td>
+<td>67.9</td>
+</tr>
+<tr>
+<td>FrontierML</td>
+<td>24.5</td>
+<td><strong>29.6</strong>†</td>
+<td>19.6†</td>
+<td>8.8</td>
+<td>12.7</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>AutomationBench-AA</td>
+<td>70.0†</td>
+<td><strong>73.3</strong>†</td>
+<td>62.2†</td>
+<td>45.6†</td>
+<td>57.8†</td>
+<td>69.5</td>
+<td>68.5</td>
+</tr>
+<tr>
+<td>GDPval-AA 1.0</td>
+<td>86.2</td>
+<td><strong>89.0</strong></td>
+<td>87.4</td>
+<td>88.4</td>
+<td>86.7</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Briefcase-AA 1.1 (Elo)</td>
+<td>1615†</td>
+<td><strong>1672</strong>†</td>
+<td>1498†</td>
+<td>1527†</td>
+<td>1347†</td>
+<td></td>
+<td></td>
+</tr>
+</tbody></table>
+<p>이전 세대 폐쇄형 모델의 FMR-Bench AI SWE 점수는 GPT-5.5가 55.3이다(에르고가 약 18% 높다는 보도와 일치). Opus 4.8의 40.8은 첨부 초안에만 있는 수치로 교차 확인하지 못했다.</p>
+<h3>5.2 수치를 읽는 법</h3>
+<ul>
+<li>&quot;7개 코딩 벤치마크 전부 1위&quot;는 미국 오픈웨이트 모델 안에서의 이야기다. 전체 오픈웨이트로 보면 공개 벤치마크 9개 행 중 에르고가 1위인 것은 FrontierSWE v2 하나이고, 나머지 8개는 Kimi K3.1 Pro가 앞선다.</li>
+<li>에르고가 전부 1위인 3개 행은 아마존 내부 평가다. 위성 시스템, 로보택시, AWS, 프라임 비디오, 리테일, 칩 설계 등 사내 실제 과제에서 뽑았고 학습에 쓰지 않았다는 설명이지만, 외부에서 재현할 수 없다.</li>
+<li>Terminal-Bench 4.0에서는 Kimi와 약 17점 차이가 난다. 터미널 중심 에이전트 작업이 많다면 직접 평가가 필요하다.</li>
+<li>DeepSWE와 AutomationBench-AA에서는 Opus 5.5와 GPT-6 Astra를 근소하게 앞선다. 반면 내부 평가와 과학 영역에서는 최신 폐쇄형 모델이 크게 앞선다.</li>
+<li>아마존은 공개 벤치마크 1위에 집착하지 않으며, 시험 맞춤 학습을 피했다는 입장이다. 이 주장 자체도 검증 대상이다.</li>
+</ul>
+<h3>5.3 단일 프롬프트 데모 (첨부 초안 기준)</h3>
+<p>아래는 첨부 초안이 발표 자료에서 옮긴 사례다. 원문 페이지를 직접 열지 못해 단어 수와 결과 수치는 재확인하지 못했다.</p>
+<table>
+<thead>
+<tr>
+<th>데모</th>
+<th>프롬프트 길이</th>
+<th>결과 요약</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>체스 게임</td>
+<td>31단어</td>
+<td>캐슬링, 앙파상, 프로모션, 50수 규칙 등 전체 규칙과 컴퓨터 대전, 기보 구현</td>
+</tr>
+<tr>
+<td>블랙홀 광선 추적</td>
+<td>24단어</td>
+<td>슈바르츠실트 시공간의 GPU 기반 렌더러</td>
+</tr>
+<tr>
+<td>푸리에 회전 원</td>
+<td>42단어</td>
+<td>마우스로 그린 외곽선을 푸리에 급수로 재현</td>
+</tr>
+<tr>
+<td>포물체 시뮬레이터</td>
+<td>173단어</td>
+<td>외부 라이브러리 없는 단일 파일, 자동 검증 훅 포함</td>
+</tr>
+<tr>
+<td>Ratekeeper 라이브러리</td>
+<td>13단어</td>
+<td>토큰 버킷, 슬라이딩 윈도, WSGI 미들웨어, CLI. 비공개 테스트 48개 통과</td>
+</tr>
+<tr>
+<td>외상매입금 3-way match</td>
+<td>135단어</td>
+<td>송장 62장과 PO, 수령 내역, 규정 대조. 위장 중복 송장 2건 적발, 대시보드 생성</td>
+</tr>
+<tr>
+<td>주말 고객지원 수신함 분류</td>
+<td>122단어</td>
+<td>메일 60통 분류, 긴급 7건 추출, 영어·독일어·스페인어 답장 초안</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>6. 가격과 속도: 다른 모델 대비 장점</h2>
+<p>질문: 에르고를 다른 AI 모델과 비교했을 때 가격과 속도 장점은 무엇인가?</p>
+<h3>6.1 토큰 단가</h3>
+<p>100만 토큰당 USD, 정가 기준.</p>
+<table>
+<thead>
+<tr>
+<th>모델</th>
+<th>구분</th>
+<th>입력</th>
+<th>캐시 읽기</th>
+<th>출력</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Amazon Ergo (Bedrock Global)</td>
+<td>오픈웨이트</td>
+<td>$1.00</td>
+<td>$0.03</td>
+<td>$3.00</td>
+</tr>
+<tr>
+<td>Amazon Ergo (Bedrock US)</td>
+<td>오픈웨이트</td>
+<td>$1.10</td>
+<td>$0.033</td>
+<td>$3.30</td>
+</tr>
+<tr>
+<td>GLM 5.3 (Z.ai API)</td>
+<td>중국 오픈웨이트</td>
+<td>$1.40</td>
+<td></td>
+<td>$4.40</td>
+</tr>
+<tr>
+<td>Kimi K3.1 Pro (Moonshot API)</td>
+<td>중국 오픈웨이트</td>
+<td>$2.00</td>
+<td>$0.20</td>
+<td>$10.00</td>
+</tr>
+<tr>
+<td>Claude Opus 5.5</td>
+<td>폐쇄형</td>
+<td>$4.00</td>
+<td>$0.20</td>
+<td>$20.00</td>
+</tr>
+<tr>
+<td>Solar Pro 4 (업스테이지 콘솔)</td>
+<td>한국 폐쇄형</td>
+<td>$0.30</td>
+<td>$0.06</td>
+<td>$1.20</td>
+</tr>
+</tbody></table>
+<ul>
+<li>Opus 5.5 대비 입력은 25%, 출력은 15% 가격이다.</li>
+<li>Kimi K3.1 Pro 공식 API 대비 입력은 절반, 출력은 30%다.</li>
+<li>캐시 읽기 $0.03은 긴 시스템 프롬프트와 코드베이스 컨텍스트를 매 턴 다시 보내는 에이전트 루프에서 효과가 크다. 다만 캐시 쓰기는 $1.25(TTL 30분)로 일반 입력보다 비싸므로, 캐시가 실제로 적중할 때만 이득이다.</li>
+<li>Bedrock에서 Standard, Flex, Batch 단가가 같다. 배치 할인이 따로 없다는 뜻이기도 하다.</li>
+<li>DeSantis는 이 가격이 출시 프로모션이 아니라고 말했다.</li>
+</ul>
+<p>월 사용량 예시 (입력 1억 토큰, 출력 1천만 토큰, 캐시 미사용)</p>
+<table>
+<thead>
+<tr>
+<th>모델</th>
+<th>계산</th>
+<th>월 비용</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Ergo (Global)</td>
+<td>100 x $1 + 10 x $3</td>
+<td>$130</td>
+</tr>
+<tr>
+<td>Kimi K3.1 Pro</td>
+<td>100 x $2 + 10 x $10</td>
+<td>$300</td>
+</tr>
+<tr>
+<td>Opus 5.5</td>
+<td>100 x $4 + 10 x $20</td>
+<td>$600</td>
+</tr>
+</tbody></table>
+<h3>6.2 작업당 비용과 시간</h3>
+<p>토큰 단가보다 중요한 지표는 과제 하나를 끝내는 데 드는 돈과 시간이다.</p>
+<table>
+<thead>
+<tr>
+<th>비교</th>
+<th>에르고</th>
+<th>상대 모델</th>
+<th>비고</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>내부 AI SWE 과제당 시간</td>
+<td>14.3분</td>
+<td>Kimi K3.1 Pro 21.7분</td>
+<td>소요 시간 34% 단축, 처리 속도로는 약 1.5배</td>
+</tr>
+<tr>
+<td>내부 AI SWE 과제당 비용</td>
+<td>$1.41</td>
+<td>Kimi K3.1 Pro $1.58</td>
+<td>약 10% 저렴</td>
+</tr>
+<tr>
+<td>기조연설 주장</td>
+<td>3.5배 빠름, 비용 10분의 1</td>
+<td>Claude Opus 5.5</td>
+<td>과제와 조건 미공개</td>
+</tr>
+</tbody></table>
+<p>모두 아마존 자체 벤치마크에서 나온 아마존의 주장이다. 아마존이 말하는 &quot;50% 더 빠르다&quot;는 속도 배율 기준이고, 소요 시간으로 환산하면 34% 감소다.</p>
+<h3>6.3 속도의 원천</h3>
+<table>
+<thead>
+<tr>
+<th>구성</th>
+<th>출력 속도</th>
+<th>상태</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Bedrock 기본 (Trainium3)</td>
+<td>초당 400토큰 이상</td>
+<td>정식 제공</td>
+</tr>
+<tr>
+<td>Turbo (Trainium3 + Trainium3SR)</td>
+<td>초당 2,200토큰</td>
+<td>제한 프리뷰, 가격 미발표</td>
+</tr>
+</tbody></table>
+<ul>
+<li>아마존은 기본 속도가 동급 모델의 2배 이상이라고 주장한다. 참고로 Artificial Analysis가 측정한 솔라 프로 4의 속도는 초당 95토큰 내외다.</li>
+<li>Trainium3SR은 Trainium3에 온칩 SRAM 기반 칩을 결합한 분리형 추론 시스템이다. Trainium3가 프롬프트를 읽고(prefill), SRAM 칩이 토큰 생성(decode)을 맡아 메모리 병목을 줄인다.</li>
+<li>아마존은 다른 Bedrock 모델도 Trainium3SR에 맞춰 최적화할 계획이고, Trainium3를 2027년에 AWS 밖 고객에게도 제공할 계획이라고 밝혔다.</li>
+</ul>
+<h3>6.4 가격·속도 장점의 단서</h3>
+<ul>
+<li>최고 속도는 아마존 칩 전용이다. 일반 GPU에서도 돌아가지만 같은 속도는 나오지 않는다고 AWS 스스로 밝혔다.</li>
+<li>에르고는 항상 추론하고, 추론 토큰은 출력 토큰으로 과금된다. 단순 작업 위주라면 단가 이점이 줄어든다.</li>
+<li>첫 시도 정확도가 폐쇄형 최상위보다 낮으므로 재시도와 검증 턴이 늘면 할인 폭이 깎인다. 토큰 단가는 작업당 비용이 아니다.</li>
+<li>자체 호스팅은 가중치는 무료지만 하드웨어가 무겁다. 비용만으로는 관리형 API를 이기기 어렵고, 자체 호스팅의 명분은 데이터 소재지와 통제권이다.</li>
+</ul>
+<hr>
+<h2>7. 오픈웨이트 라이선스와 사용 시 주의점</h2>
+<p>질문: 에르고의 오픈웨이트 라이선스와 사용 시 주의할 점은 무엇인가?</p>
+<h3>7.1 Amazon Ergo Open-Weights License 요약</h3>
+<table>
+<thead>
+<tr>
+<th>구분</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>비용</td>
+<td>무료</td>
+</tr>
+<tr>
+<td>허용</td>
+<td>실행, 미세조정, 수정, 재배포, 상업 제품 탑재</td>
+</tr>
+<tr>
+<td>조건</td>
+<td>허용 사용 정책(Acceptable Use Policy, Exhibit A) 준수</td>
+</tr>
+<tr>
+<td>MaaS 조항</td>
+<td>계열사 합산 총매출이 연속 12개월 기준 $2,000만을 넘는 사업자가 에르고 또는 그 수정본을 &quot;Model as a Service&quot;로 제공하려면 아마존과 별도 서면 계약 필요</td>
+</tr>
+<tr>
+<td>MaaS의 뜻</td>
+<td>제3자가 API나 호스팅 접근으로 모델을 실행하거나 미세조정하고, 이용자가 자기 입력이나 학습 데이터를 통제하며 출력을 받는 서비스</td>
+</tr>
+<tr>
+<td>MaaS 조항 예외</td>
+<td>사내 이용, 연구, 자사 제품·서비스의 기능으로 에르고를 내장하는 경우</td>
+</tr>
+<tr>
+<td>금지</td>
+<td>에르고로 학습 데이터를 복원하려는 시도</td>
+</tr>
+<tr>
+<td>보증</td>
+<td>가중치는 &quot;있는 그대로(as is)&quot; 제공, 보증 없음 (5조). 아마존 책임 배제 (6조)</td>
+</tr>
+<tr>
+<td>없는 조항</td>
+<td>출력물을 다른 모델 학습에 쓰는 것을 막는 조항은 없다고 보도됨</td>
+</tr>
+</tbody></table>
+<p>허용 사용 정책의 주요 내용</p>
+<ul>
+<li>중대한 결과를 낳는 의사결정에는 사람의 감독과 안전장치를 요구한다.</li>
+<li>EU AI법 6조의 고위험 용도를 의도한 모델이 아니라고 명시한다.</li>
+<li>18세 미만 이용자를 대상으로 하지 않는다.</li>
+</ul>
+<p>정리하면 오픈웨이트이지 오픈소스는 아니다. OSI 기준의 오픈소스 라이선스가 아니며, 라이선스 원문은 AWS 문서의 모델 카드 라이선스 페이지에서 확인해야 한다. 이 문서는 법률 자문이 아니다.</p>
+<h3>7.2 사업 유형별 해석</h3>
+<table>
+<thead>
+<tr>
+<th>사업 형태</th>
+<th>MaaS 조항 적용</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>사내 개발 도구, 업무 자동화에 에르고 사용</td>
+<td>해당 없음</td>
+</tr>
+<tr>
+<td>자사 SaaS의 기능으로 에르고 내장 (고객이 모델을 직접 호출하지 않음)</td>
+<td>해당 없음</td>
+</tr>
+<tr>
+<td>GPU 임대만 하고 고객이 직접 에르고를 올려 씀</td>
+<td>조문 해석 필요. 호스팅 접근 제공에 해당하는지 원문 확인 권장</td>
+</tr>
+<tr>
+<td>에르고를 API로 재판매하는 추론 서비스, 그룹 매출 $2,000만 이하</td>
+<td>별도 계약 불필요</td>
+</tr>
+<tr>
+<td>같은 서비스, 그룹 매출 $2,000만 초과</td>
+<td>아마존과 별도 서면 계약 필요</td>
+</tr>
+</tbody></table>
+<p>매출은 서비스 매출이 아니라 계열사를 합친 그룹 총매출 기준이라는 점을 놓치기 쉽다. 추론 호스팅이나 네오클라우드 사업을 하는 곳은 그룹 매출 구조부터 점검해야 한다.</p>
+<h3>7.3 Bedrock 이용과 자체 호스팅의 차이</h3>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>Bedrock</th>
+<th>자체 호스팅</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>데이터 처리</td>
+<td>제로 데이터 보관(ZDR), 운영자 접근 차단(ZOA). 단 자동 남용 탐지 대상</td>
+<td>전적으로 운영 주체 책임</td>
+</tr>
+<tr>
+<td>학습 사용</td>
+<td>프롬프트와 출력을 학습에 쓰지 않음</td>
+<td>해당 없음</td>
+</tr>
+<tr>
+<td>IP 면책</td>
+<td>AWS가 정식 출시 아마존 모델의 출력에 대해 제공</td>
+<td>없음. 가중치는 무보증</td>
+</tr>
+<tr>
+<td>안전장치</td>
+<td>Bedrock Guardrails 선택 적용</td>
+<td>직접 구축</td>
+</tr>
+<tr>
+<td>처리 위치</td>
+<td>교차 리전 프로파일만 가능</td>
+<td>원하는 곳</td>
+</tr>
+<tr>
+<td>속도</td>
+<td>Trainium3에서 400+ tok/s</td>
+<td>하드웨어에 따라 다름</td>
+</tr>
+</tbody></table>
+<h3>7.4 사용 시 주의점 체크리스트</h3>
+<p>리전과 데이터 소재지</p>
+<ul>
+<li>Bedrock의 에르고는 리전 내(In-Region) 추론을 지원하지 않는다. US Geo 프로파일과 Global 프로파일만 있다.</li>
+<li>서울 리전(ap-northeast-2)은 Global 프로파일만 쓸 수 있다. 요청이 미국, 유럽, 아시아태평양의 다른 리전에서 처리될 수 있다.</li>
+<li>금융, 공공 등 데이터 국내 처리 의무가 있는 조직은 Bedrock 경로를 쓰기 전에 법무·보안 검토가 필요하다. 대안은 국내 인프라 자체 호스팅이다.</li>
+<li>실제 처리 리전은 CloudTrail의 <code>inferenceRegion</code> 필드로 확인할 수 있다. 현재 라우팅은 <code>GetInferenceProfile</code>로 조회한다.</li>
+</ul>
+<p>호출과 과금</p>
+<ul>
+<li>기본 모델 ID <code>amazon.ergo-1.0</code>은 직접 호출할 수 없다. <code>global.amazon.ergo-1.0</code> 또는 <code>us.amazon.ergo-1.0</code>을 써야 한다.</li>
+<li>추론 강도 <code>none</code>은 400 오류다.</li>
+<li>출력 한도를 8,192토큰 이상으로 잡아야 한다. 추론이 한도 일부를 쓰기 때문에 낮게 잡으면 빈 응답이 나온다.</li>
+<li>요청마다 설정한 출력 한도 전체가 계정 할당량에서 예약된다. 필요 이상으로 크게 잡으면 스로틀링이 빨리 온다.</li>
+<li>Knowledge Bases, 지능형 프롬프트 라우팅, 토큰 카운트 API는 지원하지 않는다.</li>
+<li>서버 측 웹 검색은 문서 간 표기가 엇갈린다. 모델 카드 기능 목록에는 있고, 코딩 도구 가이드는 미지원으로 안내한다. Codex에서는 <code>web_search</code>를 꺼야 한다.</li>
+</ul>
+<p>모델 특성</p>
+<ul>
+<li>텍스트 전용이다. UI 스크린샷이나 설계 도면을 읽히는 워크플로에는 맞지 않는다.</li>
+<li>그럴듯하지만 틀린 코드를 낼 수 있다. 병합 전 리뷰와 자동 테스트를 전제로 설계해야 한다.</li>
+<li>한국어를 포함한 비영어권 성능은 공개 수치가 없으므로 자체 평가가 필요하다.</li>
+</ul>
+<p>자체 호스팅</p>
+<ul>
+<li>가장 가벼운 MXFP4 빌드도 626GB이고 데이터센터급 다중 GPU가 필요하다. 노트북이나 소비자용 GPU로는 구동할 수 없다.</li>
+<li>안전장치와 런타임 데이터 보호는 배포자 책임이다.</li>
+</ul>
+<hr>
+<h2>8. AWS 연동성</h2>
+<h3>8.1 Bedrock</h3>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>엔드포인트</td>
+<td><code>bedrock-runtime</code></td>
+</tr>
+<tr>
+<td>지원 API</td>
+<td>Responses, Chat Completions(OpenAI 호환), Converse, InvokeModel</td>
+</tr>
+<tr>
+<td>추론 프로파일</td>
+<td><code>global.amazon.ergo-1.0</code>, <code>us.amazon.ergo-1.0</code></td>
+</tr>
+<tr>
+<td>인증</td>
+<td>Bedrock API 키(<code>AWS_BEARER_TOKEN_BEDROCK</code>) 또는 IAM 자격 증명</td>
+</tr>
+<tr>
+<td>지원 기능</td>
+<td>스트리밍, 암시적·명시적 프롬프트 캐싱, 클라이언트 측 도구 호출, 구조화 출력, 시스템 프롬프트, 호출 로그, Guardrails, 요약된 추론, 배치 추론, 애플리케이션 추론 프로파일</td>
+</tr>
+<tr>
+<td>미지원</td>
+<td>Knowledge Bases, 지능형 프롬프트 라우팅, 토큰 카운트, 워터마킹</td>
+</tr>
+<tr>
+<td>서비스 티어</td>
+<td>Standard, Flex, Batch (단가 동일)</td>
+</tr>
+<tr>
+<td>수명 주기</td>
+<td>Active. 종료 시 최소 45일 전 공지</td>
+</tr>
+</tbody></table>
+<p>OpenAI 호환 API를 지원하므로 기존 OpenAI SDK 코드의 <code>base_url</code>과 모델 이름만 바꿔 붙일 수 있다는 점이 실무상 가장 큰 편의다.</p>
+<h3>8.2 리전 가용성</h3>
+<table>
+<thead>
+<tr>
+<th>리전 그룹</th>
+<th>In-Region</th>
+<th>US Geo</th>
+<th>Global</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>미국 4개 리전 (us-east-1, us-east-2, us-west-1, us-west-2)</td>
+<td>불가</td>
+<td>가능</td>
+<td>가능</td>
+</tr>
+<tr>
+<td>서울 (ap-northeast-2), 도쿄, 오사카, 싱가포르, 시드니 등 아시아태평양</td>
+<td>불가</td>
+<td>불가</td>
+<td>가능</td>
+</tr>
+<tr>
+<td>유럽 주요 리전, 캐나다, 상파울루, 케이프타운, 텔아비브 등</td>
+<td>불가</td>
+<td>불가</td>
+<td>가능</td>
+</tr>
+<tr>
+<td>홍콩 (ap-east-1), UAE, 사우디, 바레인</td>
+<td>불가</td>
+<td>불가</td>
+<td>불가</td>
+</tr>
+</tbody></table>
+<p>유럽 전용이나 아시아 전용 Geo 프로파일은 없다.</p>
+<h3>8.3 그 밖의 AWS 서비스</h3>
+<table>
+<thead>
+<tr>
+<th>서비스</th>
+<th>연동 내용</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Amazon SageMaker AI</td>
+<td>자사 데이터로 미세조정하고 AWS 안에서 호스팅</td>
+</tr>
+<tr>
+<td>Bedrock AgentCore harness</td>
+<td>에르고를 하네스 기본 모델로 지정하거나 호출 단위로 전환 가능. 세션 중 전환해도 대화 컨텍스트 유지. Converse API와 교차 리전 프로파일 사용</td>
+</tr>
+<tr>
+<td>Kiro</td>
+<td>출시일부터 에르고 제공</td>
+</tr>
+<tr>
+<td>Trainium3 인스턴스</td>
+<td>SGLang이 <code>trn3.48xlarge</code>에서 에르고 서빙 지원 (sglang-neuron 플러그인, EFA 기반 prefill/decode 분리)</td>
+</tr>
+<tr>
+<td>Bedrock Guardrails</td>
+<td>선택 적용</td>
+</tr>
+<tr>
+<td>CloudTrail</td>
+<td>교차 리전 호출의 실제 처리 리전 기록</td>
+</tr>
+<tr>
+<td>IAM</td>
+<td>추론 프로파일과 기반 모델 ARN에 <code>bedrock:InvokeModel</code>, <code>bedrock:InvokeModelWithResponseStream</code> 허용 필요</td>
+</tr>
+</tbody></table>
+<h3>8.4 연동 구조 요약</h3>
+<h2>AWS 실행 아키텍처</h2>
+<p><img src="./amazon-ergo-architecture.png" alt="Amazon Ergo 실행 아키텍처"></p>
+<hr>
+<h2>9. 중국산 오픈웨이트와의 차별점</h2>
+<h3>9.1 사양 비교</h3>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>Amazon Ergo</th>
+<th>Kimi K3.1 Pro</th>
+<th>GLM 5.3</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>개발사</td>
+<td>Amazon FMR (미국)</td>
+<td>Moonshot AI (중국)</td>
+<td>Z.ai, 구 Zhipu (중국)</td>
+</tr>
+<tr>
+<td>가중치 공개</td>
+<td>2026-12-01</td>
+<td>2026년 11월 초</td>
+<td>2026-08-28</td>
+</tr>
+<tr>
+<td>파라미터 (전체 / 활성)</td>
+<td>1.1T / 55B</td>
+<td>2.8T / 104B</td>
+<td>약 744B / 40B</td>
+</tr>
+<tr>
+<td>컨텍스트</td>
+<td>1M</td>
+<td>1M</td>
+<td>1M</td>
+</tr>
+<tr>
+<td>입력</td>
+<td>텍스트</td>
+<td>텍스트, 이미지</td>
+<td>텍스트</td>
+</tr>
+<tr>
+<td>가중치 용량 (MXFP4)</td>
+<td>626GB</td>
+<td>약 1.56TB</td>
+<td></td>
+</tr>
+<tr>
+<td>공식 API 가격 (입력 / 출력)</td>
+<td>$1 / $3</td>
+<td>$2 / $10</td>
+<td>$1.40 / $4.40</td>
+</tr>
+<tr>
+<td>라이선스</td>
+<td>Amazon Ergo Open-Weights License</td>
+<td>Kimi K3.1 Pro License (MIT 계열에 조건 추가)</td>
+<td>GLM-5.3 License</td>
+</tr>
+<tr>
+<td>라이선스 조건</td>
+<td>MaaS 사업자 매출 $2,000만 초과 시 별도 계약</td>
+<td>MaaS 매출 $2,000만 초과 또는 월 사용자 1억 명 초과 시 조건</td>
+<td>매출 $100억 초과 호스팅 사업자는 보안 심사</td>
+</tr>
+</tbody></table>
+<h3>9.2 에르고가 다른 점</h3>
+<ol>
+<li>원산지와 규제 리스크. 미국 내 중국 모델 제한 논의(Entity List 등재 검토, 사용 공개 의무 검토, 민감 시스템 사용 제한 권고)가 진행 중이고, 반대로 중국 상무부가 첨단 모델 가중치의 해외 제공을 제한하는 방안을 협의했다는 보도도 있었다. 양방향 규제 불확실성에서 벗어나 있다는 점이 에르고의 가장 큰 차별점이다. 미국 정부, 방산, 금융권 고객과 거래하는 기업일수록 의미가 크다.</li>
+<li>관리형 서비스의 법적 보호. Bedrock 경로에서는 제로 데이터 보관, 운영자 접근 차단, 출력물 IP 면책이 붙는다. 가중치만 내려받아 쓰는 중국 모델에는 없는 층이다.</li>
+<li>칩 공동 설계로 얻은 속도. 에르고의 400~2,200 tok/s는 모델을 Trainium에 맞춰 설계한 결과다. 중국 오픈웨이트는 범용 GPU 기준으로 설계됐다.</li>
+<li>크기 대비 효율. 에르고는 Kimi K3.1 Pro의 약 40% 파라미터로 일부 코딩 지표에서 비슷한 점수를 낸다. 가중치 용량이 626GB 대 1.56TB라 자체 호스팅 시 저장과 메모리 부담이 작다.</li>
+<li>AWS 생태계 통합. IAM, CloudTrail, Guardrails, AgentCore, SageMaker와 한 계정 체계에서 묶인다.</li>
+<li>안전성 평가 공개. 아마존의 Frontier Model Safety Framework에 따라 외부 기관과 사이버, CBRN, 통제 상실, 유해 조작 영역을 평가했다고 밝혔다.</li>
+</ol>
+<h3>9.3 차별점이 아닌 것, 열위인 것</h3>
+<ul>
+<li>라이선스 개방성은 우위가 아니다. Kimi K3.1 Pro도 MaaS $2,000만 조항이 사실상 같고, GLM 5.3은 문턱이 $100억으로 훨씬 높다.</li>
+<li>순수 성능은 Kimi K3.1 Pro가 공개 벤치마크 대부분에서 앞선다. 특히 Terminal-Bench 4.0과 과학·ML 영역의 격차가 크다.</li>
+<li>Kimi K3.1 Pro는 이미지 입력을 지원하지만 에르고는 텍스트 전용이다.</li>
+<li>중국 모델도 Bedrock에서 쓸 수 있다. Bedrock은 Kimi, GLM, DeepSeek 등 중국 오픈 모델을 함께 제공한다. 따라서 &quot;AWS에서 쓸 수 있다&quot;는 것만으로는 차별점이 되지 않고, 차별점은 원산지와 속도, 가격이다.</li>
+<li>가중치가 한번 공개되면 회수할 수 없다는 오픈웨이트 공통의 위험은 에르고도 같다.</li>
+</ul>
+<hr>
+<h2>10. 한국 모델과의 비교: 업스테이지 솔라, 크래프톤 라온</h2>
+<h3>10.1 비교 대상 정리</h3>
+<p>업스테이지는 오픈웨이트(솔라 오픈)와 상용 API(솔라 프로, 솔라 미니) 두 갈래를 운영한다. 크래프톤은 2026년 4월 AI 모델 브랜드 라온(Raon)을 출범해 음성·비전 모델을 먼저 공개했고, 11월 25일 자체 개발 LLM 라온-1 미니 정식판을 냈다.</p>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>Amazon Ergo</th>
+<th>Solar Open 2</th>
+<th>Solar Pro 4</th>
+<th>Raon-1 mini</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>개발사</td>
+<td>Amazon FMR</td>
+<td>업스테이지</td>
+<td>업스테이지</td>
+<td>크래프톤</td>
+</tr>
+<tr>
+<td>공개</td>
+<td>2026-12-01</td>
+<td>2026-07-23</td>
+<td>2026-08</td>
+<td>프리뷰 10-21, 정식 11-25</td>
+</tr>
+<tr>
+<td>가중치</td>
+<td>공개</td>
+<td>공개</td>
+<td>비공개</td>
+<td>공개</td>
+</tr>
+<tr>
+<td>파라미터 (전체 / 활성)</td>
+<td>1.1T / 55B</td>
+<td>250B / 15B</td>
+<td>미공개</td>
+<td>28.8B / 4.3B</td>
+</tr>
+<tr>
+<td>컨텍스트</td>
+<td>1M</td>
+<td>1M</td>
+<td>524K</td>
+<td>262K</td>
+</tr>
+<tr>
+<td>라이선스</td>
+<td>Amazon Ergo Open-Weights License</td>
+<td>Solar License (Apache 2.0 기반)</td>
+<td>상용 API</td>
+<td>Apache 2.0</td>
+</tr>
+<tr>
+<td>API 가격 (입력 / 출력)</td>
+<td>$1 / $3</td>
+<td>자체 구동 중심</td>
+<td>$0.30 / $1.20 정가</td>
+<td>한시 무료</td>
+</tr>
+<tr>
+<td>자체 구동 최소 사양</td>
+<td>GB300 4장 또는 B300급 8장</td>
+<td>양자화 시 H200 2장</td>
+<td>해당 없음</td>
+<td>NVFP4 기준 24GB VRAM 1장</td>
+</tr>
+<tr>
+<td>추론 제어</td>
+<td>항상 추론, 5단계</td>
+<td></td>
+<td></td>
+<td>6단계, 끄기 가능</td>
+</tr>
+<tr>
+<td>주력</td>
+<td>에이전트 코딩, 장기 실행</td>
+<td>한국어 에이전트, 소버린 AI</td>
+<td>문서 처리, 업무 에이전트</td>
+<td>한국어 대화, 경량 에이전트</td>
+</tr>
+<tr>
+<td>개발 배경</td>
+<td>AWS 칩 공동 설계</td>
+<td>정부 독자 AI 파운데이션 모델 프로젝트</td>
+<td>상용 주력</td>
+<td>설계부터 학습까지 자체 수행</td>
+</tr>
+</tbody></table>
+<p>보충</p>
+<ul>
+<li>솔라 오픈 2는 지시 이행, 도구 호출, 에이전트 종합 평가에서 DeepSeek V4 Flash, Mistral Medium 3.5 등을 웃돌았고, 한국어 벤치마크에서 GPT-5.4 mini와 Claude Haiku 4.5보다 높았다고 업스테이지가 발표했다.</li>
+<li>솔라 프로 4는 Terminal-Bench v2.1 57점, 장문 이해 AA-LCR 71점, 자체 평가 SWE-bench Verified 70.6을 내세운다. Artificial Analysis 종합 지수는 발표 당시 42점으로 소개됐으나 이후 집계 페이지에는 28점대로 표시된 사례가 있어, 인용할 때 지수 버전을 확인해야 한다.</li>
+<li>업스테이지는 10월에 솔라 미니 4(350억 / 활성 30억, GPU 1장 구동)를 냈고, 11월 말 솔라 미니 4.5 프리뷰가 OpenRouter에 올라왔다.</li>
+<li>라온-1 미니는 MultiChallenge 64.9, GDPVal 72.3, BrowseComp Plus 55.9로 동급 MoE 비교군 1위라고 크래프톤이 발표했다. 2027학년도 수능 평가에서 450점 만점에 401.3점으로 비교한 한국 모델 중 최고점이라고 밝혔다. 프리뷰 단계에서는 터미널 코딩이 약하다는 외부 블로그 분석이 있었다.</li>
+<li>크래프톤은 규모를 키운 라온-1을 예고했다.</li>
+</ul>
+<h3>10.2 왜 점수를 나란히 놓을 수 없는가</h3>
+<ul>
+<li>공통 벤치마크가 없다. 에르고는 Terminal-Bench 4.0(46.2), 솔라 프로 4는 Terminal-Bench v2.1(57)로 버전이 다르다. 숫자만 보면 솔라가 높지만 다른 시험이다.</li>
+<li>GDPval도 에르고는 GDPval-AA 1.0(86.2), 라온은 자체 측정 GDPVal(72.3)로 평가 방식이 다르다.</li>
+<li>체급 차이가 크다. 활성 파라미터 기준으로 에르고는 라온-1 미니의 약 13배, 솔라 오픈 2의 약 3.7배다.</li>
+<li>한국 모델은 한국어 성능을 수치로 공개했지만 에르고는 한국어 수치가 없다.</li>
+</ul>
+<h3>10.3 용도별 구분</h3>
+<table>
+<thead>
+<tr>
+<th>상황</th>
+<th>더 맞는 선택</th>
+<th>이유</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>대규모 코드베이스 리팩터링, 장시간 자율 코딩 에이전트</td>
+<td>Ergo</td>
+<td>체급, 1M 컨텍스트, 128K 출력, 속도</td>
+</tr>
+<tr>
+<td>에이전트 루프가 빨라야 하는 대화형 개발 도구</td>
+<td>Ergo (특히 Turbo)</td>
+<td>400~2,200 tok/s</td>
+</tr>
+<tr>
+<td>데이터가 국내를 벗어나면 안 되는 금융·공공 업무</td>
+<td>Solar Open 2, Raon-1 mini 자체 구동</td>
+<td>적은 GPU로 국내 온프레미스 가능. Ergo의 Bedrock 경로는 리전 내 추론 불가</td>
+</tr>
+<tr>
+<td>한국어 문서 처리, HWP 등 국내 서식</td>
+<td>Solar Pro 4</td>
+<td>문서 처리 솔루션과 결합, 한국어 특화</td>
+</tr>
+<tr>
+<td>단일 GPU, 엣지, 사내 PC급 서버</td>
+<td>Raon-1 mini</td>
+<td>24GB VRAM에서 256K 컨텍스트</td>
+</tr>
+<tr>
+<td>한국어 고객 응대, 게임 내 대화</td>
+<td>Raon-1 mini, Solar</td>
+<td>한국어 대화 품질 수치 공개</td>
+</tr>
+<tr>
+<td>대량 반복 자동화에서 토큰 단가 최소화</td>
+<td>Solar Mini 계열, Raon-1 mini</td>
+<td>소형 모델 단가</td>
+</tr>
+<tr>
+<td>미국 고객·규제 대응이 필요한 글로벌 제품의 코딩 백엔드</td>
+<td>Ergo</td>
+<td>미국산, IP 면책, AWS 통합</td>
+</tr>
+</tbody></table>
+<p>조합 전략도 현실적이다. 코드 생성과 장기 실행은 에르고에 맡기고, 한국어 문서 이해와 고객 응대, 국내 데이터가 걸린 단계는 국내 인프라의 솔라나 라온으로 처리하는 식이다.</p>
+<hr>
+<h2>11. Getting Started</h2>
+<h3>11.1 경로 선택</h3>
+<table>
+<thead>
+<tr>
+<th>경로</th>
+<th>준비물</th>
+<th>걸리는 시간</th>
+<th>적합한 경우</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A. Bedrock API</td>
+<td>AWS 계정, API 키</td>
+<td>수 분</td>
+<td>대부분의 팀</td>
+</tr>
+<tr>
+<td>B. 코딩 도구 연동</td>
+<td>경로 A + OpenCode, Codex CLI, Claude Code, Kiro 중 하나</td>
+<td>10~20분</td>
+<td>개발자 개인 워크플로</td>
+</tr>
+<tr>
+<td>C. SageMaker AI</td>
+<td>AWS 계정, 학습 데이터</td>
+<td>수 시간 이상</td>
+<td>미세조정이 필요한 경우</td>
+</tr>
+<tr>
+<td>D. 자체 호스팅</td>
+<td>데이터센터급 GPU 노드</td>
+<td>수 일</td>
+<td>데이터 소재지 통제, 폐쇄망</td>
+</tr>
+</tbody></table>
+<h3>11.2 경로 A: Bedrock API</h3>
+<p>1단계. 권한 설정</p>
+<p>호출 주체(IAM 사용자·역할 또는 API 키에 연결된 사용자)에 아래 리소스에 대한 <code>bedrock:InvokeModel</code>, <code>bedrock:InvokeModelWithResponseStream</code>을 허용한다.</p>
+<ul>
+<li>추론 프로파일 <code>global.amazon.ergo-1.0</code>, <code>us.amazon.ergo-1.0</code></li>
+<li><code>arn:aws:bedrock:*::foundation-model/amazon.ergo-1.0</code></li>
+</ul>
+<p>2단계. API 키 발급</p>
+<p>Bedrock 콘솔의 API keys 메뉴에서 장기 키를 만들고 환경 변수로 등록한다. 단기 키는 <code>aws-bedrock-token-generator</code>로 만들 수 있고 만료 후 재발급해야 한다.</p>
+<pre><code class="language-bash">export AWS_BEARER_TOKEN_BEDROCK=&quot;발급받은_키&quot;
+</code></pre>
+<p>3단계. 첫 호출 (OpenAI SDK, Chat Completions)</p>
+<pre><code class="language-python"># pip install -U openai
+import os
+from openai import OpenAI
+
+REGION = &quot;us-west-2&quot;  # 서울은 &quot;ap-northeast-2&quot;. 서울에서는 global 프로파일만 가능
+client = OpenAI(
+    base_url=f&quot;https://bedrock-runtime.{REGION}.amazonaws.com/openai/v1&quot;,
+    api_key=os.environ[&quot;AWS_BEARER_TOKEN_BEDROCK&quot;],
+)
+
+resp = client.chat.completions.create(
+    model=&quot;global.amazon.ergo-1.0&quot;,        # 기본 ID amazon.ergo-1.0 은 호출 불가
+    messages=[
+        {&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: &quot;당신은 시니어 백엔드 엔지니어입니다.&quot;},
+        {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;토큰 버킷 방식 rate limiter를 Python WSGI 미들웨어로 작성해 주세요.&quot;},
+    ],
+    reasoning_effort=&quot;medium&quot;,             # low | medium | high | xhigh | max. none 은 400 오류
+    max_completion_tokens=8192,            # 추론이 일부를 쓰므로 8192 이상
+)
+print(resp.choices[0].message.content)
+print(resp.usage)
+</code></pre>
+<p>4단계. boto3를 쓰는 경우 (Converse API)</p>
+<pre><code class="language-python"># pip install boto3
+import boto3
+
+client = boto3.client(&quot;bedrock-runtime&quot;, region_name=&quot;us-west-2&quot;)
+response = client.converse(
+    modelId=&quot;global.amazon.ergo-1.0&quot;,
+    system=[{&quot;text&quot;: &quot;당신은 시니어 백엔드 엔지니어입니다.&quot;}],
+    messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: [{&quot;text&quot;: &quot;이 함수의 경계 조건 테스트를 작성해 주세요.&quot;}]}],
+    inferenceConfig={&quot;maxTokens&quot;: 8192},
+)
+print(response[&quot;output&quot;][&quot;message&quot;][&quot;content&quot;])
+</code></pre>
+<p>InvokeModel을 쓴다면 본문은 <code>prompt</code> 문자열이 아니라 <code>messages</code> 배열과 <code>max_tokens</code>를 담은 JSON이다.</p>
+<p>5단계. 도구 호출</p>
+<p>OpenAI 방식 그대로다. 요청에 <code>tools</code> 배열을 넣으면 응답에 <code>tool_calls</code>가 오고, 코드에서 함수를 실행한 뒤 <code>role: &quot;tool&quot;</code> 메시지로 결과를 돌려보내 다시 호출한다. 검색 같은 도구는 클라이언트 쪽에서 실행하는 것을 기본으로 설계한다.</p>
+<p>6단계. 비용 절감 설정</p>
+<ul>
+<li>반복되는 시스템 프롬프트와 코드 컨텍스트에는 프롬프트 캐싱을 쓴다. 읽기 $0.03, 쓰기 $1.25, TTL 30분.</li>
+<li>출력 한도는 필요한 만큼만 잡는다. 한도 전체가 할당량에서 예약된다.</li>
+<li>쉬운 작업은 <code>reasoning_effort=&quot;low&quot;</code>로 낮춘다.</li>
+</ul>
+<h3>11.3 경로 B: 코딩 도구 연동</h3>
+<p>공통 전제: 11.2의 권한과 API 키. 모델 ID는 추론 프로파일 ID를 쓴다.</p>
+<p>OpenCode (Chat Completions 직접 사용)</p>
+<p><code>~/.config/opencode/opencode.json</code></p>
+<pre><code class="language-json">{
+  &quot;$schema&quot;: &quot;https://opencode.ai/config.json&quot;,
+  &quot;provider&quot;: {
+    &quot;bedrock-runtime&quot;: {
+      &quot;npm&quot;: &quot;@ai-sdk/openai-compatible&quot;,
+      &quot;name&quot;: &quot;Amazon Bedrock&quot;,
+      &quot;options&quot;: {
+        &quot;baseURL&quot;: &quot;https://bedrock-runtime.us-west-2.amazonaws.com/openai/v1&quot;,
+        &quot;apiKey&quot;: &quot;{env:AWS_BEARER_TOKEN_BEDROCK}&quot;
+      },
+      &quot;models&quot;: {
+        &quot;global.amazon.ergo-1.0&quot;: {
+          &quot;name&quot;: &quot;Ergo 1.0&quot;,
+          &quot;limit&quot;: { &quot;context&quot;: 1048568, &quot;output&quot;: 131072 },
+          &quot;options&quot;: { &quot;reasoningEffort&quot;: &quot;medium&quot; }
+        }
+      }
+    }
+  },
+  &quot;model&quot;: &quot;bedrock-runtime/global.amazon.ergo-1.0&quot;
+}
+</code></pre>
+<p>프로젝트 폴더에서 <code>opencode</code>를 실행한다. <code>limit.output</code>은 실제 필요에 맞춰 낮추는 편이 할당량에 유리하다.</p>
+<p>Codex CLI (Responses API 직접 사용)</p>
+<p><code>~/.codex/config.toml</code></p>
+<pre><code class="language-toml">model = &quot;global.amazon.ergo-1.0&quot;
+model_provider = &quot;bedrock-runtime&quot;
+model_reasoning_effort = &quot;medium&quot;
+web_search = &quot;disabled&quot;          # 필수. 서버 측 내장 도구 미지원
+model_context_window = 1048568
+
+[model_providers.bedrock-runtime]
+name = &quot;Amazon Bedrock&quot;
+base_url = &quot;https://bedrock-runtime.us-west-2.amazonaws.com/openai/v1&quot;
+env_key = &quot;AWS_BEARER_TOKEN_BEDROCK&quot;
+wire_api = &quot;responses&quot;
+</code></pre>
+<p>셸 설정에 <code>export AWS_REGION=us-west-2</code>를 추가한다. Codex는 AWS CLI 프로파일의 리전을 읽지 않는다. 시작할 때 모델 메타데이터를 찾지 못했다는 경고는 무시해도 된다.</p>
+<p>Claude Code (LiteLLM 프록시 필요)</p>
+<p>Claude Code는 Anthropic Messages API를 쓰기 때문에 에르고에 직접 붙지 않는다. 로컬 LiteLLM 프록시가 요청을 Bedrock 호출로 변환한다.</p>
+<p><code>~/ergo-claude-code/litellm.yaml</code></p>
+<pre><code class="language-yaml">model_list:
+  - model_name: global.amazon.ergo-1.0
+    litellm_params:
+      model: openai/global.amazon.ergo-1.0
+      api_base: https://bedrock-runtime.us-west-2.amazonaws.com/openai/v1
+      api_key: os.environ/AWS_BEARER_TOKEN_BEDROCK
+      extra_body:
+        reasoning:
+          effort: medium
+litellm_settings:
+  drop_params: true
+general_settings:
+  master_key: sk-ergo-local      # 로컬 자리표시자. 아래 ANTHROPIC_AUTH_TOKEN 과 일치해야 함
+</code></pre>
+<p>프록시 실행</p>
+<pre><code class="language-bash">uv tool run --from &#39;litellm[proxy]&#39; litellm \
+  --config ~/ergo-claude-code/litellm.yaml --host 127.0.0.1 --port 4000
+</code></pre>
+<p>실행 스크립트 <code>~/ergo-claude-code/claude-ergo</code> (실행 권한 부여)</p>
+<pre><code class="language-bash">#!/usr/bin/env bash
+export ANTHROPIC_BASE_URL=&quot;http://127.0.0.1:4000&quot;
+export ANTHROPIC_AUTH_TOKEN=&quot;sk-ergo-local&quot;
+export ANTHROPIC_MODEL=&quot;global.amazon.ergo-1.0&quot;
+export ANTHROPIC_DEFAULT_OPUS_MODEL=&quot;global.amazon.ergo-1.0&quot;
+export ANTHROPIC_DEFAULT_SONNET_MODEL=&quot;global.amazon.ergo-1.0&quot;
+export ANTHROPIC_DEFAULT_HAIKU_MODEL=&quot;global.amazon.ergo-1.0&quot;
+export CLAUDE_CODE_SUBAGENT_MODEL=&quot;global.amazon.ergo-1.0&quot;
+export CLAUDE_CODE_MAX_CONTEXT_TOKENS=&quot;1048568&quot;
+unset CLAUDE_CODE_USE_BEDROCK      # 프록시 방식이므로 Bedrock 모드는 끈다
+exec claude &quot;$@&quot;
+</code></pre>
+<ul>
+<li><code>~/.claude/settings.json</code>의 <code>env</code> 블록에 <code>CLAUDE_CODE_USE_BEDROCK</code>이나 <code>ANTHROPIC_MODEL</code>이 있으면 스크립트 값을 덮어쓴다. 그럴 때는 <code>--setting-sources project,local</code> 옵션으로 사용자 설정을 건너뛴다.</li>
+<li>AWS 공식 가이드는 메인 모델과 하위 에이전트를 모두 에르고로 돌리는 구성이다. 메인은 Claude로 두고 하위 에이전트만 에르고로 바꾸는 혼합 구성은 프록시가 두 모델을 모두 라우팅해야 하며, 공식 가이드에 없는 구성이므로 직접 검증해야 한다.</li>
+</ul>
+<p>Kiro</p>
+<p>출시일부터 에르고를 제공한다. AWS 코딩 도구 가이드에는 Kiro 설정 절차가 따로 없으므로 Kiro 문서와 모델 선택 메뉴를 확인한다.</p>
+<h3>11.4 경로 C: SageMaker AI 미세조정</h3>
+<p>자사 코드베이스나 도메인 데이터로 맞춤화가 필요하면 SageMaker AI에서 미세조정하고 호스팅할 수 있다. 작성 시점에 세부 절차 문서는 확인하지 못했으므로 SageMaker 콘솔과 AWS 샘플 저장소(<code>aws-samples/amazon-ai-samples</code>의 ergo 디렉터리)를 출발점으로 삼는다.</p>
+<h3>11.5 경로 D: 자체 호스팅</h3>
+<p>체크포인트와 최소 하드웨어</p>
+<table>
+<thead>
+<tr>
+<th>체크포인트</th>
+<th>저장소</th>
+<th>용량</th>
+<th>최소 GPU</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>MXFP4</td>
+<td><code>Amazon-FMR/Ergo</code></td>
+<td>626GB</td>
+<td>GB300 4장, 또는 Vera Rubin·B300·B200·GB200 8장, 또는 DGX Station 2대</td>
+</tr>
+<tr>
+<td>MXFP8</td>
+<td><code>Amazon-FMR/Ergo-mxfp8</code></td>
+<td>1.17TB</td>
+<td>GB300·B300·GB200·B200 8장</td>
+</tr>
+<tr>
+<td>BF16</td>
+<td><code>Amazon-FMR/Ergo-bf16</code></td>
+<td>2.22TB</td>
+<td>GB300·B300·GB200·B200 16장</td>
+</tr>
+</tbody></table>
+<p>추측 디코딩용 드래프트 모델 <code>Amazon-FMR/Ergo-dspark</code>(6.48GB)가 따로 있다. vLLM 레시피에는 H200 8장 단일 노드 프리셋도 있다.</p>
+<p>가중치 내려받기</p>
+<pre><code class="language-bash">pip install -U huggingface_hub
+hf download Amazon-FMR/Ergo --local-dir ./Ergo      # 게이트 없음. 디스크 626GB 이상 확보
+</code></pre>
+<p>vLLM</p>
+<p>에르고는 아직 정식 태그 릴리스에 포함되지 않아 전용 이미지를 쓴다. 아래는 GB300 4장 기준 골격이고, 정확한 값은 vLLM 레시피 페이지의 프리셋을 그대로 복사하는 것이 안전하다.</p>
+<pre><code class="language-bash">docker run --gpus all --shm-size 32g -p 8000:8000 \
+  -e VLLM_USE_RUST_FRONTEND=1 \
+  vllm/vllm-openai:amazon-fmr-ergo \
+  --model Amazon-FMR/Ergo \
+  --tensor-parallel-size 4 \
+  --max-model-len 1048576 \
+  --enable-prefix-caching --async-scheduling --enable-expert-parallel \
+  --enable-auto-tool-choice --tool-call-parser ergo --reasoning-parser ergo
+</code></pre>
+<ul>
+<li><code>ergo</code> 파서를 빼면 도구 호출이 원시 텍스트로 돌아온다.</li>
+<li>최대 출력 131,072토큰 설정과 dspark 추측 디코딩(추측 토큰 8개) 옵션은 레시피를 따른다.</li>
+<li>다중 노드에서는 <code>vllm-router</code>를 앞에 두고, 대화마다 <code>X-Session-ID</code> 헤더를 보내 프리픽스 캐시를 재사용한다.</li>
+<li>클라이언트는 <code>base_url</code>을 <code>http://localhost:8000/v1</code>로, 모델 이름을 <code>Amazon-FMR/Ergo</code>로 바꾸면 된다.</li>
+</ul>
+<p>SGLang</p>
+<pre><code class="language-bash">docker pull lmsysorg/sglang:ergo
+python3 -m sglang.launch_server --model-path &quot;Amazon-FMR/Ergo&quot; --host 0.0.0.0 --port 30000
+</code></pre>
+<ul>
+<li>에르고 지원 빌드와 <code>xgrammar&gt;=0.2.9</code>가 필요하다.</li>
+<li>GPU별 세부 플래그는 SGLang 쿡북의 Amazon Ergo 페이지를 따른다.</li>
+<li>AWS Trainium3(<code>trn3.48xlarge</code>)에서는 위 이미지 대신 sglang-neuron 플러그인으로 구동한다.</li>
+</ul>
+<p>자체 호스팅 운영 주의</p>
+<ul>
+<li>안전장치, 접근 통제, 로그, 런타임 데이터 보호를 모두 직접 구축해야 한다.</li>
+<li>외부에 추론 서비스로 제공할 계획이면 7.2의 MaaS 조항을 먼저 검토한다.</li>
+</ul>
+<h3>11.6 첫날 자주 만나는 오류</h3>
+<table>
+<thead>
+<tr>
+<th>증상</th>
+<th>원인</th>
+<th>해결</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>400, in-region 호출 미지원 메시지</td>
+<td>기본 모델 ID 사용</td>
+<td><code>global.</code> 또는 <code>us.</code> 프로파일 ID로 교체</td>
+</tr>
+<tr>
+<td>400, reasoning_effort 관련</td>
+<td><code>none</code> 지정</td>
+<td><code>low</code> 이상으로 변경</td>
+</tr>
+<tr>
+<td>빈 응답, <code>finish_reason: &quot;length&quot;</code></td>
+<td>출력 한도 부족</td>
+<td>한도 8,192 이상</td>
+</tr>
+<tr>
+<td>403 AccessDeniedException</td>
+<td>IAM 권한 누락</td>
+<td>프로파일과 기반 모델 ARN에 권한 추가</td>
+</tr>
+<tr>
+<td>403 UnrecognizedClientException</td>
+<td>키 누락 또는 만료</td>
+<td><code>AWS_BEARER_TOKEN_BEDROCK</code> 재설정</td>
+</tr>
+<tr>
+<td>429 ThrottlingException</td>
+<td>할당량 소진</td>
+<td>출력 한도 축소, 재시도, 증설 요청</td>
+</tr>
+<tr>
+<td>Codex web_search 오류</td>
+<td>서버 측 도구 미지원</td>
+<td><code>web_search = &quot;disabled&quot;</code></td>
+</tr>
+<tr>
+<td>Codex AWS_REGION 요구</td>
+<td>리전 미지정</td>
+<td><code>base_url</code>과 같은 리전으로 설정</td>
+</tr>
+<tr>
+<td>Claude Code 프록시 인증 오류</td>
+<td>토큰 불일치</td>
+<td><code>ANTHROPIC_AUTH_TOKEN</code>과 <code>master_key</code> 일치</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>12. 도입 판단 가이드</h2>
+<h3>12.1 에르고가 잘 맞는 경우</h3>
+<ul>
+<li>코딩 에이전트의 토큰 비용이 이미 부담인 팀. 하위 에이전트, 테스트 실행, 정적 분석처럼 양이 많고 검증 가능한 작업부터 옮기기 좋다.</li>
+<li>에이전트 루프 속도가 생산성 병목인 팀.</li>
+<li>중국 모델을 쓰고 있으나 고객사나 규제 때문에 원산지를 설명해야 하는 팀.</li>
+<li>이미 AWS에 계정 체계와 거버넌스가 있는 조직.</li>
+</ul>
+<h3>12.2 신중해야 하는 경우</h3>
+<ul>
+<li>데이터 국내 처리 의무가 있는데 자체 호스팅 여력이 없는 조직.</li>
+<li>이미지 입력이 필요한 워크플로.</li>
+<li>한 번에 정확해야 하고 검증 루프를 두기 어려운 고난도 작업. 이 영역은 최신 폐쇄형 모델이 앞선다.</li>
+<li>과학 계산, 연구형 ML 작업.</li>
+<li>한국어 품질이 핵심인 서비스. 자체 평가 전에는 판단을 미룬다.</li>
+</ul>
+<h3>12.3 권장 검증 순서</h3>
+<ol>
+<li>Bedrock Global 프로파일로 자사 실제 과제 20~50개를 돌려 성공률, 과제당 시간, 과제당 비용을 잰다. 같은 과제를 현재 쓰는 모델과 비교한다.</li>
+<li>재시도와 검증 턴을 포함한 총비용으로 비교한다.</li>
+<li>한국어 지시와 한국어 주석이 섞인 코드베이스에서 품질을 따로 본다.</li>
+<li>데이터 분류에 따라 Bedrock으로 보낼 수 있는 작업과 없는 작업을 나눈다.</li>
+<li>외부 제공 서비스에 넣을 계획이면 라이선스 원문의 MaaS 정의를 법무와 함께 읽는다.</li>
+</ol>
+<hr>
+<h2>13. 첨부 초안 대비 정정 사항</h2>
+<p>첨부 초안의 큰 흐름과 수치 대부분은 공식 자료와 일치했다. 아래 항목은 공식 문서와 달라 이 문서에서 바로잡았다.</p>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>첨부 초안</th>
+<th>확인 결과</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Bedrock 모델 ID</td>
+<td><code>amazon.ergo-v1:0</code></td>
+<td><code>amazon.ergo-1.0</code>. 그마저 직접 호출은 불가하고 <code>global.amazon.ergo-1.0</code> 또는 <code>us.amazon.ergo-1.0</code> 사용</td>
+</tr>
+<tr>
+<td>InvokeModel 본문</td>
+<td><code>prompt</code>, <code>max_tokens</code>, <code>temperature</code></td>
+<td><code>messages</code> 배열 형식. Converse나 OpenAI 호환 API 권장</td>
+</tr>
+<tr>
+<td>Claude Code 연동</td>
+<td><code>ANTHROPIC_SUB_AGENT_MODEL=&quot;bedrock/amazon.ergo-v1:0&quot;</code> 후 <code>claude-code</code> 실행</td>
+<td>그런 변수는 공식 가이드에 없다. LiteLLM 프록시가 필요하고, 변수는 <code>CLAUDE_CODE_SUBAGENT_MODEL</code>, 실행 명령은 <code>claude</code></td>
+</tr>
+<tr>
+<td>&quot;즉시 호환&quot;</td>
+<td>Claude Code, Kiro, Codex와 즉시 호환</td>
+<td>OpenCode와 Codex는 직접 연결, Claude Code는 프록시 경유</td>
+</tr>
+<tr>
+<td>서울 리전</td>
+<td>글로벌 경로를 경유할 수 있음</td>
+<td>리전 내 추론 자체가 미지원. 서울은 Global 프로파일만 가능</td>
+</tr>
+<tr>
+<td>자체 호스팅 하드웨어</td>
+<td>다중 80GB GPU(H100, A100 등)</td>
+<td>공식 최소 사양은 GB300 4장 또는 B300·B200·GB200·Vera Rubin 8장. H200 8장 프리셋 존재. H100·A100은 목록에 없음</td>
+</tr>
+<tr>
+<td>SGLang 명령</td>
+<td><code>--tp 8 --trust-remote-code</code></td>
+<td>모델 카드 예시는 <code>--model-path</code>, <code>--host</code>, <code>--port</code>. 세부 플래그는 쿡북 기준</td>
+</tr>
+<tr>
+<td>벤치마크 순위</td>
+<td>글로벌 오픈웨이트 1위 또는 2위</td>
+<td>문구는 맞지만, 공개 벤치마크 9개 중 8개에서 Kimi K3.1 Pro가 1위라는 맥락이 빠져 있었다. Terminal-Bench 4.0은 17점 차</td>
+</tr>
+<tr>
+<td>&quot;50% 더 빠른 속도&quot;</td>
+<td>14.3분 대 21.7분</td>
+<td>소요 시간으로는 34% 단축. 속도 배율로 약 1.5배</td>
+</tr>
+<tr>
+<td>제로 데이터 보관</td>
+<td>어떠한 형태로도 저장되지 않음, 완벽히 보장</td>
+<td>ZDR과 ZOA는 맞다. 다만 자동 남용 탐지 대상이라는 단서가 있고, 처리 위치는 교차 리전이다</td>
+</tr>
+<tr>
+<td>가격표</td>
+<td>입력, 캐시, 출력</td>
+<td>캐시 쓰기 $1.25와 US 프로파일 10% 가산 누락</td>
+</tr>
+<tr>
+<td>누락된 제약</td>
+<td></td>
+<td>텍스트 전용, 추론 끄기 불가, 출력 한도 8,192 이상 권장, Knowledge Bases 미지원, 자체 호스팅 시 IP 면책 없음</td>
+</tr>
+<tr>
+<td>MaaS 매출 기준</td>
+<td>기업 총매출</td>
+<td>계열사 합산 총매출</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>14. 출처</h2>
+<p>에르고 공식 자료</p>
+<ul>
+<li>AWS Bedrock 모델 카드, Amazon Ergo-1.0: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html">https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html</a></li>
+<li>AWS Bedrock, Ergo 코딩 도구 가이드: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0-coding-tools.html">https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0-coding-tools.html</a></li>
+<li>AWS Bedrock, Ergo 라이선스 페이지: <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0-license.html">https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0-license.html</a></li>
+<li>Hugging Face 모델 카드: <a href="https://huggingface.co/Amazon-FMR/Ergo">https://huggingface.co/Amazon-FMR/Ergo</a></li>
+<li>AWS What&#39;s New, AgentCore harness의 Ergo 지원: <a href="https://aws.amazon.com/about-aws/whats-new/2026/12/agentcore-harness-amazon-ergo/">https://aws.amazon.com/about-aws/whats-new/2026/12/agentcore-harness-amazon-ergo/</a></li>
+<li>SGLang 쿡북, Amazon Ergo: <a href="https://docs.sglang.io/cookbook/autoregressive/Amazon/Ergo">https://docs.sglang.io/cookbook/autoregressive/Amazon/Ergo</a></li>
+<li>아마존 발표문 (작성 시점 접속 실패로 직접 확인 못함): <a href="https://www.aboutamazon.com/amazon-ergo">https://www.aboutamazon.com/amazon-ergo</a></li>
+</ul>
+<p>에르고 보도와 분석</p>
+<ul>
+<li>GeekWire: <a href="https://www.geekwire.com/2026/amazon-shifts-ai-strategy-with-new-open-weights-ergo-model-and-faster-trainium3sr-system/">https://www.geekwire.com/2026/amazon-shifts-ai-strategy-with-new-open-weights-ergo-model-and-faster-trainium3sr-system/</a></li>
+<li>TechCrunch: <a href="https://techcrunch.com/2026/12/01/amazon-releases-its-first-open-weight-model-ergo-to-protect-enterprise-exhaust/">https://techcrunch.com/2026/12/01/amazon-releases-its-first-open-weight-model-ergo-to-protect-enterprise-exhaust/</a></li>
+<li>CNBC: <a href="https://www.cnbc.com/2026/12/01/aws-ergo-open-weight-ai-model.html">https://www.cnbc.com/2026/12/01/aws-ergo-open-weight-ai-model.html</a></li>
+<li>The Decoder (라이선스): <a href="https://the-decoder.com/amazon-pitches-open-weight-model-ergo-against-chinas-top-ai-but-restricts-resellers-above-20-million/">https://the-decoder.com/amazon-pitches-open-weight-model-ergo-against-chinas-top-ai-but-restricts-resellers-above-20-million/</a></li>
+<li>Analytics India Magazine: <a href="https://analyticsindiamag.com/ai-news/anthropic-investor-amazon-unveils-ergo-a-11-trillion-parameter-open-weights-model">https://analyticsindiamag.com/ai-news/anthropic-investor-amazon-unveils-ergo-a-11-trillion-parameter-open-weights-model</a></li>
+<li>TestingCatalog: <a href="https://www.testingcatalog.com/amazon-releases-ergo-open-weights-model-for-coding-agents/">https://www.testingcatalog.com/amazon-releases-ergo-open-weights-model-for-coding-agents/</a></li>
+<li>beri.net (교차 리전, 면책, 라이선스 조문): <a href="https://www.beri.net/article/amazon-ergo-open-weight-model-1-1t-moe-bedrock-pricing-license-20m-clause-cross-region-only-benchmarks-vs-kimi-k3-1-opus-5-5">https://www.beri.net/article/amazon-ergo-open-weight-model-1-1t-moe-bedrock-pricing-license-20m-clause-cross-region-only-benchmarks-vs-kimi-k3-1-opus-5-5</a></li>
+<li>CellCog (벤치마크 해석): <a href="https://cellcog.ai/blog/amazon-ergo-open-weights/">https://cellcog.ai/blog/amazon-ergo-open-weights/</a></li>
+<li>DEV Community, Ergo 사용법: <a href="https://dev.to/hassann/how-to-use-amazon-ergo-run-it-locally-and-call-the-api-gla">https://dev.to/hassann/how-to-use-amazon-ergo-run-it-locally-and-call-the-api-gla</a></li>
+<li>VentureBeat: <a href="https://venturebeat.com/technology/amazon-debuts-open-weights-ai-model-ergo-running-at-up-to-2-200-tokens-per-second-on-its-trainium-chips">https://venturebeat.com/technology/amazon-debuts-open-weights-ai-model-ergo-running-at-up-to-2-200-tokens-per-second-on-its-trainium-chips</a></li>
+<li>이데일리: <a href="https://edaily.co.kr/News/Read?mediaCodeNo=257&newsId=01207046645674584">https://edaily.co.kr/News/Read?mediaCodeNo=257&amp;newsId=01207046645674584</a></li>
+<li>이코노믹리뷰: <a href="https://www.econovill.com/news/articleView.html?idxno=759175">https://www.econovill.com/news/articleView.html?idxno=759175</a></li>
+<li>토큰포스트 (서울 리전 언급): <a href="https://www.tokenpost.kr/news/ai/447556">https://www.tokenpost.kr/news/ai/447556</a></li>
+<li>디지털투데이: <a href="https://www.digitaltoday.co.kr/news/articleView.html?idxno=719800">https://www.digitaltoday.co.kr/news/articleView.html?idxno=719800</a></li>
+</ul>
+<p>중국 오픈웨이트와 규제 맥락</p>
+<ul>
+<li>Kimi K3.1 Pro 사양·가격·라이선스: <a href="https://www.morphllm.com/kimi-k3-1">https://www.morphllm.com/kimi-k3-1</a> , <a href="https://teamorouter.com/blogs/kimi-k3-1-pro-open-weights">https://teamorouter.com/blogs/kimi-k3-1-pro-open-weights</a> , <a href="https://llm-stats.com/models/kimi-k3.1-pro">https://llm-stats.com/models/kimi-k3.1-pro</a></li>
+<li>GLM 5.3 라이선스 (The New Stack): <a href="https://thenewstack.io/zai-glm-weights-license/">https://thenewstack.io/zai-glm-weights-license/</a></li>
+<li>GLM 5.3 사양 (GIGAZINE): <a href="https://gigazine.net/gsc_news/en/20260829-glm-5-3-open/">https://gigazine.net/gsc_news/en/20260829-glm-5-3-open/</a></li>
+<li>중국 모델 사용 공개 의무 검토 보도: <a href="https://www.tokenpost.com/news/regulation/60345">https://www.tokenpost.com/news/regulation/60345</a></li>
+<li>미중경제안보검토위원회 권고: <a href="https://controlplane.news/article/uscc-annual-report-chinese-open-weight-models-chip-export-capacity-certification/">https://controlplane.news/article/uscc-annual-report-chinese-open-weight-models-chip-export-capacity-certification/</a></li>
+<li>중국의 가중치 수출 통제 협의 보도: <a href="https://www.techtimes.com/articles/321270/20260722/china-weighs-locking-ai-model-weights-download-what-you-use-right-now.htm">https://www.techtimes.com/articles/321270/20260722/china-weighs-locking-ai-model-weights-download-what-you-use-right-now.htm</a></li>
+</ul>
+<p>폐쇄형 모델 가격</p>
+<ul>
+<li>Claude Opus 5.5 가격: <a href="https://thenewstack.io/claude-opus-5-5-release/">https://thenewstack.io/claude-opus-5-5-release/</a> , <a href="https://platform.claude.com/docs/en/about-claude/pricing">https://platform.claude.com/docs/en/about-claude/pricing</a></li>
+</ul>
+<p>한국 모델</p>
+<ul>
+<li>솔라 오픈 2 (비즈워치): <a href="https://news.bizwatch.co.kr/article/mobile/2026/07/23/0002">https://news.bizwatch.co.kr/article/mobile/2026/07/23/0002</a></li>
+<li>솔라 오픈 2 (전자신문): <a href="https://www.etnews.com/20260723000385">https://www.etnews.com/20260723000385</a></li>
+<li>솔라 프로 4 (이투데이): <a href="https://www.etoday.co.kr/news/view/2614482">https://www.etoday.co.kr/news/view/2614482</a></li>
+<li>솔라 프로 4 가격·벤치마크: <a href="https://hokai.io/kr/hub/models/solar-pro-4">https://hokai.io/kr/hub/models/solar-pro-4</a> , <a href="https://openrouter.ai/upstage/solar-pro4">https://openrouter.ai/upstage/solar-pro4</a></li>
+<li>솔라 미니 4 (ZDNet Korea): <a href="https://zdnet.co.kr/view/?no=20261001094733">https://zdnet.co.kr/view/?no=20261001094733</a></li>
+<li>솔라 미니 4.5, 라온-1 미니 동향: <a href="https://dev.to/aicheap/model-watch-2026-11-27-upstage-solar-45-lands-at-low-prices-ant-opens-ling-32-air-and-a-medical-6ed">https://dev.to/aicheap/model-watch-2026-11-27-upstage-solar-45-lands-at-low-prices-ant-opens-ling-32-air-and-a-medical-6ed</a></li>
+<li>크래프톤 라온 브랜드 출범 (이투데이): <a href="https://www.etoday.co.kr/news/view/2572031">https://www.etoday.co.kr/news/view/2572031</a></li>
+<li>라온-1 미니 정식 출시 (이투데이): <a href="https://www.etoday.co.kr/news/view/2652851">https://www.etoday.co.kr/news/view/2652851</a></li>
+<li>라온-1 미니 모델 카드: <a href="https://huggingface.co/KRAFTON/Raon-1-mini">https://huggingface.co/KRAFTON/Raon-1-mini</a></li>
+<li>라온 공식 사이트: <a href="https://raon-mini.krafton.ai/en">https://raon-mini.krafton.ai/en</a></li>
+</ul>
+<p>첨부 자료</p>
+<ul>
+<li>사용자 제공 초안 「아마존 에르고(Amazon Ergo) AI 모델 통합 분석 및 도입 실전 가이드」. 5.3절 데모 표와 일부 이전 세대 모델 수치의 출처.</li>
+</ul>
+</div>
+      <nav class="share-bar share-bar--bottom" aria-label="공유" data-url="https://tech.vibequant.cc/tech/llm-amazon-amazon-ergo-guide/" data-title="아마존 에르고(Amazon Ergo) 마스터 가이드" data-text="기준일: 2026 12 02 (에르고 공개 다음 날) 대상 독자: 에르고 도입을 검토하는 개발 리더, 인프라·보안 담당자 작성 근거: AWS Bedrock 공식 모델 카드와 코딩 도구 가이드, Hugging Face 모델 카드, 주요 매체 보도, 첨부 초안. 수치의 출처는…" data-lang="ko">
+  <span class="share-label">공유</span>
+  <a class="share-btn" data-share="x" href="https://twitter.com/intent/tweet?url=https%3A%2F%2Ftech.vibequant.cc%2Ftech%2Fllm-amazon-amazon-ergo-guide%2F&amp;text=%EC%95%84%EB%A7%88%EC%A1%B4%20%EC%97%90%EB%A5%B4%EA%B3%A0(Amazon%20Ergo)%20%EB%A7%88%EC%8A%A4%ED%84%B0%20%EA%B0%80%EC%9D%B4%EB%93%9C" target="_blank" rel="noopener noreferrer">X</a>
+  <a class="share-btn" data-share="facebook" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Ftech.vibequant.cc%2Ftech%2Fllm-amazon-amazon-ergo-guide%2F" target="_blank" rel="noopener noreferrer">Facebook</a>
+  <a class="share-btn" data-share="linkedin" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Ftech.vibequant.cc%2Ftech%2Fllm-amazon-amazon-ergo-guide%2F" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+  <button type="button" class="share-btn" data-share="copy">링크 복사</button>
+  <span class="share-status" data-share-status hidden></span>
+</nav>
+      <aside class="author-box">
+        <h2>작성자 / Source</h2>
+        <p><strong>김호광 (Dennis Kim)</strong> — 前 싸이월드 대표(한국 대표 소셜 플랫폼, 3,500만 회원) · 사이버 위협 인텔리전스(CTI) · AI 기반 퀀트 투자 · Web3의 교차점에서 연구·투자하는 독립 연구자 · Investor · Microsoft Azure MVP (2015–2023, 9년 연속).</p>
+        
+        <p class="author-links">
+          <a href="https://vibequant.cc/about/">About</a>
+          · <a href="https://github.com/gameworkerkim/vibe-investing/blob/main/TechDoc/LLM-Amazon/Amazon-Ergo-Guide.md">GitHub 원문</a>
+        </p>
+      </aside>
+    </article>
+  </main>
+  <script src="../../js/share.js?v=2" defer></script>
+  <footer class="site-foot">
+    <p><a href="https://vibequant.cc/">Home</a> · <a href="https://docs.vibequant.cc/columns/">Columns</a> · <a href="https://tech.vibequant.cc/tech/">Tech</a> · <a href="https://play.vibequant.cc/play/">Play</a> · <a href="https://cti.vibequant.cc/cti/">CTI</a> · <a href="https://vibequant.cc/essays/">Essay</a> · <a href="https://vibequant.cc/lab/">Lab</a> · <a href="https://vibequant.cc/research/">Research</a> · <a href="https://github.com/gameworkerkim/vibe-investing">GitHub</a> · <a href="https://vibequant.cc/about/">About</a></p>
+    <p class="muted">Not investment advice. <a href="https://github.com/gameworkerkim/gameworkerkim/blob/main/README.md">Dennis Kim / 김호광</a></p>
+  </footer>
+</body>
+</html>
