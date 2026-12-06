@@ -1,3 +1,5 @@
+
+<!--
 ---
 title: "오스카, 유튜브의 품에 안기다"
 title_en: "The Oscars Move Into YouTube's Arms"
@@ -43,7 +45,7 @@ schema_type: BlogPosting
 draft: false
 robots: index,follow
 ---
-
+-->
 # 오스카, 유튜브의 품에 안기다 - 영화 시상식이 플랫폼의 콘텐츠가 된 순간
 
 ![금빛 오스카 트로피 여러 개를 들고 있는 봉준호](images/oscars-youtube.jpg)
