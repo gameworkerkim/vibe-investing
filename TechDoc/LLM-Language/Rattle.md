@@ -1,6 +1,100 @@
+---
+title: "Rattle, Anthropic의 검증형 시스템 프로그래밍 언어"
+title_en: "Rattle — Anthropic's Verified Systems Programming Language"
+subtitle: "Rust 계열 문법, AnTT 증명, x86 실행 파일까지 잇는 연구 프리뷰"
+description: "Anthropic이 2026-12-17 공개한 Rattle은 Rust 계열 문법과 의존 타입, AnTT 증명, x86 Linux 형식 모델을 묶은 검증형 시스템 언어다. 공식 GitHub 화면, 레이 트레이서·Doom 공개 스크린샷, 장단점, Getting Started를 정리한다."
+abstract: |
+  Rattle은 LLM이 대부분의 코드를 쓰는 환경을 전제로, 사람이 구현 전체가 아니라 계약과 명세를 읽도록 설계된 연구 프리뷰다.
+  저장소는 rattle 컴파일러, AnTT 증명 보조기, x86/Linux 형식 모델, Agent Skills로 구성된다. 대상은 x86-64 Linux뿐이며 공식 바이너리는 없다.
+  검증된 빌드는 신뢰 기반이 올바르다는 전제에서 UB 없음과 main 계약 충족을 주장하지만, 프론트엔드와 AnTT는 아직 신뢰 대상이고 알려진 구멍이 있다.
+  이 문서는 공식 README·가이드·위협 모델과 공개 GitHub 화면을 기준으로 특징, 장단점, 유사 프로젝트, 시작 경로를 정리한다. 프로덕션 도입 권고가 아니다.
+summary_for_ai: |
+  Korean TechDoc, 2026-12-19, Dennis Kim, group llm-agents, TechDoc/LLM-Language/Rattle.md, slug anthropic-rattle.
+  Rattle by Anthropic, Apache-2.0 research preview released 2026-12-17 at github.com/anthropics/rattle. Not maintained, no external contributions, not security audited.
+  Stack: Rattle (Rust-like, contracts requires/ensures), AnTT cubical proof assistant, formal x86/Linux model. Target x86-64 Linux + AVX2 only. Bootstrap 4-6 hours on 12 cores / 32 GiB. No official binaries.
+  Demos: verified expr compiler, verified zlib (~1.5x libdeflate preliminary), verified ray tracer, Mathlib translation, Linux boot and Doom on the x86 model.
+  Trust boundary: frontend source-to-MIR, AnTT kernel, machine model match tested not proved, rattle executable unverified. Unproved builds have no guarantees. Unofficial rattleup provides prebuilt binaries.
+date: 2026-12-19
+updated: 2026-12-19
+author: "김호광 (Dennis Kim)"
+lang: ko
+tags:
+  - Rattle
+  - Anthropic
+  - AnTT
+  - 형식 검증
+  - 시스템 프로그래밍
+  - LLM 코딩
+keywords:
+  - Rattle
+  - Anthropic Rattle
+  - AnTT
+  - 검증형 언어
+  - 형식 검증
+  - Rust 대안
+  - x86 모델
+group: llm-agents
+featured: true
+featured_rank: 2
+og_image: "https://vibequant.cc/og/rattle-og.jpg"
+og_image_alt: "Rattle 기술 문서 표지. Anthropic 검증형 시스템 언어, AnTT 증명, x86-64 Linux"
+image: "https://vibequant.cc/og/rattle-og.jpg"
+schema_type: TechArticle
+draft: false
+robots: index,follow
+---
+
 # Rattle, Anthropic의 검증형 시스템 프로그래밍 언어
 
-> 기준일: 2026-12-19 (KST). 공식 저장소 `anthropics/rattle`의 README, `rattle/README.md`, `rattle/docs/GUIDE.md`, `rattle/docs/THREAT_MODEL.md`, `antt/README.md`, `x86-model/README.md`를 1차 자료로 삼았다. 저장소는 공개 이틀째이고 커밋이 하나뿐이므로, 수치와 명령은 실제 사용 전에 원문으로 다시 확인하기 바란다.
+![Rattle 기술 문서 표지. Anthropic 검증형 시스템 언어, AnTT 증명, x86-64 Linux](images/rattle-og.jpg)
+
+*Anthropic이 공개한 연구 프리뷰. 코드와 증명을 함께 내고, 사람은 계약과 명세를 읽는다.*
+
+**김호광 (Dennis Kim)** · 2026년 12월 19일 · 기술 문서
+
+> 기준일: 2026-12-19 (KST). 공식 저장소 [`anthropics/rattle`](https://github.com/anthropics/rattle)의 README, `rattle/README.md`, `rattle/docs/GUIDE.md`, `rattle/docs/THREAT_MODEL.md`, `antt/README.md`, `x86-model/README.md`를 1차 자료로 삼았다. 저장소 본문은 공개 이틀째이고 커밋이 하나뿐이므로, 수치와 명령은 실제 사용 전에 원문으로 다시 확인하기 바란다.
+>
+> 화면 자료: 아래 GitHub 스크린샷은 2026-12-19에 공개 페이지를 캡처한 것이다. 레이 트레이서 장면은 공식 저장소 `rattle/examples/ray_tracer/`의 공개 이미지이고, Doom 프레임은 비공식 [`mikamika06/rattleup`](https://github.com/mikamika06/rattleup)이 모델 위에서 다시 돌려 공개한 결과다.
+
+## 목차
+
+1. [공개 화면](#공개-화면)
+2. [한눈에 보기](#한눈에-보기)
+3. [특징](#1-특징)
+4. [장점](#2-장점)
+5. [단점과 한계](#3-단점과-한계)
+6. [유사 프로젝트](#4-유사-프로젝트)
+7. [Getting Started](#5-getting-started)
+8. [요약](#요약)
+9. [참고 자료](#참고-자료)
+
+---
+
+<a id="공개-화면"></a>
+
+## 공개 화면
+
+공식 저장소는 연구 프리뷰라고 첫 줄에 적고, 보안 감사가 없으니 배포나 신뢰할 수 없는 코드 검증에 쓰지 말라고 경고한다. 2026-12-19 기준 스타는 약 1.69만 개다.
+
+![anthropics/rattle GitHub 저장소 첫 화면. 연구 프리뷰 경고와 rattle, antt, skills, x86-model 폴더](images/rattle-github-repo.jpg)
+
+*그림 1. [anthropics/rattle](https://github.com/anthropics/rattle) 저장소. Initial release 단일 커밋, Apache-2.0.*
+
+언어를 쓰려면 가이드부터 읽는다. 크레이트는 `src/`, `specs/`, `proofs/`, `lemmas/`로 코드·명세·증명을 나눈다.
+
+![Rattle 공식 가이드 GUIDE.md GitHub 화면. 크레이트 레이아웃 표](images/rattle-github-guide.jpg)
+
+*그림 2. [언어 가이드](https://github.com/anthropics/rattle/blob/main/rattle/docs/GUIDE.md). 계약과 증명은 AnTT로 쓴다.*
+
+도입 검토 시 가장 먼저 볼 문서는 위협 모델이다. 무엇이 보장되고, 무엇을 믿어야 하며, 알려진 구멍이 무엇인지 스스로 적어 두었다.
+
+![Rattle 위협 모델 THREAT_MODEL.md GitHub 화면. 검증된 빌드의 보장과 신뢰 기반](images/rattle-github-threat-model.jpg)
+
+*그림 3. [위협 모델](https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL.md). 신뢰 기반이 올바르다는 전제가 붙는다.*
+
+---
+
+<a id="한눈에-보기"></a>
 
 ## 한눈에 보기
 
@@ -13,6 +107,7 @@
 | 대상 플랫폼 | x86-64 Linux 단일 (glibc 미사용, AVX2 필요) |
 | 배포 | 공식 바이너리 없음. 소스 부트스트랩만 제공 |
 | 저장소 | https://github.com/anthropics/rattle |
+| GitHub (2026-12-19) | 스타 약 1.69만, 포크 약 1.1천. 본문 커밋은 Initial release 1개 |
 
 Rattle은 "LLM이 대부분의 코드를 작성하는 시대에는 사람이 코드를 전부 읽을 수 없으니, 코드가 증명과 함께 도착하고 기계가 그 증명을 검사해야 한다"는 문제의식에서 출발한다. 사람은 구현과 증명 대신 **계약(contract)과 명세**만 읽으면 되도록 만드는 것이 설계의 핵심이다.
 
@@ -25,6 +120,8 @@ Rattle은 "LLM이 대부분의 코드를 작성하는 시대에는 사람이 코
 2번과 3번은 Anthropic이 제시한 **엔지니어링 목표**이며, 제3자가 재현한 벤치마크가 아니다.
 
 ---
+
+<a id="1-특징"></a>
 
 ## 1. 특징
 
@@ -90,20 +187,61 @@ pub fn add_small(a: u8, b: u8) -> u8
 
 - 디코더, 인코더, 명령어, 메모리 순서, 페이징, 인터럽트, 가상 머신과 Linux 프로세스 의미론을 Lean과 AnTT로 모델링했다. 메모리 모델은 x86-TSO(Sewell 등) 연구 계보를 따른다.
 - 모델은 실행 가능하다. `x86-run`으로 실제 바이너리를 모델 위에서 돌릴 수 있고, 리셋부터 4개 프로세서의 셸까지 Linux를 부팅하는 예제와 nginx, Doom, Java, gcc, Python 예제가 들어 있다.
+
 - 단, 모델이 실제 프로세서 및 커널과 일치한다는 것은 **증명이 아니라 테스트**로 확인한 것이다.
+
+공개된 실행 예 가운데 가장 눈에 띄는 것은 Doom이다. 공식 예제는 모델 위에서 Chocolate Doom이 70프레임을 그리게 하고, 그 해시가 네이티브 실행과 같은지 비교한다. 아래 프레임은 비공식 사전 빌드가 같은 업스트림 커밋으로 다시 돌린 공개 결과다.
+
+![x86 형식 모델 위에서 그린 Doom 프레임 1, 24, 47, 70](images/rattle-doom-strip.jpg)
+
+*그림 4. 모델 위 Doom 프레임. 출처: [rattleup x86-run 공개 미디어](https://github.com/mikamika06/rattleup/blob/main/x86-run/README.md). 게임은 Freedoom 기록의 앞 2초이며, 사람이 조작한 장면이 아니다.*
+
+![모델 위에서 그린 Doom 70번째 프레임](images/rattle-doom-frame.jpg)
+
+*그림 5. 같은 실행의 마지막 프레임. 공식 예제 설명은 [doom README](https://github.com/anthropics/rattle/blob/main/x86-model/x86-examples/doom/README.md)에 있다.*
 
 ### 1.7 셀프 호스팅 컴파일러와 데모
 
 - 컴파일러는 Rattle로 작성되었고 AnTT로부터 직접 부트스트랩된다.
+
 - 저장소에 포함된 데모: 검증된 표현식 컴파일러(`rattle/examples/exprc`), 검증된 zlib(자체 예비 벤치마크에서 전체 파일 압축 해제가 libdeflate의 약 1.5배 속도), 검증된 레이 트레이서(예비), AnTT 라이브러리로 옮긴 Mathlib.
+
+레이 트레이서는 공식 저장소가 장면 이미지를 직접 올려 둔 데모다. 명세는 실수 위의 렌더링 방정식이고, 빠른 구현은 SIMD·BVH·스레드를 쓴다. 아래는 공식 README의 `fast` 렌더러 결과다.
+
+![공식 저장소의 검증된 레이 트레이서 README. room 장면이 바로 아래에 붙어 있다](images/rattle-github-raytracer.jpg)
+
+*그림 6. [검증된 레이 트레이서 README](https://github.com/anthropics/rattle/blob/main/rattle/examples/ray_tracer/README.md).*
+
+![Rattle fast 렌더러가 그린 room 장면](images/rattle-ray-room.jpg)
+
+*그림 7. `room` 장면. 공식 예제 `room-fast.jpg`.*
+
+| stairs (27 shapes) | town (6,251 shapes) |
+| --- | --- |
+| ![stairs 장면](images/rattle-ray-stairs.jpg) | ![town 장면](images/rattle-ray-town.jpg) |
+
+| desk (520만 shapes) | hall (1,140만 shapes) |
+| --- | --- |
+| ![desk 장면](images/rattle-ray-desk.jpg) | ![hall 장면](images/rattle-ray-hall.jpg) |
+
+![Rattle fast와 Embree 렌더 시간 비교 그래프](images/rattle-ray-embree.jpg)
+
+*그림 8. 공식 README의 Embree 대비 예비 측정. 저장소 설명대로 이전 컴파일러로 잰 값이며, 이 벤치마크 자체는 저장소에 들어 있지 않다.*
 
 ### 1.8 AI 우선 설계
 
 - 저장소 루트에 에이전트용 지침과 스킬이 들어 있고, 공식 "Getting started"에도 "AI 모델과 함께 쓰려면 `skills/`의 두 스킬을 주라"는 경로가 따로 있다.
 - 설계 의도는 모델 지능이 올라갈수록 더 복잡한 구현의 증명을 기계화할 수 있게 하는 것이다.
+
 - 프론트엔드와 백엔드 감사에도 AI 에이전트를 투입했다고 밝힌다.
 
+![anthropics/rattle skills 폴더. antt와 rattle 두 Agent Skill](images/rattle-github-skills.jpg)
+
+*그림 9. [skills/](https://github.com/anthropics/rattle/tree/main/skills). 공식 Getting Started가 AI와 함께 쓰려면 이 두 스킬을 주라고 안내한다.*
+
 ---
+
+<a id="2-장점"></a>
 
 ## 2. 장점
 
@@ -119,13 +257,20 @@ pub fn add_small(a: u8, b: u8) -> u8
 
 ---
 
+<a id="3-단점과-한계"></a>
+
 ## 3. 단점과 한계
 
 ### 3.1 프로젝트 상태
 
 - 공식 문서가 연구 프리뷰, 유지보수 없음, 외부 기여 미수용, 보안 감사 없음을 명시한다. 프로덕션 사용과 신뢰할 수 없는 코드의 검증에 쓰지 말라고 경고한다.
 - AnTT와 Rattle 모두에 **알려진 구멍(known holes)** 이 있다고 스스로 밝힌다. 예: 오래된 캐시 파일 때문에 AnTT가 거짓 명제를 받아들인 사례가 있었다.
+
 - 감사에서 프론트엔드, 외부 코드 지원, 계약에서 수십 개의 버그가 나왔고 일부는 미해결이며 목록도 공개되지 않았다.
+
+![위협 모델이 적은 알려진 구멍과 프론트엔드 버그 안내](images/rattle-github-threat-model.jpg)
+
+*그림 10. 위협 모델은 프로덕션 사용을 권하지 않고, 오래된 캐시·잘못된 계약·프론트엔드 오컴파일을 알려진 구멍으로 적는다.*
 
 ### 3.2 플랫폼과 빌드 비용
 
@@ -169,6 +314,8 @@ pub fn add_small(a: u8, b: u8) -> u8
 - 10배 빠른 디버그 빌드, 100ms 증분 컴파일, zlib 1.5배 같은 수치는 모두 Anthropic이 제시한 목표이거나 예비 자체 측정이다.
 
 ---
+
+<a id="4-유사-프로젝트"></a>
 
 ## 4. 유사 프로젝트
 
@@ -227,6 +374,8 @@ Rattle의 차별점은 세 가지로 요약된다. 첫째, 검증기가 아니�
 
 ---
 
+<a id="5-getting-started"></a>
+
 ## 5. Getting Started
 
 ### 5.1 요구 사항
@@ -264,6 +413,10 @@ bazel test //tests/runner/stack:stack_test
 ```
 
 첫 빌드는 프로그램 논리와 표준 라이브러리를 검사하므로 12코어에서 약 5분이 걸린다.
+
+![공식 가이드의 크레이트 레이아웃과 Bazel 규칙](images/rattle-github-guide.jpg)
+
+*그림 11. 새 프로젝트는 가이드의 `BUILD.bazel` 예시에서 시작한다.*
 
 ### 5.4 내 프로젝트 만들기
 
@@ -330,7 +483,12 @@ x86-examples/linux/run.sh shell         # 모델 위에서 Linux 부팅 후 셸 
 
 ### 5.8 경로 B: 비공식 사전 빌드 (rattleup)
 
+
 4~6시간 부트스트랩이 부담스러울 때의 우회로다. Anthropic과 무관한 개인 프로젝트이며, 업스트림 최초 커밋을 수정 없이 한 번 부트스트랩한 결과를 배포한다.
+
+![비공식 rattleup GitHub 저장소. 사전 빌드 바이너리와 설치 스크립트](images/rattle-github-rattleup.jpg)
+
+*그림 12. [mikamika06/rattleup](https://github.com/mikamika06/rattleup). 비공식이며 Anthropic과 무관하다. 2026-12-19 기준 스타 0.*
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/mikamika06/rattleup/main/install.sh | sh
@@ -372,11 +530,15 @@ rattle-run --proved ~/.rattle/examples/width; echo $?   # 증명 검사 포함 (
 
 ---
 
+<a id="요약"></a>
+
 ## 요약
 
 Rattle은 "Rust 계열 시스템 언어 + 큐비컬 타입 이론 기반 증명 보조기 + x86/Linux 기계 모델"을 한 저장소에 묶어, AI가 쓴 코드를 실행 파일 바이트 수준까지 증명으로 담보하려는 시도다. 설계의 일관성과 데모의 규모는 인상적이지만, 프론트엔드와 AnTT가 아직 신뢰 기반에 남아 있고, 알려진 구멍이 있으며, 플랫폼과 생태계가 극히 제한적이다. 형식 검증 연구자나 "에이전트가 코드와 증명을 함께 쓰는 개발 방식"을 탐구하려는 개발자에게는 지금 뜯어볼 가치가 충분하고, 프로덕션 도구로 기대하기에는 공식 문서 스스로가 선을 긋고 있다.
 
 ---
+
+<a id="참고-자료"></a>
 
 ## 참고 자료
 
@@ -389,11 +551,14 @@ Rattle은 "Rust 계열 시스템 언어 + 큐비컬 타입 이론 기반 증명 
 - 관련 연구: https://github.com/anthropics/rattle/blob/main/rattle/RELATED_WORK.md
 - AnTT README: https://github.com/anthropics/rattle/blob/main/antt/README.md
 - x86 모델 README: https://github.com/anthropics/rattle/blob/main/x86-model/README.md
+- 레이 트레이서 장면: https://github.com/anthropics/rattle/tree/main/rattle/examples/ray_tracer
+- Doom 예제: https://github.com/anthropics/rattle/blob/main/x86-model/x86-examples/doom/README.md
 
 **비공식 / 2차 자료**
 
 - awesome-rattle: https://github.com/mikamika06/awesome-rattle
 - rattleup: https://github.com/mikamika06/rattleup
+- rattleup x86-run 공개 미디어(Doom 프레임): https://github.com/mikamika06/rattleup/blob/main/x86-run/README.md
 - Hacker News 토론: https://news.ycombinator.com/item?id=50953345
 - r/rust 토론: https://www.reddit.com/r/rust/comments/1yo3172/anthropics_rattle_language/
 - Dopant 소개 글 (V2EX): https://www.v2ex.com/t/1265881

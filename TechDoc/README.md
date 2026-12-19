@@ -217,6 +217,7 @@ Python으로 만든 웹앱을 공짜로 배포하는 방법과 PaaS 플랫폼 �
 | [Awesome LLM Apps — 팩트체크 리뷰](Awesome-LLM-Apps/Awesome-LLM-Apps-review.md) · [EN](Awesome-LLM-Apps/Awesome-LLM-Apps-review_EN.md) · [CN](Awesome-LLM-Apps/Awesome-LLM-Apps-review_CN.md) · [JA](Awesome-LLM-Apps/Awesome-LLM-Apps-review_JA.md) **NEW** | GitHub 11.8만 스타 `Shubhamsaboo/awesome-llm-apps` 저장소의 실사용 검증 리뷰. 15개 카테고리(Agent Skills·RAG·Chatbot·Finance 등), 100+ 실행 가능한 템플릿 평가. 프레임워크 파편화·프로덕션 부적합·릴리스 부재 한계 분석. 4개국어. | 2026-07-23 |
 | [ClawSecCheck — AI 에이전트 보안 자가 감사](Claw_Security/ClawSecCheck.md) · [EN](Claw_Security/ClawSecCheck_EN.md) · [CN](Claw_Security/ClawSecCheck_CN.md) · [JA](Claw_Security/ClawSecCheck_JA.md) **NEW** | OpenClaw AI 에이전트 보안 감사 도구 `ClawSecCheck` 분석. Python 표준 라이브러리만 사용(의존성 제로), Lethal Trifecta 지표, A-F 채점, RISK-01~10 위험 엔진, CI 게이트, UNKNOWN≠PASS 설계 원칙. 4개국어. | 2026-07-22 |
 | [TokenEconomizer](Token-Economizer/TokenEconomizer.md) **NEW** | UC Berkeley·Microsoft의 코딩 에이전트 비용 제어 플러그인 — 같은 저장소의 반복 작업 경험을 재사용해 토큰 비용 절감. | 2026-11-01 |
+| [Rattle — Anthropic 검증형 시스템 언어](LLM-Language/Rattle.md) **NEW** | Anthropic Rattle 연구 프리뷰. Rust 계열 문법, AnTT 증명, x86 모델, 공식 GitHub 화면과 공개 데모 스크린샷, 장단점, Getting Started. | 2026-12-19 |
 
 ---
 
@@ -374,6 +375,7 @@ AI 코딩 CLI 도구 **OpenCode**의 한국어 번역 및 현지화 프로젝트
 
 | 날짜 | 문서 | 내용 |
 |------|------|------|
+| 2026-12-19 | Rattle 검증형 시스템 언어 | Anthropic Rattle 연구 프리뷰. GitHub 화면·공개 데모 스크린샷 포함 |
 | 2026-11-17 | WorkBuddy + Futu MCP + Hy4 가이드 | Tencent Cloud WorkBuddy Builder Showcase 1기 선정 (KR·EN) |
 | 2026-11-14 | AntiFox Red Team 운영 가이드 | AI 자율 모의침투 운용 가이드 v1.0-rc + PDF·EPUB (KR·EN) |
 | 2026-11-11 | Procexp-Mac 개요 | macOS용 Sysinternals Process Explorer |

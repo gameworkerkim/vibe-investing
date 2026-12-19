@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rattle, Anthropic의 검증형 시스템 프로그래밍 언어 — VibeQuant</title>
+  <meta name="description" content="Anthropic이 2026-12-17 공개한 Rattle은 Rust 계열 문법과 의존 타입, AnTT 증명, x86 Linux 형식 모델을 묶은 검증형 시스템 언어다. 공식 GitHub 화면, 레이 트레이서·Doom 공개 스크린샷, 장단점, Getting Started를 정리한다." />
+  <link rel="canonical" href="https://tech.vibequant.cc/tech/anthropic-rattle/" />
+  <meta property="og:title" content="Rattle, Anthropic의 검증형 시스템 프로그래밍 언어" />
+  <meta property="og:description" content="Anthropic이 2026-12-17 공개한 Rattle은 Rust 계열 문법과 의존 타입, AnTT 증명, x86 Linux 형식 모델을 묶은 검증형 시스템 언어다. 공식 GitHub 화면, 레이 트레이서·Doom 공개 스크린샷, 장단점, Getting Started를 정리한다." />
+  <meta property="og:url" content="https://tech.vibequant.cc/tech/anthropic-rattle/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="VibeQuant" />
+  <meta property="og:image" content="https://vibequant.cc/og/rattle-og.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://vibequant.cc/og/rattle-og.jpg" />
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32.png" />
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../css/content.css?v=9" />
+  <meta name="keywords" content="Rattle, Anthropic Rattle, AnTT, 검증형 언어, 형식 검증, Rust 대안, x86 모델" />
+  <meta name="robots" content="index,follow" />
+  <meta property="og:image:alt" content="Rattle 기술 문서 표지. Anthropic 검증형 시스템 언어, AnTT 증명, x86-64 Linux" />
+  <meta name="twitter:image:alt" content="Rattle 기술 문서 표지. Anthropic 검증형 시스템 언어, AnTT 증명, x86-64 Linux" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Rattle, Anthropic의 검증형 시스템 프로그래밍 언어","description":"Anthropic이 2026-12-17 공개한 Rattle은 Rust 계열 문법과 의존 타입, AnTT 증명, x86 Linux 형식 모델을 묶은 검증형 시스템 언어다. 공식 GitHub 화면, 레이 트레이서·Doom 공개 스크린샷, 장단점, Getting Started를 정리한다.","author":{"@type":"Person","@id":"https://vibequant.cc/about/#person","name":"Dennis Kim","alternateName":"김호광","url":"https://vibequant.cc/about/","email":"gameworker@gmail.com","identifier":"https://orcid.org/0009-0002-0962-2175","sameAs":["https://github.com/gameworkerkim/gameworkerkim/blob/main/README.md","https://github.com/gameworkerkim","https://www.linkedin.com/in/testcode/","https://orcid.org/0009-0002-0962-2175","https://papers.ssrn.com/sol3/cf_dev/AbsByAuth.cfm?per_id=11276088","https://www.etnews.com/20260223000270"]},"publisher":{"@type":"Organization","@id":"https://vibequant.cc/#organization","name":"VibeQuant","url":"https://vibequant.cc/","logo":{"@type":"ImageObject","url":"https://vibequant.cc/og-default.png"},"sameAs":["https://github.com/gameworkerkim/vibe-investing","https://github.com/gameworkerkim","https://orcid.org/0009-0002-0962-2175","https://papers.ssrn.com/sol3/cf_dev/AbsByAuth.cfm?per_id=11276088","https://www.etnews.com/20260223000270","https://www.linkedin.com/in/testcode/"],"founder":{"@id":"https://vibequant.cc/about/#person"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://tech.vibequant.cc/tech/anthropic-rattle/"},"isBasedOn":"https://github.com/gameworkerkim/vibe-investing/blob/main/TechDoc/LLM-Language/Rattle.md","image":"https://vibequant.cc/og/rattle-og.jpg","url":"https://tech.vibequant.cc/tech/anthropic-rattle/","datePublished":"2026-12-19","dateModified":"2026-12-19","inLanguage":"ko","keywords":"Rattle, Anthropic, AnTT, 형식 검증, 시스템 프로그래밍, LLM 코딩"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"VibeQuant","item":"https://vibequant.cc/"},{"@type":"ListItem","position":2,"name":"Tech","item":"https://tech.vibequant.cc/tech/"},{"@type":"ListItem","position":3,"name":"Rattle, Anthropic의 검증형 시스템 프로그래밍 언어","item":"https://tech.vibequant.cc/tech/anthropic-rattle/"}]}</script>
+</head>
+<body class="content-body">
+  <header class="site-top">
+    <a class="site-brand" href="https://vibequant.cc/">VibeQuant</a>
+    <nav class="site-nav" aria-label="Primary">
+      <a class="site-nav-link" href="https://docs.vibequant.cc/columns/">Columns</a>
+        <a class="site-nav-link is-active" href="https://tech.vibequant.cc/tech/">Tech</a>
+        <a class="site-nav-link" href="https://play.vibequant.cc/play/">Play</a>
+        <a class="site-nav-link" href="https://cti.vibequant.cc/cti/">CTI</a>
+        <a class="site-nav-link" href="https://vibequant.cc/essays/">Essay</a>
+        <a class="site-nav-link" href="https://vibequant.cc/lab/">Lab</a>
+        <a class="site-nav-link" href="https://vibequant.cc/research/">Research</a>
+        <a class="site-nav-link" href="https://github.com/gameworkerkim/vibe-investing" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="site-nav-link" href="https://vibequant.cc/about/">About</a>
+    </nav>
+  </header>
+  
+  <main class="article-wrap">
+    <p class="crumb"><a href="../../tech/">Tech</a> · LLM · 에이전트</p>
+    <article class="article">
+      <header class="article-head">
+        <p class="eyebrow">LLM · 에이전트</p>
+        <h1>Rattle, Anthropic의 검증형 시스템 프로그래밍 언어</h1>
+        <p class="article-dates"><time datetime="2026-12-19">발행 2026.12.19</time> · 주제 Rattle · Anthropic · AnTT · 형식 검증 · 시스템 프로그래밍 · LLM 코딩</p>
+        
+        <p class="lede">Rust 계열 문법, AnTT 증명, x86 실행 파일까지 잇는 연구 프리뷰</p>
+        
+        <nav class="share-bar" aria-label="공유" data-url="https://tech.vibequant.cc/tech/anthropic-rattle/" data-title="Rattle, Anthropic의 검증형 시스템 프로그래밍 언어" data-text="Anthropic이 2026-12-17 공개한 Rattle은 Rust 계열 문법과 의존 타입, AnTT 증명, x86 Linux 형식 모델을 묶은 검증형 시스템 언어다. 공식 GitHub 화면, 레이 트레이서·Doom 공개 스크린샷, 장단점, Getting Started를 정리한다." data-lang="ko">
+  <span class="share-label">공유</span>
+  <a class="share-btn" data-share="x" href="https://twitter.com/intent/tweet?url=https%3A%2F%2Ftech.vibequant.cc%2Ftech%2Fanthropic-rattle%2F&amp;text=Rattle%2C%20Anthropic%EC%9D%98%20%EA%B2%80%EC%A6%9D%ED%98%95%20%EC%8B%9C%EC%8A%A4%ED%85%9C%20%ED%94%84%EB%A1%9C%EA%B7%B8%EB%9E%98%EB%B0%8D%20%EC%96%B8%EC%96%B4" target="_blank" rel="noopener noreferrer">X</a>
+  <a class="share-btn" data-share="facebook" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Ftech.vibequant.cc%2Ftech%2Fanthropic-rattle%2F" target="_blank" rel="noopener noreferrer">Facebook</a>
+  <a class="share-btn" data-share="linkedin" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Ftech.vibequant.cc%2Ftech%2Fanthropic-rattle%2F" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+  <button type="button" class="share-btn" data-share="copy">링크 복사</button>
+  <span class="share-status" data-share-status hidden></span>
+</nav>
+      </header>
+      <div class="article-body prose"><p><img src="https://vibequant.cc/og/rattle-og.jpg" alt="Rattle 기술 문서 표지. Anthropic 검증형 시스템 언어, AnTT 증명, x86-64 Linux"></p>
+<p><em>Anthropic이 공개한 연구 프리뷰. 코드와 증명을 함께 내고, 사람은 계약과 명세를 읽는다.</em></p>
+<p><strong>김호광 (Dennis Kim)</strong> · 2026년 12월 19일 · 기술 문서</p>
+<blockquote>
+<p>기준일: 2026-12-19 (KST). 공식 저장소 <a href="https://github.com/anthropics/rattle"><code>anthropics/rattle</code></a>의 README, <code>rattle/README.md</code>, <code>rattle/docs/GUIDE.md</code>, <code>rattle/docs/THREAT_MODEL.md</code>, <code>antt/README.md</code>, <code>x86-model/README.md</code>를 1차 자료로 삼았다. 저장소 본문은 공개 이틀째이고 커밋이 하나뿐이므로, 수치와 명령은 실제 사용 전에 원문으로 다시 확인하기 바란다.</p>
+<p>화면 자료: 아래 GitHub 스크린샷은 2026-12-19에 공개 페이지를 캡처한 것이다. 레이 트레이서 장면은 공식 저장소 <code>rattle/examples/ray_tracer/</code>의 공개 이미지이고, Doom 프레임은 비공식 <a href="https://github.com/mikamika06/rattleup"><code>mikamika06/rattleup</code></a>이 모델 위에서 다시 돌려 공개한 결과다.</p>
+</blockquote>
+<h2>목차</h2>
+<ol>
+<li><a href="#%EA%B3%B5%EA%B0%9C-%ED%99%94%EB%A9%B4">공개 화면</a></li>
+<li><a href="#%ED%95%9C%EB%88%88%EC%97%90-%EB%B3%B4%EA%B8%B0">한눈에 보기</a></li>
+<li><a href="#1-%ED%8A%B9%EC%A7%95">특징</a></li>
+<li><a href="#2-%EC%9E%A5%EC%A0%90">장점</a></li>
+<li><a href="#3-%EB%8B%A8%EC%A0%90%EA%B3%BC-%ED%95%9C%EA%B3%84">단점과 한계</a></li>
+<li><a href="#4-%EC%9C%A0%EC%82%AC-%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8">유사 프로젝트</a></li>
+<li><a href="#5-getting-started">Getting Started</a></li>
+<li><a href="#%EC%9A%94%EC%95%BD">요약</a></li>
+<li><a href="#%EC%B0%B8%EA%B3%A0-%EC%9E%90%EB%A3%8C">참고 자료</a></li>
+</ol>
+<hr>
+<p><a id="공개-화면"></a></p>
+<h2>공개 화면</h2>
+<p>공식 저장소는 연구 프리뷰라고 첫 줄에 적고, 보안 감사가 없으니 배포나 신뢰할 수 없는 코드 검증에 쓰지 말라고 경고한다. 2026-12-19 기준 스타는 약 1.69만 개다.</p>
+<p><img src="https://vibequant.cc/og/rattle-github-repo.jpg" alt="anthropics/rattle GitHub 저장소 첫 화면. 연구 프리뷰 경고와 rattle, antt, skills, x86-model 폴더"></p>
+<p><em>그림 1. <a href="https://github.com/anthropics/rattle">anthropics/rattle</a> 저장소. Initial release 단일 커밋, Apache-2.0.</em></p>
+<p>언어를 쓰려면 가이드부터 읽는다. 크레이트는 <code>src/</code>, <code>specs/</code>, <code>proofs/</code>, <code>lemmas/</code>로 코드·명세·증명을 나눈다.</p>
+<p><img src="https://vibequant.cc/og/rattle-github-guide.jpg" alt="Rattle 공식 가이드 GUIDE.md GitHub 화면. 크레이트 레이아웃 표"></p>
+<p><em>그림 2. <a href="https://github.com/anthropics/rattle/blob/main/rattle/docs/GUIDE.md">언어 가이드</a>. 계약과 증명은 AnTT로 쓴다.</em></p>
+<p>도입 검토 시 가장 먼저 볼 문서는 위협 모델이다. 무엇이 보장되고, 무엇을 믿어야 하며, 알려진 구멍이 무엇인지 스스로 적어 두었다.</p>
+<p><img src="https://vibequant.cc/og/rattle-github-threat-model.jpg" alt="Rattle 위협 모델 THREAT_MODEL.md GitHub 화면. 검증된 빌드의 보장과 신뢰 기반"></p>
+<p><em>그림 3. <a href="https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL.md">위협 모델</a>. 신뢰 기반이 올바르다는 전제가 붙는다.</em></p>
+<hr>
+<p><a id="한눈에-보기"></a></p>
+<h2>한눈에 보기</h2>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>공개</td>
+<td>2026-12-17, GitHub에 &quot;Initial release&quot; 단일 커밋으로 공개</td>
+</tr>
+<tr>
+<td>성격</td>
+<td>Rust 계열 문법 + 의존 타입(dependent type) + 형식 검증을 결합한 시스템 언어</td>
+</tr>
+<tr>
+<td>상태</td>
+<td>연구 프리뷰(research preview). 유지보수하지 않으며 외부 기여를 받지 않음</td>
+</tr>
+<tr>
+<td>라이선스</td>
+<td>Apache-2.0 (폴더별 NOTICE에 예외 가능)</td>
+</tr>
+<tr>
+<td>대상 플랫폼</td>
+<td>x86-64 Linux 단일 (glibc 미사용, AVX2 필요)</td>
+</tr>
+<tr>
+<td>배포</td>
+<td>공식 바이너리 없음. 소스 부트스트랩만 제공</td>
+</tr>
+<tr>
+<td>저장소</td>
+<td><a href="https://github.com/anthropics/rattle">https://github.com/anthropics/rattle</a></td>
+</tr>
+<tr>
+<td>GitHub (2026-12-19)</td>
+<td>스타 약 1.69만, 포크 약 1.1천. 본문 커밋은 Initial release 1개</td>
+</tr>
+</tbody></table>
+<p>Rattle은 &quot;LLM이 대부분의 코드를 작성하는 시대에는 사람이 코드를 전부 읽을 수 없으니, 코드가 증명과 함께 도착하고 기계가 그 증명을 검사해야 한다&quot;는 문제의식에서 출발한다. 사람은 구현과 증명 대신 <strong>계약(contract)과 명세</strong>만 읽으면 되도록 만드는 것이 설계의 핵심이다.</p>
+<p>공식 README가 내건 목표는 세 가지다.</p>
+<ol>
+<li><strong>정확성</strong>: 범용 프로그램을 x86 Linux 실행 파일의 바이트 수준까지 엔드투엔드로 검증한다.</li>
+<li><strong>빠른 컴파일</strong>: 디버그 빌드를 Rust보다 10배 빠르게, 증분 모드에서 편집부터 바이너리까지 100ms 미만으로.</li>
+<li><strong>빠른 바이너리</strong>: 완전히 검증된 셀프 호스팅 O3 백엔드로 LLVM O3와 경쟁할 수준의 코드 생성.</li>
+</ol>
+<p>2번과 3번은 Anthropic이 제시한 <strong>엔지니어링 목표</strong>이며, 제3자가 재현한 벤치마크가 아니다.</p>
+<hr>
+<p><a id="1-특징"></a></p>
+<h2>1. 특징</h2>
+<h3>1.1 저장소 구성: 세 개의 프로젝트가 한 묶음</h3>
+<table>
+<thead>
+<tr>
+<th>폴더</th>
+<th>역할</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>rattle/</code></td>
+<td>언어, 컴파일러(Rattle 자체로 작성), 프로그램 논리, 표준 라이브러리, 예제</td>
+</tr>
+<tr>
+<td><code>antt/</code></td>
+<td>AnTT. 계약과 증명을 기술하는 의존 타입 이론 겸 증명 보조기</td>
+</tr>
+<tr>
+<td><code>x86-model/</code></td>
+<td>x86 프로세서와 Linux 프로세스의 형식 모델 (Lean과 AnTT 양쪽으로 작성)</td>
+</tr>
+<tr>
+<td><code>skills/</code></td>
+<td>AI 에이전트에게 Rattle/AnTT 작성법을 가르치는 Agent Skills 2종</td>
+</tr>
+<tr>
+<td><code>AGENTS.md</code>, <code>CLAUDE.md</code></td>
+<td>AI 코딩 에이전트용 운영 지침</td>
+</tr>
+</tbody></table>
+<h3>1.2 Rust를 깊게 계승한 문법과 타입 시스템</h3>
+<ul>
+<li>문법, 타입 시스템, MIR(중간 표현), 표준 라이브러리 구조를 Rust에서 가져왔고, 차용 검사는 Polonius 모델을 따른다.</li>
+<li><strong>Rust 방언(dialect) 모드</strong>를 제공한다. 파일 맨 위에 <code>#![dialect(Rust)]</code>를 쓰거나 확장자를 <code>.rs</code>로 두면 계약 없이 일반 Rust 코드처럼 작성할 수 있고, 대개 수동 증명 없이 메모리 안전성 증명을 얻는다.</li>
+<li>방언 모드에서는 오버플로와 범위 밖 인덱스가 증명 대상이 아니라 패닉으로 처리된다. 이 모드가 증명하는 것은 <strong>안전성뿐</strong>이며, 프로그램이 패닉하거나 무한 루프에 빠지거나 틀린 답을 내는 것까지 막지는 않는다.</li>
+</ul>
+<h3>1.3 계약 기반 형식 검증</h3>
+<ul>
+<li>함수에 <code>requires</code>(사전 조건)와 <code>ensures</code>(사후 조건)를 붙이면 컴파일러가 이를 MIR 위의 <strong>증명 의무(proof obligation)</strong> 로 바꾼다.</li>
+<li>증명은 MIR에 대해 이루어지고, 검증된 백엔드의 정리가 그 보장을 실행 파일까지 끌고 내려간다(외부 코드가 없는 프로그램에 한함).</li>
+<li>호출자가 인덱스가 범위 안임을 증명하면 벡터 접근에서 런타임 경계 검사를 뺄 수 있다. 즉 &quot;증명이 곧 최적화 허가&quot;가 된다.</li>
+<li><code>unsafe</code> 블록도 나머지와 똑같이 검증 대상이다. 외부 코드가 없는 검증된 프로그램에는 정의되지 않은 동작(UB)이 없다는 것이 공식 주장이다.</li>
+<li>위협 모델 문서가 서술하는 보장: 신뢰 기반이 올바르다는 전제에서, 검증된 실행 파일은 모든 입력과 모든 스레드 스케줄에 대해 UB가 없고 <code>main</code>의 계약을 만족한다.</li>
+</ul>
+<p>문법 감각을 위한 스케치</p>
+<pre><code class="language-rust">#[total]
+pub fn add_small(a: u8, b: u8) -&gt; u8
+    requires { a + b &lt; 256 }
+    ensures  { result ≡ specs.sum a b }
+{
+    a + b
+}
+</code></pre>
+<h3>1.4 프로젝트 레이아웃: 코드, 명세, 증명의 분리</h3>
+<table>
+<thead>
+<tr>
+<th>경로</th>
+<th>확장자</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>src/</code></td>
+<td><code>.rt</code> (방언은 <code>.rs</code>)</td>
+<td>구현 코드. 루트는 <code>src/main.rt</code> 또는 <code>src/lib.rt</code></td>
+</tr>
+<tr>
+<td><code>specs/</code></td>
+<td><code>.antt</code></td>
+<td>계약이 참조하는 명세</td>
+</tr>
+<tr>
+<td><code>proofs/</code></td>
+<td><code>.antt</code></td>
+<td>증명. 루프 불변식과 종료 척도는 <code>proofs/Invariants.antt</code></td>
+</tr>
+<tr>
+<td><code>lemmas/</code></td>
+<td><code>.antt</code></td>
+<td>재사용 보조 정리</td>
+</tr>
+<tr>
+<td><code>BUILD.bazel</code></td>
+<td></td>
+<td>빌드 정의</td>
+</tr>
+</tbody></table>
+<p>명세는 <code>proofs/</code>에 의존할 수 없도록 강제된다. 그래서 프로그램을 신뢰할 때 증명은 읽지 않아도 되지만, <strong>계약, 명세, 가져온 <code>lemmas/</code>는 사람이 반드시 검토</strong>해야 한다.</p>
+<h3>1.5 AnTT 증명 보조기</h3>
+<ul>
+<li>발음은 &quot;ant&quot;. <strong>predicative Cartesian cubical type theory</strong>(술어적 데카르트 큐비컬 타입 이론)를 구현하며, (Cubical) Agda와 cooltt에서 가장 직접적으로 영향을 받았다.</li>
+<li>정교화기(elaborator)가 만든 모든 항을 다시 검사하는 <strong>작은 커널</strong> 구조. 빠른 커널과 느린 커널 두 개가 있고, 느린 커널은 Aeneas를 통해 검증했다고 밝힌다(증명 자체는 미공개).</li>
+<li>고차 귀납 타입, 계산 내용을 가진 univalence를 지원한다. 배중률 같은 고전 공리는 프로젝트 단위로 선택(opt-in)한다.</li>
+<li><code>rw</code>, <code>simp</code>, <code>omega</code> 같은 전술(tactic)이 가변 목표 상태 없이 양방향 타입 검사기처럼 동작한다.</li>
+<li>선언 단위 병렬 검사와 캐싱. Lean의 Mathlib을 거의 전부 번역한 23만 개 이상의 정리를 16코어에서 약 6분에 검사한다(예비 수치).</li>
+<li>Rust 라이브러리로 패키징되어 호스트에 임베드할 수 있다.</li>
+<li><strong>에이전트가 작성한 코드가 대부분인 대규모 검증 프로젝트</strong>를 전제로 설계했다. 예컨대 암묵 인자 해석기는 똑똑함보다 예측 가능성을 택해, 때로 사용자가 주석을 더 달아야 한다.</li>
+</ul>
+<h3>1.6 x86 및 Linux 형식 모델</h3>
+<ul>
+<li><p>디코더, 인코더, 명령어, 메모리 순서, 페이징, 인터럽트, 가상 머신과 Linux 프로세스 의미론을 Lean과 AnTT로 모델링했다. 메모리 모델은 x86-TSO(Sewell 등) 연구 계보를 따른다.</p>
+</li>
+<li><p>모델은 실행 가능하다. <code>x86-run</code>으로 실제 바이너리를 모델 위에서 돌릴 수 있고, 리셋부터 4개 프로세서의 셸까지 Linux를 부팅하는 예제와 nginx, Doom, Java, gcc, Python 예제가 들어 있다.</p>
+</li>
+<li><p>단, 모델이 실제 프로세서 및 커널과 일치한다는 것은 <strong>증명이 아니라 테스트</strong>로 확인한 것이다.</p>
+</li>
+</ul>
+<p>공개된 실행 예 가운데 가장 눈에 띄는 것은 Doom이다. 공식 예제는 모델 위에서 Chocolate Doom이 70프레임을 그리게 하고, 그 해시가 네이티브 실행과 같은지 비교한다. 아래 프레임은 비공식 사전 빌드가 같은 업스트림 커밋으로 다시 돌린 공개 결과다.</p>
+<p><img src="https://vibequant.cc/og/rattle-doom-strip.jpg" alt="x86 형식 모델 위에서 그린 Doom 프레임 1, 24, 47, 70"></p>
+<p><em>그림 4. 모델 위 Doom 프레임. 출처: <a href="https://github.com/mikamika06/rattleup/blob/main/x86-run/README.md">rattleup x86-run 공개 미디어</a>. 게임은 Freedoom 기록의 앞 2초이며, 사람이 조작한 장면이 아니다.</em></p>
+<p><img src="https://vibequant.cc/og/rattle-doom-frame.jpg" alt="모델 위에서 그린 Doom 70번째 프레임"></p>
+<p><em>그림 5. 같은 실행의 마지막 프레임. 공식 예제 설명은 <a href="https://github.com/anthropics/rattle/blob/main/x86-model/x86-examples/doom/README.md">doom README</a>에 있다.</em></p>
+<h3>1.7 셀프 호스팅 컴파일러와 데모</h3>
+<ul>
+<li><p>컴파일러는 Rattle로 작성되었고 AnTT로부터 직접 부트스트랩된다.</p>
+</li>
+<li><p>저장소에 포함된 데모: 검증된 표현식 컴파일러(<code>rattle/examples/exprc</code>), 검증된 zlib(자체 예비 벤치마크에서 전체 파일 압축 해제가 libdeflate의 약 1.5배 속도), 검증된 레이 트레이서(예비), AnTT 라이브러리로 옮긴 Mathlib.</p>
+</li>
+</ul>
+<p>레이 트레이서는 공식 저장소가 장면 이미지를 직접 올려 둔 데모다. 명세는 실수 위의 렌더링 방정식이고, 빠른 구현은 SIMD·BVH·스레드를 쓴다. 아래는 공식 README의 <code>fast</code> 렌더러 결과다.</p>
+<p><img src="https://vibequant.cc/og/rattle-github-raytracer.jpg" alt="공식 저장소의 검증된 레이 트레이서 README. room 장면이 바로 아래에 붙어 있다"></p>
+<p><em>그림 6. <a href="https://github.com/anthropics/rattle/blob/main/rattle/examples/ray_tracer/README.md">검증된 레이 트레이서 README</a>.</em></p>
+<p><img src="https://vibequant.cc/og/rattle-ray-room.jpg" alt="Rattle fast 렌더러가 그린 room 장면"></p>
+<p><em>그림 7. <code>room</code> 장면. 공식 예제 <code>room-fast.jpg</code>.</em></p>
+<table>
+<thead>
+<tr>
+<th>stairs (27 shapes)</th>
+<th>town (6,251 shapes)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><img src="https://vibequant.cc/og/rattle-ray-stairs.jpg" alt="stairs 장면"></td>
+<td><img src="https://vibequant.cc/og/rattle-ray-town.jpg" alt="town 장면"></td>
+</tr>
+</tbody></table>
+<table>
+<thead>
+<tr>
+<th>desk (520만 shapes)</th>
+<th>hall (1,140만 shapes)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><img src="https://vibequant.cc/og/rattle-ray-desk.jpg" alt="desk 장면"></td>
+<td><img src="https://vibequant.cc/og/rattle-ray-hall.jpg" alt="hall 장면"></td>
+</tr>
+</tbody></table>
+<p><img src="https://vibequant.cc/og/rattle-ray-embree.jpg" alt="Rattle fast와 Embree 렌더 시간 비교 그래프"></p>
+<p><em>그림 8. 공식 README의 Embree 대비 예비 측정. 저장소 설명대로 이전 컴파일러로 잰 값이며, 이 벤치마크 자체는 저장소에 들어 있지 않다.</em></p>
+<h3>1.8 AI 우선 설계</h3>
+<ul>
+<li><p>저장소 루트에 에이전트용 지침과 스킬이 들어 있고, 공식 &quot;Getting started&quot;에도 &quot;AI 모델과 함께 쓰려면 <code>skills/</code>의 두 스킬을 주라&quot;는 경로가 따로 있다.</p>
+</li>
+<li><p>설계 의도는 모델 지능이 올라갈수록 더 복잡한 구현의 증명을 기계화할 수 있게 하는 것이다.</p>
+</li>
+<li><p>프론트엔드와 백엔드 감사에도 AI 에이전트를 투입했다고 밝힌다.</p>
+</li>
+</ul>
+<p><img src="https://vibequant.cc/og/rattle-github-skills.jpg" alt="anthropics/rattle skills 폴더. antt와 rattle 두 Agent Skill"></p>
+<p><em>그림 9. <a href="https://github.com/anthropics/rattle/tree/main/skills">skills/</a>. 공식 Getting Started가 AI와 함께 쓰려면 이 두 스킬을 주라고 안내한다.</em></p>
+<hr>
+<p><a id="2-장점"></a></p>
+<h2>2. 장점</h2>
+<ul>
+<li><strong>테스트가 아닌 증명</strong>: 표본 입력이 아니라 모든 입력과 스레드 스케줄에 대한 보장을 준다. AI가 생성한 코드의 정확성을 사람이 구현을 읽지 않고 담보하는 수단이다.</li>
+<li><strong>검토 대상의 축소</strong>: 사람은 구현과 증명 대신 계약과 명세만 읽으면 된다. 리뷰 병목을 &quot;코드 전체&quot;에서 &quot;명세&quot;로 옮긴다.</li>
+<li><strong><code>unsafe</code>까지 포함한 메모리 안전성</strong>: Rust가 프로그래머를 믿고 넘어가는 지점에서 증명을 요구한다.</li>
+<li><strong>엔드투엔드 체인</strong>: 소스나 IR에서 멈추지 않고 검증된 백엔드와 기계 모델을 거쳐 실행 파일 바이트까지 보장을 잇는다. CompCert식 보장을 Rust 계열 언어에 내장한 셈이다.</li>
+<li><strong>증명이 성능으로 이어짐</strong>: 경계 검사 제거처럼, 증명된 사실을 최적화에 직접 쓴다.</li>
+<li><strong>점진적 도입 경로</strong>: 계약 없는 Rust 방언에서 시작해 필요한 함수부터 계약을 붙여 갈 수 있다.</li>
+<li><strong>상대적으로 작은 신뢰 기반 지향</strong>: 차용 검사기와 증명 생성기는 신뢰 대상이 아니다. 그 출력을 AnTT가 다시 검사하기 때문이다.</li>
+<li><strong>에이전트 루프에 맞춘 속도 목표</strong>: 편집, 컴파일, 검사 반복의 대기 시간을 줄이는 방향으로 설계되었다.</li>
+<li><strong>이례적으로 솔직한 위협 모델</strong>: 무엇이 검증되었고 무엇을 믿어야 하는지, 알려진 구멍이 무엇인지 문서로 공개한다.</li>
+</ul>
+<hr>
+<p><a id="3-단점과-한계"></a></p>
+<h2>3. 단점과 한계</h2>
+<h3>3.1 프로젝트 상태</h3>
+<ul>
+<li><p>공식 문서가 연구 프리뷰, 유지보수 없음, 외부 기여 미수용, 보안 감사 없음을 명시한다. 프로덕션 사용과 신뢰할 수 없는 코드의 검증에 쓰지 말라고 경고한다.</p>
+</li>
+<li><p>AnTT와 Rattle 모두에 <strong>알려진 구멍(known holes)</strong> 이 있다고 스스로 밝힌다. 예: 오래된 캐시 파일 때문에 AnTT가 거짓 명제를 받아들인 사례가 있었다.</p>
+</li>
+<li><p>감사에서 프론트엔드, 외부 코드 지원, 계약에서 수십 개의 버그가 나왔고 일부는 미해결이며 목록도 공개되지 않았다.</p>
+</li>
+</ul>
+<p><img src="https://vibequant.cc/og/rattle-github-threat-model.jpg" alt="위협 모델이 적은 알려진 구멍과 프론트엔드 버그 안내"></p>
+<p><em>그림 10. 위협 모델은 프로덕션 사용을 권하지 않고, 오래된 캐시·잘못된 계약·프론트엔드 오컴파일을 알려진 구멍으로 적는다.</em></p>
+<h3>3.2 플랫폼과 빌드 비용</h3>
+<ul>
+<li>x86-64 Linux만 지원한다. ARM, macOS, Windows는 대상이 아니다. 런타임 가정은 x86-64-v3와 Linux 6.18 동작이다.</li>
+<li>부트스트랩에 12코어, 32GiB 메모리 기준 4~6시간이 걸린다. 전체 테스트에는 32GiB 메모리와 100GB 디스크가 필요하다.</li>
+<li>공식 릴리스 바이너리가 없다.</li>
+</ul>
+<h3>3.3 &quot;검증됨&quot;과 &quot;신뢰함&quot;의 경계</h3>
+<p>검증되지 않고 <strong>신뢰해야 하는</strong> 구성 요소가 적지 않다.</p>
+<table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>상태</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>AnTT (커널, 정교화기, 캐시)</td>
+<td>미검증. 커널은 새로 작성되었고 한 줄씩 읽은 사람이 없다고 명시</td>
+</tr>
+<tr>
+<td>프론트엔드 (소스 → MIR)</td>
+<td>신뢰 기반. 일부 프로그램을 조용히 잘못 컴파일하며, 그래도 검증은 통과할 수 있음 (증명은 생성된 MIR을 기술하기 때문)</td>
+</tr>
+<tr>
+<td>MIR 의미론, 프로그램 논리, 표준 라이브러리 계약</td>
+<td>정의 자체를 신뢰</td>
+</tr>
+<tr>
+<td>x86/Linux 모델</td>
+<td>실제와의 일치는 테스트로만 확인</td>
+</tr>
+<tr>
+<td><code>rattle</code> 실행 파일</td>
+<td>백엔드 소스는 검증되었으나 바이너리는 미검증. AnTT와 musl을 정적 링크</td>
+</tr>
+<tr>
+<td>빌드 (Bazel, 캐시)</td>
+<td>신뢰 기반. 악의적 빌드 파일이나 위조 캐시를 방어하지 않음</td>
+</tr>
+</tbody></table>
+<h3>3.4 보장의 범위 밖</h3>
+<ul>
+<li>검증된 프로그램도 스택, 힙, 스레드 고갈로 중단될 수 있다. 백엔드 정리는 어느 호출에서든 스택 오버플로를 허용하므로, 오버플로하는 프로그램은 형식상 어떤 계약도 만족한다.</li>
+<li>실행 시간, 메모리 사용량, 사이드 채널에 대해서는 아무 주장도 하지 않는다.</li>
+<li>IO 계약은 시스템 콜을 기술할 뿐, 디스크에 실제로 무엇이 남는지를 보장하지 않는다.</li>
+<li>증명 없이 빌드한 프로그램(<code>--unproved</code>)은 아무 보장이 없고, safe 코드조차 메모리를 오염시킬 수 있다.</li>
+<li>외부(FFI) 함수의 계약은 공리로 취급된다. 거짓 공리 하나가 메모리 안전성을 포함한 모든 보장을 무효화한다.</li>
+<li><strong>명세 문제는 그대로 남는다</strong>: 증명은 구현이 계약에 맞는다는 것만 보장한다. 계약이 의도보다 약하게 쓰였거나 틀렸다면, 수학적으로 옳은 구현이 사업적으로 틀린 결과를 낸다.</li>
+</ul>
+<h3>3.5 언어와 생태계의 미완성</h3>
+<ul>
+<li><code>static mut</code>, <code>union</code>, <code>repr(packed)</code>, <code>asm!</code>, <code>core::arch</code>, 절차적 매크로, 빌드 스크립트를 지원하지 않는다.</li>
+<li>표준 라이브러리가 부분적이다. <code>os::linux</code>에 <code>mmap</code>과 <code>io_uring</code>이 없고, 대부분의 라이브러리 함수에 기능 계약이 없다.</li>
+<li>패키지 관리자와 레지스트리가 없다. Bazel 기반 모노레포 구성을 전제한다.</li>
+<li>일부 safe 코드는 증명 자동 생성이 불완전하고, 아주 큰 함수나 크레이트는 AnTT의 단계 한도를 넘을 수 있다.</li>
+<li>실행 파일에 줄 번호와 unwind 디버그 테이블이 없다. 패닉은 unwind 없이 <code>SIGILL</code>로 중단된다.</li>
+</ul>
+<h3>3.6 학습 곡선과 성능 수치</h3>
+<ul>
+<li>의존 타입, 큐비컬 타입 이론, 분리 논리 계열의 프로그램 논리, 전술 증명에 익숙해야 한다. &quot;Rust보다 쉬운 언어&quot;가 아니라 &quot;Rust + 증명 보조기&quot;다.</li>
+<li>10배 빠른 디버그 빌드, 100ms 증분 컴파일, zlib 1.5배 같은 수치는 모두 Anthropic이 제시한 목표이거나 예비 자체 측정이다.</li>
+</ul>
+<hr>
+<p><a id="4-유사-프로젝트"></a></p>
+<h2>4. 유사 프로젝트</h2>
+<h3>4.1 공식 문서가 밝힌 계보</h3>
+<p><code>rattle/RELATED_WORK.md</code>, <code>antt/README.md</code>, 루트 README에 직접 언급된 것들이다.</p>
+<table>
+<thead>
+<tr>
+<th>프로젝트</th>
+<th>Rattle이 가져온 것</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Rust / rustc / Polonius / rust-analyzer</strong></td>
+<td>문법, 타입 시스템, MIR, 표준 라이브러리, 차용 검사 모델, 컴파일러 내부 구조</td>
+</tr>
+<tr>
+<td><strong>RustBelt, RefinedRust, RustHornBelt, Iris, Nola</strong></td>
+<td>수명 논리, 소유권과 공유의 의미론, 자원 대수, 불변식, 고스트 상태</td>
+</tr>
+<tr>
+<td><strong>MiniRust, Miri</strong></td>
+<td>추상 바이트와 포인터 출처(provenance) 모델, UB 탐지 인터프리터 방식</td>
+</tr>
+<tr>
+<td><strong>CompCert, Concurrent CompCert</strong></td>
+<td>백엔드 증명에 쓰는 시뮬레이션과 메모리 관계</td>
+</tr>
+<tr>
+<td><strong>Verus, Creusot</strong></td>
+<td>표준 라이브러리 자료구조 검증의 일부 아이디어</td>
+</tr>
+<tr>
+<td><strong>Lean / Mathlib</strong></td>
+<td>AnTT 라이브러리의 구성 방식과 번역 대상. x86 모델의 Lean 버전</td>
+</tr>
+<tr>
+<td><strong>(Cubical) Agda, cooltt, redtt, cctt, smalltt</strong></td>
+<td>AnTT 타입 이론과 구현의 계보</td>
+</tr>
+<tr>
+<td><strong>Zig, Swift, LLVM</strong></td>
+<td>데이터 지향 컴파일러 설계, 제네릭 특수화, 최적화 패스</td>
+</tr>
+<tr>
+<td><strong>x86-TSO (Sewell 등)</strong></td>
+<td>x86 메모리 모델</td>
+</tr>
+</tbody></table>
+<h3>4.2 같은 문제를 푸는 프로젝트와의 비교</h3>
+<p>아래는 공식 문서의 분류가 아니라 독자의 이해를 돕기 위한 필자의 정리다.</p>
+<table>
+<thead>
+<tr>
+<th>프로젝트</th>
+<th>접근</th>
+<th>Rattle과의 차이</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Verus</strong></td>
+<td>Rust 코드에 명세를 붙이고 SMT 솔버로 자동 검증</td>
+<td>기존 Rust 툴체인 위에서 동작. 소스 수준 검증이며 컴파일러와 기계어는 신뢰 대상</td>
+</tr>
+<tr>
+<td><strong>Creusot / Prusti / Kani</strong></td>
+<td>Rust용 연역 검증기와 모델 체커</td>
+<td>위와 같음. 자동화는 강하나 엔드투엔드 체인은 없음</td>
+</tr>
+<tr>
+<td><strong>Aeneas</strong></td>
+<td>Rust를 Lean 등 증명 보조기의 순수 함수로 번역</td>
+<td>언어가 아니라 번역 도구. AnTT의 느린 커널 검증에 쓰였다고 언급됨</td>
+</tr>
+<tr>
+<td><strong>Dafny</strong></td>
+<td>계약(<code>requires</code>/<code>ensures</code>) 내장 언어 + SMT 자동 증명</td>
+<td>계약 문법은 유사. GC 기반 고수준 언어이며 저수준 시스템 코드와 기계어 보장이 목표가 아님</td>
+</tr>
+<tr>
+<td><em><em>F</em> (Low</em>, HACL*)**</td>
+<td>의존 타입 + SMT + 전술. 검증된 C 코드 추출</td>
+<td>의존 타입과 소스 내 명세라는 점이 가장 가까움. 추출 이후의 C 컴파일러를 신뢰</td>
+</tr>
+<tr>
+<td><strong>CompCert</strong></td>
+<td>Rocq(구 Coq)로 검증된 C 컴파일러</td>
+<td>컴파일러 정확성은 증명하나 프로그램 검증 언어는 아님. Rattle은 이 둘을 한 언어에 묶으려 함</td>
+</tr>
+<tr>
+<td><strong>CakeML</strong></td>
+<td>기계어까지 검증되고 스스로 부트스트랩하는 ML 컴파일러</td>
+<td>엔드투엔드 검증과 셀프 호스팅이라는 야심이 가장 닮음. 대상은 ML 계열 함수형 언어</td>
+</tr>
+<tr>
+<td><strong>seL4</strong></td>
+<td>바이너리 수준까지 검증된 마이크로커널</td>
+<td>단일 시스템의 검증 성과. 범용 언어와 툴체인은 아님</td>
+</tr>
+<tr>
+<td><strong>Lean 4</strong></td>
+<td>범용 프로그래밍도 가능한 증명 보조기</td>
+<td>증명 쪽은 성숙. 시스템 프로그래밍과 기계어 보장은 범위 밖</td>
+</tr>
+</tbody></table>
+<p>Rattle의 차별점은 세 가지로 요약된다. 첫째, 검증기가 아니라 <strong>언어와 컴파일러 자체</strong>를 새로 만들었다. 둘째, 보장을 <strong>x86 실행 파일 바이트</strong>까지 내린다. 셋째, 증명 작성 주체를 사람이 아니라 <strong>AI 에이전트</strong>로 가정한다.</p>
+<h3>4.3 공개 직후 등장한 커뮤니티 프로젝트 (모두 비공식)</h3>
+<table>
+<thead>
+<tr>
+<th>프로젝트</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>awesome-rattle</strong></td>
+<td>자료, 논문, 도구, 커뮤니티 프로젝트를 모은 큐레이션 목록</td>
+</tr>
+<tr>
+<td><strong>rattleup</strong></td>
+<td>한 번의 부트스트랩 결과를 패키징한 사전 빌드 바이너리와 설치 스크립트</td>
+</tr>
+<tr>
+<td><strong>hiss</strong></td>
+<td>Cargo와 비슷한 빌드 도구</td>
+</tr>
+<tr>
+<td><strong>rattle-wasm</strong></td>
+<td>미검증 WebAssembly 백엔드</td>
+</tr>
+<tr>
+<td><strong>rattle-playground</strong></td>
+<td>브라우저 플레이그라운드 (개발 중, 공개 인스턴스 없음)</td>
+</tr>
+<tr>
+<td><strong>Rattle by example, Learn Rattle</strong></td>
+<td>예제 중심 튜토리얼</td>
+</tr>
+<tr>
+<td><strong>Dopant</strong></td>
+<td>Rattle 공개를 계기로 소개된 개인 프로젝트. 형식 증명 대신 제로 의존성, Windows/Linux 양쪽 네이티브 출력, 셀프 부트스트랩을 택한 &quot;가벼운 AI 협업 언어&quot; 노선</td>
+</tr>
+</tbody></table>
+<h3>4.4 이름이 같은 다른 소프트웨어</h3>
+<ul>
+<li><strong>Rattle (Haskell 빌드 시스템)</strong>: 실행된 명령을 추적해 의존성을 자동으로 알아내는 빌드 시스템. Shake 계열 연구에서 나왔다.</li>
+<li><strong>Rattle (R)</strong>: R Analytic Tool To Learn Easily. R용 데이터 마이닝 GUI.</li>
+</ul>
+<p>둘 다 Anthropic의 Rattle과 무관하다. 검색할 때는 &quot;anthropics/rattle&quot; 또는 &quot;Rattle AnTT&quot;로 좁히는 편이 좋다.</p>
+<hr>
+<p><a id="5-getting-started"></a></p>
+<h2>5. Getting Started</h2>
+<h3>5.1 요구 사항</h3>
+<table>
+<thead>
+<tr>
+<th>용도</th>
+<th>요구 사항</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>컴파일러 <strong>사용</strong></td>
+<td>x86-64 Linux + AVX2, 메모리 16GiB, 디스크 약 10GB, 네트워크, gcc, Bazelisk(<code>bazel</code>이라는 이름으로 설치)</td>
+</tr>
+<tr>
+<td>컴파일러 <strong>부트스트랩</strong></td>
+<td>위에 더해 메모리 32GiB, rustup, Bash 4.4 이상, GNU coreutils 8.31 이상, 같은 저장소의 <code>x86-model</code></td>
+</tr>
+<tr>
+<td>전체 테스트</td>
+<td>메모리 32GiB, 디스크 100GB (12코어에서 약 90분 + 45분)</td>
+</tr>
+<tr>
+<td>AnTT만 빌드</td>
+<td>rustup(저장소에 고정된 Rust nightly를 자동 설치), C 컴파일러, 약 15분, 메모리 9GiB</td>
+</tr>
+</tbody></table>
+<h3>5.2 경로 A: 공식 소스 부트스트랩</h3>
+<pre><code class="language-bash">git clone https://github.com/anthropics/rattle
+cd rattle/rattle
+(cd ../antt &amp;&amp; rustup target add x86_64-unknown-linux-musl)
+./bootstrap.sh          # 12코어 / 32GiB 기준 4~6시간
+</code></pre>
+<ul>
+<li>결과물은 <code>build/rattle</code>.</li>
+<li>정상 실행 중에도 한 시간가량 아무 출력이 없을 수 있다. &quot;일부 함수가 컴파일되지 않았다&quot;는 메시지는 무해하다.</li>
+<li>이미 컴파일러가 있으면 <code>./bootstrap.sh build/rattle</code>로 다시 빌드할 수 있다(약 45분).</li>
+</ul>
+<h3>5.3 첫 프로그램</h3>
+<p><code>rattle/</code> 폴더에서 실행한다.</p>
+<pre><code class="language-bash"># 입력을 출력으로 복사하는 프로그램을 증명하고 실행
+echo hello | bazel run //tests/programs/cat
+
+# 크레이트의 #[test] 함수 실행
+bazel test //tests/runner/stack:stack_test
+</code></pre>
+<p>첫 빌드는 프로그램 논리와 표준 라이브러리를 검사하므로 12코어에서 약 5분이 걸린다.</p>
+<p><img src="https://vibequant.cc/og/rattle-github-guide.jpg" alt="공식 가이드의 크레이트 레이아웃과 Bazel 규칙"></p>
+<p><em>그림 11. 새 프로젝트는 가이드의 <code>BUILD.bazel</code> 예시에서 시작한다.</em></p>
+<h3>5.4 내 프로젝트 만들기</h3>
+<p>최소 <code>BUILD.bazel</code>:</p>
+<pre><code class="language-python">load(&quot;@rattle//bazel:rules.bzl&quot;, &quot;rattle_binary&quot;)
+
+rattle_binary(
+    name = &quot;program&quot;,
+    deps = [&quot;@rattle//library/std&quot;],
+)
+</code></pre>
+<p>코드는 <code>src/main.rt</code>에 둔다. 자주 쓰는 옵션과 명령은 다음과 같다.</p>
+<table>
+<thead>
+<tr>
+<th>명령 / 옵션</th>
+<th>용도</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>bazel run //PACKAGE:NAME.dev</code></td>
+<td>증분 검사. 바뀐 부분만 다시 검사</td>
+</tr>
+<tr>
+<td><code>bazel run //PACKAGE:NAME.dev -- --only PREFIX</code></td>
+<td>특정 함수로 검사 범위를 좁힘</td>
+</tr>
+<tr>
+<td><code>rattle build --unproved</code></td>
+<td>증명을 건너뛰는 빌드. Bazel 없이 동작하며 <code>--incremental</code>, <code>--watch</code> 지원. <strong>보장 없음</strong></td>
+</tr>
+<tr>
+<td><code>o3 = True</code></td>
+<td>최적화 실행 파일</td>
+</tr>
+<tr>
+<td><code>proved = False</code></td>
+<td>증명 생략. 검증된 크레이트는 이런 크레이트에 의존할 수 없음</td>
+</tr>
+<tr>
+<td><code>axioms = [...]</code></td>
+<td>배중률 등 공리를 크레이트 단위로 선택</td>
+</tr>
+</tbody></table>
+<p>일반 빌드는 크레이트 전체를 검증하며, 증명이 하나라도 통과하지 못하면 실패한다. 증명에서 아직 채우지 못한 부분은 <code>?</code>로 표시해 두고 진행할 수 있다.</p>
+<p>권장 학습 순서:</p>
+<ol>
+<li><code>#![dialect(Rust)]</code> 방언으로 평범한 Rust 코드를 옮겨 메모리 안전성 증명이 자동으로 붙는지 본다.</li>
+<li>작은 함수 하나에 <code>ensures</code>를 붙이고 <code>specs/</code>에 명세를 쓴다.</li>
+<li>자동 전술로 풀리지 않는 목표를 <code>proofs/</code>에서 직접 채운다.</li>
+<li><code>rattle/examples/exprc</code>(검증된 표현식 컴파일러)를 읽는다.</li>
+</ol>
+<h3>5.5 AnTT만 먼저 써 보기</h3>
+<p>증명 보조기만 빌드하는 것이 가장 싼 진입로다.</p>
+<pre><code class="language-bash">cd rattle/antt
+cargo build --release -p antt -p antt-core
+</code></pre>
+<p>입문 문서는 <code>antt/docs/primer.md</code>. 편집기 문법 파일(<code>antt/editors</code>)과 언어 서버(<code>antt lsp</code>)가 함께 들어 있다.</p>
+<h3>5.6 x86 모델 돌려 보기</h3>
+<pre><code class="language-bash"># Lean(elan) 필요
+export ANTT_HOME=/path/to/rattle/antt
+cd rattle/x86-model
+./env.sh ./build_all.sh                 # Lean 부분만이면 lake build
+
+x86-examples/linux/run.sh shell         # 모델 위에서 Linux 부팅 후 셸 (약 5분)
+</code></pre>
+<p>주의: <code>x86-run</code>은 보안 샌드박스가 아니다. 호스트에서 실제 시스템 콜을 수행하므로, 신뢰할 수 없는 프로그램은 가상 머신 안에서 돌려야 한다.</p>
+<h3>5.7 AI 에이전트와 함께 쓰기</h3>
+<ul>
+<li>저장소의 <code>skills/</code> 폴더에 있는 두 스킬을 에이전트에 제공한다. 공식 문서가 권하는 방식이다.</li>
+<li>저장소 루트의 <code>CLAUDE.md</code>, <code>AGENTS.md</code>가 에이전트 작업 규칙을 담고 있다.</li>
+<li>사람의 역할은 계약과 명세 검토에 집중하고, 구현과 증명은 에이전트에게 맡기는 분업이 설계 의도다.</li>
+</ul>
+<h3>5.8 경로 B: 비공식 사전 빌드 (rattleup)</h3>
+<p>4~6시간 부트스트랩이 부담스러울 때의 우회로다. Anthropic과 무관한 개인 프로젝트이며, 업스트림 최초 커밋을 수정 없이 한 번 부트스트랩한 결과를 배포한다.</p>
+<p><img src="https://vibequant.cc/og/rattle-github-rattleup.jpg" alt="비공식 rattleup GitHub 저장소. 사전 빌드 바이너리와 설치 스크립트"></p>
+<p><em>그림 12. <a href="https://github.com/mikamika06/rattleup">mikamika06/rattleup</a>. 비공식이며 Anthropic과 무관하다. 2026-12-19 기준 스타 0.</em></p>
+<pre><code class="language-bash">curl -fsSL https://raw.githubusercontent.com/mikamika06/rattleup/main/install.sh | sh
+export PATH=&quot;$HOME/.rattle/bin:$PATH&quot;
+
+rattle-run ~/.rattle/examples/hello.rt              # 증명 검사 없이 실행
+rattle-run --proved ~/.rattle/examples/width; echo $?   # 증명 검사 포함 (업스트림 테스트 기준 종료 코드 6)
+</code></pre>
+<p>사용 전 반드시 알아야 할 점:</p>
+<ul>
+<li>바이너리는 검증되지 않았다. 배포자의 빌드 머신과 스크립트를 그대로 믿는 것이다.</li>
+<li>설치 스크립트의 SHA-256은 손상된 다운로드를 잡아낼 뿐, 바꿔치기된 파일은 잡지 못한다.</li>
+<li>표준 라이브러리 증명은 재검사 없이 그대로 가져다 쓴다.</li>
+<li><code>--proved</code>는 표준 라이브러리에만 의존하는 단일 크레이트까지만 다룬다.</li>
+<li>README에 적힌 Docker 이미지는 아직 빌드, 배포되지 않았다.</li>
+<li>인터넷에서 받은 스크립트를 셸에 바로 넘기는 방식이므로, 내용을 먼저 읽고 <strong>격리된 VM이나 일회용 머신</strong>에서 실행하기를 권한다.</li>
+</ul>
+<h3>5.9 학습 자료</h3>
+<table>
+<thead>
+<tr>
+<th>자료</th>
+<th>위치</th>
+<th>비고</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>언어 가이드</td>
+<td><code>rattle/docs/GUIDE.md</code></td>
+<td>공식. 계약, 증명, Bazel 규칙, 제약 사항</td>
+</tr>
+<tr>
+<td>위협 모델</td>
+<td><code>rattle/docs/THREAT_MODEL.md</code>, <code>THREAT_MODEL_DETAILS.md</code></td>
+<td>공식. 도입 검토 시 가장 먼저 읽을 문서</td>
+</tr>
+<tr>
+<td>AnTT 입문</td>
+<td><code>antt/docs/primer.md</code></td>
+<td>공식</td>
+</tr>
+<tr>
+<td>관련 연구</td>
+<td><code>rattle/RELATED_WORK.md</code>, <code>antt/docs/sources.md</code></td>
+<td>공식</td>
+</tr>
+<tr>
+<td>x86 모델 주장과 범위</td>
+<td><code>x86-model/x86/docs/CLAIM.md</code>, <code>COVERAGE.md</code></td>
+<td>공식</td>
+</tr>
+<tr>
+<td>awesome-rattle</td>
+<td><a href="https://github.com/mikamika06/awesome-rattle">https://github.com/mikamika06/awesome-rattle</a></td>
+<td>비공식 큐레이션 목록</td>
+</tr>
+<tr>
+<td>Rattle by example</td>
+<td><a href="https://mikamika06.github.io/rattle-by-example/">https://mikamika06.github.io/rattle-by-example/</a></td>
+<td>비공식</td>
+</tr>
+<tr>
+<td>Learn Rattle</td>
+<td><a href="https://euansmith2.github.io/learn-rattle/">https://euansmith2.github.io/learn-rattle/</a></td>
+<td>비공식</td>
+</tr>
+</tbody></table>
+<h3>5.10 현실적인 조언</h3>
+<ul>
+<li><strong>목적을 먼저 정한다.</strong> 제품 개발 도구가 아니라 연구와 학습 대상이다. 업스트림이 유지보수되지 않으므로, 발견한 버그가 고쳐지리라 기대할 수 없다.</li>
+<li><strong>싼 것부터 한다.</strong> AnTT 빌드(약 15분) → rattleup으로 예제 실행(격리 환경) → 필요해지면 정식 부트스트랩 순서가 시간 대비 효율이 좋다.</li>
+<li><strong>캐시를 의심한다.</strong> 라이브러리를 수정했다면 이전 산출물과 각 단계의 <code>.cache</code> 폴더를 지우고 전부 다시 빌드한다. 검증 도중 파일을 저장하지 않는다.</li>
+<li><strong>계약을 코드처럼 리뷰한다.</strong> 증명이 통과했다는 사실은 계약이 옳다는 뜻이 아니다. 패턴 안의 대문자 이름이 상수가 아니라 새 변수로 묶이는 식의 함정이 문서에 예시로 나와 있다.</li>
+<li><strong>신뢰할 수 없는 코드를 &quot;검증&quot;하는 용도로 쓰지 않는다.</strong> 악의적 소스, 의존성, 빌드 파일은 위협 모델의 방어 범위 밖이다.</li>
+</ul>
+<hr>
+<p><a id="요약"></a></p>
+<h2>요약</h2>
+<p>Rattle은 &quot;Rust 계열 시스템 언어 + 큐비컬 타입 이론 기반 증명 보조기 + x86/Linux 기계 모델&quot;을 한 저장소에 묶어, AI가 쓴 코드를 실행 파일 바이트 수준까지 증명으로 담보하려는 시도다. 설계의 일관성과 데모의 규모는 인상적이지만, 프론트엔드와 AnTT가 아직 신뢰 기반에 남아 있고, 알려진 구멍이 있으며, 플랫폼과 생태계가 극히 제한적이다. 형식 검증 연구자나 &quot;에이전트가 코드와 증명을 함께 쓰는 개발 방식&quot;을 탐구하려는 개발자에게는 지금 뜯어볼 가치가 충분하고, 프로덕션 도구로 기대하기에는 공식 문서 스스로가 선을 긋고 있다.</p>
+<hr>
+<p><a id="참고-자료"></a></p>
+<h2>참고 자료</h2>
+<p><strong>공식</strong></p>
+<ul>
+<li>저장소: <a href="https://github.com/anthropics/rattle">https://github.com/anthropics/rattle</a></li>
+<li>Rattle README: <a href="https://github.com/anthropics/rattle/blob/main/rattle/README.md">https://github.com/anthropics/rattle/blob/main/rattle/README.md</a></li>
+<li>언어 가이드: <a href="https://github.com/anthropics/rattle/blob/main/rattle/docs/GUIDE.md">https://github.com/anthropics/rattle/blob/main/rattle/docs/GUIDE.md</a></li>
+<li>위협 모델: <a href="https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL.md">https://github.com/anthropics/rattle/blob/main/rattle/docs/THREAT_MODEL.md</a></li>
+<li>관련 연구: <a href="https://github.com/anthropics/rattle/blob/main/rattle/RELATED_WORK.md">https://github.com/anthropics/rattle/blob/main/rattle/RELATED_WORK.md</a></li>
+<li>AnTT README: <a href="https://github.com/anthropics/rattle/blob/main/antt/README.md">https://github.com/anthropics/rattle/blob/main/antt/README.md</a></li>
+<li>x86 모델 README: <a href="https://github.com/anthropics/rattle/blob/main/x86-model/README.md">https://github.com/anthropics/rattle/blob/main/x86-model/README.md</a></li>
+<li>레이 트레이서 장면: <a href="https://github.com/anthropics/rattle/tree/main/rattle/examples/ray_tracer">https://github.com/anthropics/rattle/tree/main/rattle/examples/ray_tracer</a></li>
+<li>Doom 예제: <a href="https://github.com/anthropics/rattle/blob/main/x86-model/x86-examples/doom/README.md">https://github.com/anthropics/rattle/blob/main/x86-model/x86-examples/doom/README.md</a></li>
+</ul>
+<p><strong>비공식 / 2차 자료</strong></p>
+<ul>
+<li>awesome-rattle: <a href="https://github.com/mikamika06/awesome-rattle">https://github.com/mikamika06/awesome-rattle</a></li>
+<li>rattleup: <a href="https://github.com/mikamika06/rattleup">https://github.com/mikamika06/rattleup</a></li>
+<li>rattleup x86-run 공개 미디어(Doom 프레임): <a href="https://github.com/mikamika06/rattleup/blob/main/x86-run/README.md">https://github.com/mikamika06/rattleup/blob/main/x86-run/README.md</a></li>
+<li>Hacker News 토론: <a href="https://news.ycombinator.com/item?id=50953345">https://news.ycombinator.com/item?id=50953345</a></li>
+<li>r/rust 토론: <a href="https://www.reddit.com/r/rust/comments/1yo3172/anthropics_rattle_language/">https://www.reddit.com/r/rust/comments/1yo3172/anthropics_rattle_language/</a></li>
+<li>Dopant 소개 글 (V2EX): <a href="https://www.v2ex.com/t/1265881">https://www.v2ex.com/t/1265881</a></li>
+</ul>
+</div>
+      <nav class="share-bar share-bar--bottom" aria-label="공유" data-url="https://tech.vibequant.cc/tech/anthropic-rattle/" data-title="Rattle, Anthropic의 검증형 시스템 프로그래밍 언어" data-text="Anthropic이 2026-12-17 공개한 Rattle은 Rust 계열 문법과 의존 타입, AnTT 증명, x86 Linux 형식 모델을 묶은 검증형 시스템 언어다. 공식 GitHub 화면, 레이 트레이서·Doom 공개 스크린샷, 장단점, Getting Started를 정리한다." data-lang="ko">
+  <span class="share-label">공유</span>
+  <a class="share-btn" data-share="x" href="https://twitter.com/intent/tweet?url=https%3A%2F%2Ftech.vibequant.cc%2Ftech%2Fanthropic-rattle%2F&amp;text=Rattle%2C%20Anthropic%EC%9D%98%20%EA%B2%80%EC%A6%9D%ED%98%95%20%EC%8B%9C%EC%8A%A4%ED%85%9C%20%ED%94%84%EB%A1%9C%EA%B7%B8%EB%9E%98%EB%B0%8D%20%EC%96%B8%EC%96%B4" target="_blank" rel="noopener noreferrer">X</a>
+  <a class="share-btn" data-share="facebook" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Ftech.vibequant.cc%2Ftech%2Fanthropic-rattle%2F" target="_blank" rel="noopener noreferrer">Facebook</a>
+  <a class="share-btn" data-share="linkedin" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Ftech.vibequant.cc%2Ftech%2Fanthropic-rattle%2F" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+  <button type="button" class="share-btn" data-share="copy">링크 복사</button>
+  <span class="share-status" data-share-status hidden></span>
+</nav>
+      <aside class="author-box">
+        <h2>작성자 / Source</h2>
+        <p><strong>김호광 (Dennis Kim)</strong> — 前 싸이월드 대표(한국 대표 소셜 플랫폼, 3,500만 회원) · 사이버 위협 인텔리전스(CTI) · AI 기반 퀀트 투자 · Web3의 교차점에서 연구·투자하는 독립 연구자 · Investor · Microsoft Azure MVP (2015–2023, 9년 연속).</p>
+        
+        <p class="author-links">
+          <a href="https://vibequant.cc/about/">About</a>
+          · <a href="https://github.com/gameworkerkim/vibe-investing/blob/main/TechDoc/LLM-Language/Rattle.md">GitHub 원문</a>
+        </p>
+      </aside>
+    </article>
+  </main>
+  <script src="../../js/share.js?v=2" defer></script>
+  <footer class="site-foot">
+    <p><a href="https://vibequant.cc/">Home</a> · <a href="https://docs.vibequant.cc/columns/">Columns</a> · <a href="https://tech.vibequant.cc/tech/">Tech</a> · <a href="https://play.vibequant.cc/play/">Play</a> · <a href="https://cti.vibequant.cc/cti/">CTI</a> · <a href="https://vibequant.cc/essays/">Essay</a> · <a href="https://vibequant.cc/lab/">Lab</a> · <a href="https://vibequant.cc/research/">Research</a> · <a href="https://github.com/gameworkerkim/vibe-investing">GitHub</a> · <a href="https://vibequant.cc/about/">About</a></p>
+    <p class="muted">Not investment advice. <a href="https://github.com/gameworkerkim/gameworkerkim/blob/main/README.md">Dennis Kim / 김호광</a></p>
+  </footer>
+</body>
+</html>
