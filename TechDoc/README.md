@@ -25,9 +25,12 @@
 15. [리버스 엔지니어링 & LLM](#리버스-엔지니어링--llm) **NEW**
 16. [AI 에이전트 & 웹 표준](#ai-에이전트--웹-표준)
 17. [클라우드플레어 웹 분석 & SEO 최적화](#클라우드플레어-웹-분석--seo-최적화) **NEW**
-18. [중국/AI 산업 분석](#중국ai-산업-분석)
-19. [OpenCode 한국어화](#opencode-한국어화)
-20. [개발자 도구 & 기타](#개발자-도구--기타)
+18. [보안 · 레드팀 & 탐지](#보안--레드팀--탐지) **NEW**
+19. [온톨로지 & 지식 그래프](#온톨로지--지식-그래프) **NEW**
+20. [텐센트 생태계 — Hy3 · WorkBuddy](#텐센트-생태계--hy3--workbuddy) **NEW**
+21. [중국/AI 산업 분석](#중국ai-산업-분석)
+22. [OpenCode 한국어화](#opencode-한국어화)
+23. [개발자 도구 & 기타](#개발자-도구--기타)
 
 ---
 
@@ -55,6 +58,8 @@ LLM Wiki는 AI가 GitHub 코드베이스를 분석해 구조·아키텍처·API�
 | [DeepSeek V4 Getting Start](AI-Open-Weights-Model/DeepSeek-GettingStart.md) · [EN](AI-Open-Weights-Model/DeepSeek-GettingStart_EN.md) · [JA](AI-Open-Weights-Model/DeepSeek-GettingStart_JA.md) | DeepSeek V4 Pro·V4-Flash 실전 시작 가이드 — API·셀프호스팅·vLLM·SGLang 설정, 코딩 도구(Claude Code·Cline·OpenCode) 연동. | 2026-07-22 |
 | [KIMI K3 Getting Start](AI-Open-Weights-Model/KIMI-K3-GettingStart.md) · [EN](AI-Open-Weights-Model/KIMI-K3-GettingStart_EN.md) · [JA](AI-Open-Weights-Model/KIMI-K3-GettingStart_JA.md) | Moonshot AI KIMI K3(2.8T MoE/활성 21B) 시작 가이드 — 프론트엔드 코딩 Arena 1위, 256K 컨텍스트, Mooncake 서빙, 사용 사례. | 2026-07-22 |
 | [Solar Open2 Getting Start](AI-Open-Weights-Model/Solar-Open2-Getting-Start.md) · [EN](AI-Open-Weights-Model/Solar-Open2-Getting-Start_EN.md) · [JA](AI-Open-Weights-Model/Solar-Open2-Getting-Start_JA.md) | 업스테이지 Solar Open2 한국어 특화 모델 가이드 — 250B로 1.6T급 성능, 한국어-영어 크로스링구얼, API·로컬 실행. | 2026-07-22 |
+| [DeepInfer 공개의 의미](AI-Open-Weights-Model/Deepinfer-Review.md) **NEW** | DeepSeek 프로덕션 추론 엔진 DeepInfer(Apache 2.0) 분석 — FP4 KV·추측 디코딩·KV 저장소, 코드·개방성·자신감·운영 4차원 평가. | 2026-10-22 |
+| [KIMI K3 멀티클라우드 배포](KIMI-K3/KIMI-K3-Cloud-Install-Guide.md) · [EN](KIMI-K3/KIMI-K3-Cloud-Install-Guide_EN.md) · [JA](KIMI-K3/KIMI-K3-Cloud-Install-Guide_JA.md) **NEW** | Kimi K3(2.8T MoE)를 AWS·Azure·GCP·Alibaba Cloud에 올리는 실무 가이드 — GPU 비용, ARM64, 텐서병렬 주의점. | 2026-08-02 |
 
 > *"오픈웨이트 모델의 시대. Solar Open2는 한국어 이해가 필요한 모든 서비스의 현실적 답, DeepSeek V4-Flash는 가성비 끝판왕, KIMI K3는 코딩 에이전트의 새 기준."*
 
@@ -88,6 +93,7 @@ LLM Wiki는 AI가 GitHub 코드베이스를 분석해 구조·아키텍처·API�
 | [quant-market-brief.skill](claude_skill/quant-market-brief.skill) | 퀀트 관점 데일리 시황 요약 스킬 패키지. ([사용 가이드](claude_skill/quant-market-brief_guide.md) · [샘플: 2026-07-05](claude_skill/quant-market-brief-2026-07-05.md)) | 2026-07-05 |
 | [portfolio-daily-review.skill](claude_skill/portfolio-daily-review.skill) | 포트폴리오 일일 모니터링 & 평가 스킬 패키지. ([사용 가이드](claude_skill/portfolio-daily-review_guide.md)) | 2026-07-05 |
 | [Claude 프롬프트 최적화 도구 5종 비교](claude/Claude-prompt-optimizer-tools-guide.md) | CheswickDEV·johnpsasser·severity1·Hashaam101·nidhinjs 5종 오픈소스 프롬프트 옵티마이저 비교. Hook·Skill·Meta-optimizer 메커니즘·선택 가이드. | 2026-07-14 |
+| [Awesome Opus 5.5 Videos](Awesome-opus5-Videos.md) **NEW** | Claude Opus 5.5에게 애니메이션을 코드로 만들게 한 바이럴 영상과 실제 프롬프트 큐레이션 분석. | 2026-11-04 |
 
 > *"스킬은 프롬프트를 써본 사람과 만들어본 사람의 간극을 보여준다. 이 디렉토리는 그 간극을 메우는 실전 교본."*
 
@@ -125,6 +131,8 @@ Model Context Protocol(MCP)은 LLM이 외부 도구·데이터소스와 안전�
 | 문서 | 설명 | 최종 수정일 |
 |------|------|------------|
 | [AI Agent Framework — Microsoft vs LangChain 비교](AI-Agent-Framework/AI-Agent-Framework.md) · [EN](AI-Agent-Framework/AI-Agent-Framework_EN.md) · [CN](AI-Agent-Framework/AI-Agent-Framework_CN.md) · [JA](AI-Agent-Framework/AI-Agent-Framework_JA.md) **NEW** | Microsoft Agent Framework for Go(MAF Go) vs LangChain/LangGraph 에이전트 오케스트레이션 프레임워크 비교. 선언적 에이전트·핸드오프·RAG·멀티에이전트 패턴·선택 기준·Getting Started 코드. Go 진영 대안(Eino·ADK Go·무프레임워크) 포함. 4개국어. | 2026-07-22 |
+| [DeepSeek dsh-superagent 분석](AI-Agent-Framework/Dsh-Superagent-Prototype-Analysis.md) **NEW** | 저장소에 상주하며 부를 때만 일하는 팀원형 코딩 에이전트(DSH 번들) — 권한·실행 모델, 장단점, Getting Started. | 2026-11-02 |
+| [Orca Getting Started](orca/Orca%20getting%20started.md) · [EN](orca/Orca%20getting%20started_EN.md) · [CN](orca/Orca%20getting%20started_CN.md) · [JA](orca/Orca%20getting%20started_JA.md) **NEW** | Stably AI의 오픈소스 에이전트 개발 환경(ADE) — 여러 코딩 에이전트를 병렬로 돌리는 멀티 에이전트 오케스트레이션 가이드. | 2026-07-25 |
 
 ### LLM 프록시 & 라우팅
 
@@ -179,7 +187,6 @@ Python으로 만든 웹앱을 공짜로 배포하는 방법과 PaaS 플랫폼 �
 | [Python SaaS 무료 호스팅](Python_SaaS/Python-SaaS-Free-Hosting-Platforms.md) | Python 웹앱을 무료로 호스팅할 수 있는 플랫폼 10종 비교 — Streamlit Cloud, Railway, Render, Fly.io, Hugging Face Spaces 등. | 2026-07-15 |
 | [무료 웹 호스팅 완전 비교](Free_Hosting/FreeHosting.md) | GitHub Pages, Netlify, Vercel, Cloudflare Pages, Railway, Render, Fly.io, Firebase 등 8종 무료 호스팅 종합 비교. | 2026-07-15 |
 | [Railway Getting Started](PaaS_Railway/Railway_Getting_Start.md) | Railway PaaS 시작 가이드 — 배포, 데이터베이스, 환경변수, 템플릿, 가격 정책. | 2026-07-11 |
-| [Orca Getting Started](orca/Orca%20getting%20started%20.md) | Orca 플랫폼 시작 가이드 — 프로덕션 배포 자동화. | 2026-07-12 |
 
 ---
 
@@ -206,9 +213,10 @@ Python으로 만든 웹앱을 공짜로 배포하는 방법과 PaaS 플랫폼 �
 | [Ollama 설치 가이드](Local_LLM/Ollama_Install_Guilde.md) | 개인 하드웨어에서 로컬 LLM(Llama, Mistral 등)을 실행하는 Ollama 단계별 설치 가이드. | 2026-05-xx |
 | [Headroom 완전 가이드](Headroom/Headroom%20complete%20guide.md) | AI 에이전트 컨텍스트 지능형 압축 도구 — 토큰 60~95% 절감. SmartCrusher, CodeCompressor, CacheAligner 엔진. | 2026-06-12 |
 | [Open Code 리뷰 가이드](LLM/Open%20code%20review%20guide.md) | AI 코딩 CLI 도구 Open Code 심층 리뷰 — DeepSeek V4 Pro 연동, 설치, 설정 최적화, 커맨드 레퍼런스, 타 도구와 비교 분석. | 2026-06-15 |
-| [Tencent HY3 Getting Started (KR)](Tencent_LLM/Tencent%20HY3%20Getting%20Started%20KR.md) | 텐센트 Hy3(295B MoE) 실전 시작 가이드 — 가격·성능 비교(Claude Sonnet의 1/25), 셀프호스팅·코딩 도구 연동. | 2026-07-16 |
+| [Tencent HY3 Getting Started (KR)](Tencent_LLM/Tencent%20HY3%20Getting%20Started%20KR.md) · [EN](Tencent_LLM/Tencent%20HY3%20Getting%20Started_EN.md) · [CN](Tencent_LLM/Tencent%20HY3%20Getting%20Started_CN.md) · [JA](Tencent_LLM/Tencent%20HY3%20Getting%20Started_JA.md) | 텐센트 Hy3(295B MoE) 실전 시작 가이드 — 가격·성능 비교(Claude Sonnet의 1/25), 셀프호스팅·코딩 도구 연동. | 2026-07-16 |
 | [Awesome LLM Apps — 팩트체크 리뷰](Awesome-LLM-Apps/Awesome-LLM-Apps-review.md) · [EN](Awesome-LLM-Apps/Awesome-LLM-Apps-review_EN.md) · [CN](Awesome-LLM-Apps/Awesome-LLM-Apps-review_CN.md) · [JA](Awesome-LLM-Apps/Awesome-LLM-Apps-review_JA.md) **NEW** | GitHub 11.8만 스타 `Shubhamsaboo/awesome-llm-apps` 저장소의 실사용 검증 리뷰. 15개 카테고리(Agent Skills·RAG·Chatbot·Finance 등), 100+ 실행 가능한 템플릿 평가. 프레임워크 파편화·프로덕션 부적합·릴리스 부재 한계 분석. 4개국어. | 2026-07-23 |
 | [ClawSecCheck — AI 에이전트 보안 자가 감사](Claw_Security/ClawSecCheck.md) · [EN](Claw_Security/ClawSecCheck_EN.md) · [CN](Claw_Security/ClawSecCheck_CN.md) · [JA](Claw_Security/ClawSecCheck_JA.md) **NEW** | OpenClaw AI 에이전트 보안 감사 도구 `ClawSecCheck` 분석. Python 표준 라이브러리만 사용(의존성 제로), Lethal Trifecta 지표, A-F 채점, RISK-01~10 위험 엔진, CI 게이트, UNKNOWN≠PASS 설계 원칙. 4개국어. | 2026-07-22 |
+| [TokenEconomizer](Token-Economizer/TokenEconomizer.md) **NEW** | UC Berkeley·Microsoft의 코딩 에이전트 비용 제어 플러그인 — 같은 저장소의 반복 작업 경험을 재사용해 토큰 비용 절감. | 2026-11-01 |
 
 ---
 
@@ -257,6 +265,7 @@ AI 코딩 어시스턴트 비교, 가격, 개발 환경 통합을 다룬 문서�
 | 문서 | 설명 | 최종 수정일 |
 |------|------|------------|
 | [GhidraGPT Getting Started](GhidraGPT-Getting-Sarted.md) · [EN](GhidraGPT-Getting-Sarted_EN.md) · [CN](GhidraGPT-Getting-Sarted_CN.md) · [JA](GhidraGPT-Getting-Sarted_JA.md) **NEW** | NSA Ghidra 리버싱 프레임워크에 LLM(Claude·GPT·Ollama·Qwen)을 연동하는 GhidraGPT 플러그인 가이드. 기계어→C 디컴파일 LLM 보조, Function Rewrite·Code Explanation·보안 분석 워크플로우. 민감 코드는 Ollama 로컬 모드 권장. 4개국어. | 2026-07-24 |
+| [REA (Reverse Engineer Anything)](Reverse/REA-Review.md) **NEW** | LLM 에이전트로 바이너리를 분석하는 REA 리포트 & Getting Started — Ghidra 브리지, npm `rea-agents`. | 2026-10-08 |
 
 ---
 
@@ -284,6 +293,41 @@ AI 에이전트가 탐색하고 이해하며 작업을 수행할 수 있는 웹�
 
 ---
 
+## 보안 · 레드팀 & 탐지
+
+**AI 멀티에이전트 모의 침투와 탐지 파이프라인** — 인가된 격리 환경에서의 레드팀 운용, LLM 기반 공격·방어 도구, 장기 방치 인프라 복원까지. 모든 공격 도구 문서는 서면 인가된 테스트만을 전제로 합니다.
+
+| 문서 | 설명 | 최종 수정일 |
+|------|------|------------|
+| [AntiFox Red Team 운영 가이드](AntiFox/AntiFox-Guide.md) · [EN](AntiFox/AntiFox-Guide_EN.md) · [PDF](AntiFox/ebook/AntiFox-Red-Team-Guide.pdf) · [EPUB](AntiFox/ebook/AntiFox-Red-Team-Guide.epub) **NEW** | 기업·공공·금융에서 AI 멀티에이전트 자율 모의 침투 플랫폼을 인가된 격리 환경에서 증거 기반으로 운용하는 법 — 국내 규제, 예산·TCO, 실캡처 검증 (v1.0-rc). | 2026-11-14 |
+| [ARTEX Getting Started](ARTEX/readme.md) **NEW** | LLM 멀티 에이전트 자율 침투 테스트 플랫폼 ARTEX(AGPL-3.0, Go+Next.js) 설치·사용 — 한국어판 포함. | 2026-10-07 |
+| [claude-red 분석](AI-Red-Team/Claude-Red.md) **NEW** | Claude Skills 기반 공격 보안 방법론 라이브러리 — 실행 도구가 아닌 "두뇌"를 제공하는 SKILL.md 모음. | 2026-11-04 |
+| [DetectFlow (Prime Detect) 매뉴얼](Detectflow/DetectFlow_PrimeDetect_Manual.md) **NEW** | SIEM 앞단 Kafka 스트림에서 Sigma 규칙을 실행하는 실시간 탐지 파이프라인 — 개요·비교·설치·운용. | 2026-11-06 |
+| [MAI-Cyber-1-Flash 가이드](LLM_Security/MAI-Cyber-1-Flash-Guide.md) · [EN](LLM_Security/MAI-Cyber-1-Flash-Guide_EN.md) · [CN](LLM_Security/MAI-Cyber-1-Flash-Guide_ZH.md) · [JA](LLM_Security/MAI-Cyber-1-Flash-Guide_JA.md) **NEW** | 마이크로소프트 최초의 사이버보안 전용 모델과 경쟁 지형. | 2026-07-30 |
+| [싸이월드 방치 서버 복원 플레이북](Cyworld/Cyworld-Server-Restoration-Playbook.md) **NEW** | 무전원 방치 서버 약 300대의 데이터 복원·보안 패치·AWS 이관 — 부팅 전 실사, 포렌식 이미징, Assume Breach. | 2026-08-18 |
+
+---
+
+## 온톨로지 & 지식 그래프
+
+| 문서 | 설명 | 최종 수정일 |
+|------|------|------------|
+| [NVIDIA Auto-Ontology](Ontology/NVIDIA-Auto-Ontology.md) **NEW** | AI 에이전트가 기업 데이터에서 틀린 답을 덜 하게 만드는 오픈소스 시맨틱 컨텍스트 레이어 — 원리·경쟁 비교·설치·운영. | 2026-11-06 |
+| [OntoSmith 분석](Ontology/Ontosmith.md) **NEW** | 문서에서 통제된(governed) 지식 그래프를 만드는 온톨로지 우선 파이프라인 분석. | 2026-11-08 |
+
+---
+
+## 텐센트 생태계 — Hy3 · WorkBuddy
+
+> **Tencent Cloud WorkBuddy Builder Showcase 1기 선정** — WorkBuddy 공식 개발자 쇼케이스 첫 5개 사례 중 하나로 아래 WorkBuddy 가이드가 소개되었습니다. → [쇼케이스 보기 (中文)](https://www.tencentcloud.com/act/pro/workbuddy-builder-showcase?lang=zh) · [English](https://www.tencentcloud.com/act/pro/workbuddy-builder-showcase?lang=en)
+
+| 문서 | 설명 | 최종 수정일 |
+|------|------|------------|
+| [WorkBuddy + Futu MCP + Hy4 preview 가이드](../02.Investment%20Idea%20Column/AI-Quant/WorkBuddy_KR.md) · [EN](../02.Investment%20Idea%20Column/AI-Quant/WorkBuddy_EN.md) **NEW** | 텐센트 데스크톱 에이전트 WorkBuddy에 Futu MCP와 Hy4 preview를 연결한 홍콩·미국 주식 투자 보조 에이전트 구축 가이드. | 2026-11-17 |
+| [Tencent HY3 Getting Started (KR)](Tencent_LLM/Tencent%20HY3%20Getting%20Started%20KR.md) · [EN](Tencent_LLM/Tencent%20HY3%20Getting%20Started_EN.md) · [CN](Tencent_LLM/Tencent%20HY3%20Getting%20Started_CN.md) · [JA](Tencent_LLM/Tencent%20HY3%20Getting%20Started_JA.md) | 텐센트 Hy3(295B MoE) 실전 시작 가이드 — 가격·성능 비교, 셀프호스팅, 코딩 도구 연동. | 2026-07 |
+
+---
+
 ## 중국/AI 산업 분석
 
 중국 AI 산업의 구조적 분석 — 피지컬 AI, 오픈소스 전략, 엔지니어링 문화.
@@ -293,6 +337,8 @@ AI 에이전트가 탐색하고 이해하며 작업을 수행할 수 있는 웹�
 | [China Physical AI 분석](China-Physical-AI/China-Physical-AI.md) | 중국의 피지컬 AI(로보틱스·제조·드론) 산업 생태계 분석 — 주요 기업·정부 정책·기술 스택·글로벌 경쟁 구도. | 2026-07-17 |
 | [Grok Build 오픈소스 분석](Grok_Build/Grok_build_oss_analysis_20260715.md) | xAI Grok의 빌드 시스템 오픈소스 공개 분석 — 인프라·훈련 파이프라인·기술적 의사결정 인사이트. | 2026-07-15 |
 | [Loop Engineering 실패 분석](Loop/Why-Does-Loop-Engineering-Fail%3F.md) | "왜 루프 엔지니어링은 실패하는가" — AI 코딩의 반복적 접근법이 실패하는 구조적 원인과 해결 전략. | 2026-07-16 |
+| [중국, 정부용 윈도우를 지우다](Windows10/EOD-Win10-China.md) **NEW** | CMIT판 Windows 10 조기 폐기 지시로 본 미중 기술전쟁의 다음 국면. | 2026-08-18 |
+| [메모리 반도체 대폭락 — 슈퍼사이클 착시](Semiconductor-Supercycle/The-end-of-the-semiconductor-supercycle_KR.md) · [EN](Semiconductor-Supercycle/The-end-of-the-semiconductor-supercycle_EN.md) · [CN](Semiconductor-Supercycle/The-end-of-the-semiconductor-supercycle_CN.md) · [JA](Semiconductor-Supercycle/The-end-of-the-semiconductor-supercycle_JA.md) **NEW** | SOX 급락과 수출 호조의 역설 — HBM 성장 둔화, CXMT 부상, 시스코·루슨트의 교훈. | 2026-07-28 |
 
 ---
 
@@ -317,6 +363,8 @@ AI 코딩 CLI 도구 **OpenCode**의 한국어 번역 및 현지화 프로젝트
 | [Bigfive 시작하기](Bigfive/Bigfive%20getting%20started.md) | Big Five 성격 특성 모델을 구현한 웹 기반 성격 평가 프레임워크 Bigfive 시작 가이드. | 2026-05-27 |
 | [MY-IP 프로젝트 분석](MY-IP/MY-IP.md) **NEW** | jason5ng32의 Node.js 기반 네트워크 진단 통합 웹앱(10.1k 스타) 분석 — IP 조회·WHOIS·DNS 누출·WebRTC·속도 테스트·브라우저 핑거프린트 등 10여 가지 도구 단일 인터페이스 제공. | 2026-07-24 |
 | [LLM Wiki 소개](LLM_Wiki_%EC%86%8C%EA%B0%9C.md) · [EN](LLM_Wiki_%EC%86%8C%EA%B0%9C_EN.md) · [CN](LLM_Wiki_%EC%86%8C%EA%B0%9C_CN.md) · [JA](LLM_Wiki_%EC%86%8C%EA%B0%9C_JA.md) | LLM Wiki 카테고리 개요 문서 — DeepWiki·Google Code Wiki·OpenWiki 3종 비교. 4개국어. | 2026-07-11 |
+| [Procexp-Mac 개요](Procexp-Mac/Procexp-Mac-Overview.md) **NEW** | Microsoft가 macOS용으로 새로 구현한 Sysinternals Process Explorer(Swift·SwiftUI) 개요. | 2026-11-11 |
+| [NEO 완전 가이드](Neo/Neo-GettingStart.md) **NEW** | 소설가가 직접 만든 작가 전용 무료 워드프로세서 NEO — 실제 화면으로 본 기능 정리. | 2026-10-10 |
 
 ---
 
@@ -326,6 +374,20 @@ AI 코딩 CLI 도구 **OpenCode**의 한국어 번역 및 현지화 프로젝트
 
 | 날짜 | 문서 | 내용 |
 |------|------|------|
+| 2026-11-17 | WorkBuddy + Futu MCP + Hy4 가이드 | Tencent Cloud WorkBuddy Builder Showcase 1기 선정 (KR·EN) |
+| 2026-11-14 | AntiFox Red Team 운영 가이드 | AI 자율 모의침투 운용 가이드 v1.0-rc + PDF·EPUB (KR·EN) |
+| 2026-11-11 | Procexp-Mac 개요 | macOS용 Sysinternals Process Explorer |
+| 2026-11-08 | OntoSmith 분석 | 온톨로지 우선 지식 그래프 파이프라인 |
+| 2026-11-06 | NVIDIA Auto-Ontology · DetectFlow | 시맨틱 컨텍스트 레이어 · Sigma 실시간 탐지 매뉴얼 |
+| 2026-11-04 | claude-red · Awesome Opus 5.5 Videos | 공격 보안 스킬 라이브러리 · 코드 애니메이션 프롬프트 |
+| 2026-11-02 | dsh-superagent 분석 | DeepSeek Harness 팀원형 코딩 에이전트 |
+| 2026-11-01 | TokenEconomizer | 코딩 에이전트 비용 제어 플러그인 |
+| 2026-10-22 | DeepInfer 공개의 의미 | DeepSeek 추론 엔진 4차원 분석 |
+| 2026-10-10 | NEO 완전 가이드 | 작가 전용 워드프로세서 |
+| 2026-10-08 | REA 리포트 | LLM 리버스 엔지니어링 에이전트 |
+| 2026-10-07 | ARTEX Getting Started | LLM 멀티 에이전트 자율 침투 테스트 |
+| 2026-08-18 | 싸이월드 서버 복원 플레이북 · 중국 정부용 윈도우 | 방치 인프라 복원 · 미중 기술전쟁 |
+| 2026-08-02 | KIMI K3 멀티클라우드 배포 | AWS·Azure·GCP·Alibaba (KR·EN·JA) |
 | 2026-08-03 | MiniMax H3 Getting Started | MiniMax 최초 오픈웨이트 옴니모달 비디오 모델 (4개국어) |
 | 2026-07-28 | MCP 서버 개발 Getting Started | MCP 개념 + AMQS 시그널 서버 구현 완전 가이드 |
 | 2026-07-28 | AMQS-AI-Infra MCP Server | MCP 서버 README (4 Tools·1 Resource·1 Prompt) |
@@ -362,7 +424,7 @@ AI 코딩 CLI 도구 **OpenCode**의 한국어 번역 및 현지화 프로젝트
 | 2026-07-15 | Grok Build 오픈소스 분석 | xAI Grok 빌드 시스템 |
 | 2026-07-14 | Claude 프롬프트 최적화 5종 | 오픈소스 프롬프트 옵티마이저 비교 |
 | 2026-07-14 | Zcode GLM 리뷰 | 칭화대 GLM 시리즈 분석 |
-| 2026-07-12 | Orca Getting Started | 배포 자동화 플랫폼 |
+| 2026-07-12 | Orca Getting Started | 멀티 에이전트 개발 환경(ADE) |
 | 2026-07-11 | Railway Getting Started | PaaS 시작 가이드 |
 | 2026-07-11 | DeepWiki 시작하기 | LLM Wiki — AI 코드 문서 자동화 |
 | 2026-07-11 | Google Code Wiki 시작하기 | LLM Wiki — Gemini 기반 |

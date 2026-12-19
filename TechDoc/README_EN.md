@@ -25,7 +25,7 @@ These documents have English translations. Listed by read engagement (highest fi
 |----------|-------------|
 | [Qlib Getting Started (EN)](Quant_Qlib/Qlib-getting-started-EN.md) | Complete Microsoft Qlib guide — from installation to Korean market integration with Toss Open API middleware. |
 | [toss-qlib-middleware (EN)](Quant_Qlib/toss-qlib-middleware/README_EN.md) | Toss Securities Open API — Microsoft Qlib middleware. Node.js/TypeScript + Redis caching. |
-| [GS Quant Getting Started (EN)](GS_Quant/GS%20Quant%20Getting%20Started%20EN.md) | Goldman Sachs institutional-grade quant finance toolkit — pros/cons, platform comparison, use cases. |
+| [GS Quant Getting Started (EN)](GS_Quant/GS%20Quant%20Getting%20Started_EN.md) | Goldman Sachs institutional-grade quant finance toolkit — pros/cons, platform comparison, use cases. |
 | [Robinhood MCP Getting Started (EN)](Robinhood/Robinhood-MCP-Getting-Started_EN.md) **NEW** | Official Agentic Trading MCP (2026.05.27) + 6 community servers — auth methods, risk analysis, selection guide. |
 
 ### Claude Skills & Prompt Optimization
@@ -35,6 +35,7 @@ These documents have English translations. Listed by read engagement (highest fi
 | [Claude Skill Building Guide (EN)](claude_skill/Claude_skill_guide_EN.md) | Skill anatomy, design principles, 2 worked examples (quant market brief + portfolio review). |
 | [quant-market-brief skill](claude_skill/quant-market-brief.skill) | Daily quant market summary skill package — factors, volatility, fund flows. ([Guide](claude_skill/quant-market-brief_guide.md) · [Sample](claude_skill/quant-market-brief-2026-07-05.md)) |
 | [portfolio-daily-review skill](claude_skill/portfolio-daily-review.skill) | Daily portfolio monitoring & evaluation skill package. ([Guide](claude_skill/portfolio-daily-review_guide.md)) |
+| [Awesome Opus 5.5 Videos (KO)](Awesome-opus5-Videos.md) **NEW** | Viral videos Claude Opus 5.5 animated in code, with the prompts that made them. | 2026-11-04 |
 
 ### MCP & AI Agents
 
@@ -60,6 +61,7 @@ These documents have English translations. Listed by read engagement (highest fi
 | [Claude Security Plugin Guide (EN)](LLM_Security/Claude-Security-Plugin-Guide_EN.md) | Multi-agent vulnerability scanner + preventative code review (claude-security + security-guidance) — architecture, 6-phase pipeline, 3-lens verification, 12-product comparison. |
 | [Awesome LLM Apps — Fact-Check Review (EN)](Awesome-LLM-Apps/Awesome-LLM-Apps-review_EN.md) **NEW** | GitHub 118k-star `Shubhamsaboo/awesome-llm-apps` verified review — 15 categories, 100+ runnable templates, framework fragmentation & production readiness analysis. |
 | [ClawSecCheck — AI Agent Security Self-Audit (EN)](Claw_Security/ClawSecCheck_EN.md) **NEW** | OpenClaw AI agent security audit tool — zero-dependency (Python stdlib), Lethal Trifecta metrics, A-F scoring, RISK-01~10 engine, CI gate. |
+| [TokenEconomizer (KO)](Token-Economizer/TokenEconomizer.md) **NEW** | UC Berkeley and Microsoft plugin that cuts coding-agent cost by reusing experience from repeated work in the same repository. | 2026-11-01 |
 
 ### AI Coding Assistants
 
@@ -73,20 +75,20 @@ These documents have English translations. Listed by read engagement (highest fi
 | Document | Description |
 |----------|-------------|
 | [DeepWiki Getting Started (EN)](DeepWiki/DeepWiki_Getting_Started_EN.md) | AI code documentation tool — just change `github.com` to `deepwiki.com`. Includes self-hosted `deepwiki-open` guide. |
-| [Google Code Wiki Getting Started (EN)](Google_Code_Wiki/Google%20code%20wiki%20getting%20started%20EN.md) | Gemini-powered living documentation — auto-regenerates docs + diagrams on code changes. |
+| [Google Code Wiki Getting Started (EN)](Google_Code_Wiki/Google%20code%20wiki%20getting%20started_EN.md) | Gemini-powered living documentation — auto-regenerates docs + diagrams on code changes. |
 | [OpenWiki Technical Docs (EN)](openwiki/README_EN.md) | LangChain's agent wiki CLI — AI coding agent context infrastructure. |
 
 ### Serverless & SaaS Free Tier
 
 | Document | Description |
 |----------|-------------|
-| [Cloudflare Free Tier Guide (EN)](CloudFlare/Cloudflare%20free%20tier%20guide%20EN.md) | Workers, Pages, R2, KV — Azure-to-Cloudflare migration perspective. |
-| [Oracle Cloud Free Tier Guide (EN)](OracleCloud/Oracle%20Cloud%20Free%20Tier%20Guide%20EN.md) | Always Free ARM 4-core 24GB — sign-up, ARM capacity workarounds, pitfalls. |
+| [Cloudflare Free Tier Guide (EN)](CloudFlare/Cloudflare%20free%20tier%20guide_EN.md) | Workers, Pages, R2, KV — Azure-to-Cloudflare migration perspective. |
+| [Oracle Cloud Free Tier Guide (EN)](OracleCloud/02.%20Oracle%20Cloud%20Free%20Tier%20Guide_EN.md) | Always Free ARM 4-core 24GB — sign-up, ARM capacity workarounds, pitfalls. |
 | [Neon Review (EN)](Neon/Neon_review_EN.md) | Serverless PostgreSQL — scale-to-zero, branching, cold start analysis. |
 | [Turso Guide (EN)](SQLite_%20Turso/Turso_guide_EN.md) | Edge-native SQLite — many-database architecture, Cloudflare D1 comparison. |
 | [Upstash Guide (EN)](Serverless_Redis/upstash_guide_EN.md) | Serverless Redis/Kafka — Aiven, Redis Cloud comparison. |
 | [Vercel Analysis (EN)](vercel/vercel_analysis_EN.md) | Platform pros/cons — cost unpredictability, vendor lock-in risks. |
-| [Global Free CDN Guide (EN)](github_cdn/Global%20free%20cdn%20guide%20EN.md) | 5 ways: jsDelivr, Cloudflare Pages, Vercel, Google Drive, SNS. |
+| [Global Free CDN Guide (EN)](github_cdn/Global%20free%20cdn%20guide_EN.md) | 5 ways: jsDelivr, Cloudflare Pages, Vercel, Google Drive, SNS. |
 | [GitHub CDN Guide (EN)](github_cdn/github_cdn_EN.md) | GitHub + jsDelivr JSON hosting deep-dive. |
 | [Free Email Sending Solutions (EN)](FreeEmail/FreeEmail_guide_EN.md) | 8 services compared — Resend, Brevo, Mailgun, SES, etc. |
 | [Supabase Complete Guide (EN)](OpenSource_Firebase/SuperBase_guide_EN.md) | Open-source Firebase alternative — PostgreSQL, Auth, RLS, Vercel integration. |
@@ -140,9 +142,12 @@ These documents have English translations. Listed by read engagement (highest fi
 15. [Reverse Engineering & LLM](#reverse-engineering--llm) **NEW**
 16. [AI Agents & Web Standards](#ai-agents--web-standards)
 17. [Cloudflare Web Analytics & SEO](#cloudflare-web-analytics--seo) **NEW**
-18. [China/Tech Industry Analysis](#chinatech-industry-analysis)
-19. [OpenCode Korean Localization](#opencode-korean-localization)
-20. [Developer Tools & Other](#developer-tools--other)
+18. [Security, Red Team & Detection](#security-red-team--detection) **NEW**
+19. [Ontology & Knowledge Graphs](#ontology--knowledge-graphs) **NEW**
+20. [Tencent Ecosystem — Hy3 · WorkBuddy](#tencent-ecosystem--hy3--workbuddy) **NEW**
+21. [China/Tech Industry Analysis](#chinatech-industry-analysis)
+22. [OpenCode Korean Localization](#opencode-korean-localization)
+23. [Developer Tools & Other](#developer-tools--other)
 
 ---
 
@@ -153,7 +158,7 @@ LLM Wiki is a new tool category where AI scans GitHub codebases to auto-generate
 | Document | Lang | Provider | Type | One-Liner |
 |----------|------|----------|------|-----------|
 | [DeepWiki Getting Started](DeepWiki/DeepWiki_Getting_Started.md) · [EN](DeepWiki/DeepWiki_Getting_Started_EN.md) | KO·EN | Cognition Labs (Devin) | Hosted SaaS | Replace `github.com` with `deepwiki.com` in any URL. |
-| [Google Code Wiki Getting Started](Google_Code_Wiki/Google%20code%20wiki%20getting%20started.md) · [EN](Google_Code_Wiki/Google%20code%20wiki%20getting%20started%20EN.md) | KO·EN | Google | Hosted SaaS | Gemini-powered. Auto-regenerates docs + diagrams on code changes. |
+| [Google Code Wiki Getting Started](Google_Code_Wiki/Google%20code%20wiki%20getting%20started.md) · [EN](Google_Code_Wiki/Google%20code%20wiki%20getting%20started_EN.md) | KO·EN | Google | Hosted SaaS | Gemini-powered. Auto-regenerates docs + diagrams on code changes. |
 | [OpenWiki Technical Docs](openwiki/README.md) · [EN](openwiki/README_EN.md) | KO·EN | LangChain (Open Source) | Local CLI | Wiki for coding agents. AGENTS.md/CLAUDE.md auto-management.
 
 > **Summary** — Use DeepWiki or Google Code Wiki (zero-install, free) for quick public repo exploration. Choose OpenWiki (local) for private codebases or local LLM/agent integration.
@@ -170,6 +175,8 @@ LLM Wiki is a new tool category where AI scans GitHub codebases to auto-generate
 | [DeepSeek V4 Getting Start](AI-Open-Weights-Model/DeepSeek-GettingStart.md) · [EN](AI-Open-Weights-Model/DeepSeek-GettingStart_EN.md) · [JA](AI-Open-Weights-Model/DeepSeek-GettingStart_JA.md) | KO·EN·JA | DeepSeek V4 Pro·V4-Flash — API, self-hosting, vLLM, SGLang, coding tool (Claude Code·Cline·OpenCode) integration. | 2026-07-22 |
 | [KIMI K3 Getting Start](AI-Open-Weights-Model/KIMI-K3-GettingStart.md) · [EN](AI-Open-Weights-Model/KIMI-K3-GettingStart_EN.md) · [JA](AI-Open-Weights-Model/KIMI-K3-GettingStart_JA.md) | KO·EN·JA | Moonshot AI KIMI K3 (2.8T MoE/21B active) — 256K context, Mooncake serving, real-world use cases. | 2026-07-22 |
 | [Solar Open2 Getting Start](AI-Open-Weights-Model/Solar-Open2-Getting-Start.md) · [EN](AI-Open-Weights-Model/Solar-Open2-Getting-Start_EN.md) · [JA](AI-Open-Weights-Model/Solar-Open2-Getting-Start_JA.md) | KO·EN·JA | Upstage Solar Open2 Korean-specialized model — 250B matching 1.6T-class, Korean-English cross-lingual, API + local inference. | 2026-07-22 |
+| [What DeepInfer Means (KO)](AI-Open-Weights-Model/Deepinfer-Review.md) **NEW** | DeepSeek's production inference engine DeepInfer (Apache 2.0) — FP4 KV, speculative decoding, KV storage; code, openness, confidence and operations. | 2026-10-22 |
+| [KIMI K3 Multi-Cloud Deployment](KIMI-K3/KIMI-K3-Cloud-Install-Guide_EN.md) · [KO](KIMI-K3/KIMI-K3-Cloud-Install-Guide.md) · [JA](KIMI-K3/KIMI-K3-Cloud-Install-Guide_JA.md) **NEW** | Deploying Kimi K3 (2.8T MoE) on AWS, Azure, GCP and Alibaba Cloud — GPU cost, ARM64, tensor-parallel caveats. | 2026-08-02 |
 
 > *"The open-weight era. Solar Open2 delivers 1.6T-class performance at 250B for Korean services. DeepSeek V4-Flash is the cost-performance king. KIMI K3 sets a new bar for coding agents."*
 
@@ -183,7 +190,7 @@ Top traffic section. Practical platform guides for AI quant investors.
 |----------|------|-------------|--------------|
 | [Qlib Getting Started](Quant_Qlib/Qlib-getting-started-KR.md) · [EN](Quant_Qlib/Qlib-getting-started-EN.md) | KO·EN | Complete Microsoft Qlib guide — installation, data prep, workflow, benchmarks, KRX data integration, Toss Open API middleware. | 2026-07-18 |
 | [toss-qlib-middleware](Quant_Qlib/toss-qlib-middleware/README.md) · [EN](Quant_Qlib/toss-qlib-middleware/README_EN.md) | KO·EN | Toss Securities Open API — Qlib middleware. OAuth2 + market data → CSV + Redis. Node.js/TypeScript. | 2026-07-18 |
-| [GS Quant Getting Started](GS_Quant/GS%20Quant%20Getting%20Started.md) · [EN](GS_Quant/GS%20Quant%20Getting%20Started%20EN.md) | KO·EN | Goldman Sachs institutional quant toolkit — pros/cons, 8-platform comparison, use cases. | 2026-07-17 |
+| [GS Quant Getting Started](GS_Quant/GS%20Quant%20Getting%20Started.md) · [EN](GS_Quant/GS%20Quant%20Getting%20Started_EN.md) | KO·EN | Goldman Sachs institutional quant toolkit — pros/cons, 8-platform comparison, use cases. | 2026-07-17 |
 | [Kiwoom REST API SDK & LLM Trading Skill](Kiwoom_OpenAPI/readme.md) **NEW** | KO | Kiwoom Securities OpenAPI+ (855pp, 500+ endpoints) — Python/Java/TypeScript multi-language SDK roadmap, Claude Skill natural-language trading architecture (Intent classifier, Safety Guard, WebSocket real-time execution). | 2026-07-24 |
 | [Robinhood MCP Getting Started](Robinhood/Robinhood-MCP-Getting-Started.md) · [EN](Robinhood/Robinhood-MCP-Getting-Started_EN.md) · [CN](Robinhood/Robinhood-MCP-Getting-Started_CN.md) · [JA](Robinhood/Robinhood-MCP-Getting-Started_JA.md) **NEW** | KO·EN·CN·JA | Robinhood Official Agentic Trading MCP (2026.05.27) + 6 community MCP servers — auth methods (OAuth, API key, remote pass-through, password), risk analysis, selection guide. 4 languages. | 2026-07-24 |
 
@@ -235,6 +242,8 @@ The Model Context Protocol for LLMs to securely communicate with external tools 
 | Document | Lang | Description | Last Updated |
 |----------|------|-------------|--------------|
 | [AI Agent Framework — Microsoft vs LangChain](AI-Agent-Framework/AI-Agent-Framework.md) · [EN](AI-Agent-Framework/AI-Agent-Framework_EN.md) · [CN](AI-Agent-Framework/AI-Agent-Framework_CN.md) · [JA](AI-Agent-Framework/AI-Agent-Framework_JA.md) **NEW** | KO·EN·CN·JA | Microsoft Agent Framework for Go (MAF Go) vs LangChain/LangGraph — declarative agents, handoff, RAG, multi-agent patterns, selection criteria, Getting Started code. Go ecosystem alternatives (Eino, ADK Go, no-framework). 4 languages. | 2026-07-22 |
+| [DeepSeek dsh-superagent Analysis (KO)](AI-Agent-Framework/Dsh-Superagent-Prototype-Analysis.md) **NEW** | A teammate-style coding agent that lives in one repository and works only when called (DSH bundle) — permissions, execution model, getting started. | 2026-11-02 |
+| [Orca Getting Started](orca/Orca%20getting%20started_EN.md) · [KO](orca/Orca%20getting%20started.md) · [CN](orca/Orca%20getting%20started_CN.md) · [JA](orca/Orca%20getting%20started_JA.md) **NEW** | Stably AI's open-source Agent Development Environment — running several coding agents in parallel. | 2026-07-25 |
 
 ### LLM Proxy & Routing
 
@@ -253,13 +262,13 @@ Free-tier serverless platforms and SaaS services for developers and startups.
 | Document | Lang | Description | Last Updated |
 |----------|------|-------------|--------------|
 | [Cloudflare Free Tier Usage — VibeQuant (KR)](CloudFlare/Cloudflare_무료티어_사용법.md) | KO | Pros/cons, PaaS comparison, recommended stack, vibequant.cc free-tier case study, setup & caveats. | 2026-07-24 |
-| [Cloudflare Free Tier Guide](CloudFlare/Cloudflare%20free%20tier%20guide.md) · [EN](CloudFlare/Cloudflare%20free%20tier%20guide%20EN.md) | KO·EN | Cloudflare Workers, Pages, D1, R2, KV, security services. | 2026-05-12 |
-| [Oracle Cloud Free Tier Guide](OracleCloud/02.%20Oracle%20Cloud%20Free%20Tier%20Guide.md) · [EN](OracleCloud/Oracle%20Cloud%20Free%20Tier%20Guide%20EN.md) | KO·EN | Oracle Cloud always-free tier — ARM VM, Compute, databases, networking. | 2026-05-09 |
+| [Cloudflare Free Tier Guide](CloudFlare/Cloudflare%20free%20tier%20guide.md) · [EN](CloudFlare/Cloudflare%20free%20tier%20guide_EN.md) | KO·EN | Cloudflare Workers, Pages, D1, R2, KV, security services. | 2026-05-12 |
+| [Oracle Cloud Free Tier Guide](OracleCloud/02.%20Oracle%20Cloud%20Free%20Tier%20Guide.md) · [EN](OracleCloud/02.%20Oracle%20Cloud%20Free%20Tier%20Guide_EN.md) | KO·EN | Oracle Cloud always-free tier — ARM VM, Compute, databases, networking. | 2026-05-09 |
 | [Neon Review](Neon/Neon_review.md) · [EN](Neon/Neon_review_EN.md) | KO·EN | Neon.tech — serverless PostgreSQL, branching, free tier, pricing, performance. | 2026-06-09 |
 | [Turso Guide](SQLite_%20Turso/Turso_guide.md) · [EN](SQLite_%20Turso/Turso_guide_EN.md) | KO·EN | Edge-distributed SQLite Turso — setup, replication, use cases, free tier. | 2026-06-09 |
 | [Upstash Guide](Serverless_Redis/upstash_guide.md) · [EN](Serverless_Redis/upstash_guide_EN.md) | KO·EN | Serverless Redis/Kafka Upstash — request-based billing, free tier analysis. | 2026-06-09 |
 | [Vercel Analysis](vercel/vercel_analysis.md) · [EN](vercel/vercel_analysis_EN.md) | KO·EN | Vercel platform — pricing, edge functions, limitations, cost-efficiency. | 2026-06-09 |
-| [Global Free CDN Guide](github_cdn/Global%20free%20cdn%20guide.md) · [EN](github_cdn/Global%20free%20cdn%20guide%20EN.md) | KO·EN | Static asset delivery via jsDelivr, GitHub raw CDN, and global free CDNs. | 2026-06-12 |
+| [Global Free CDN Guide](github_cdn/Global%20free%20cdn%20guide.md) · [EN](github_cdn/Global%20free%20cdn%20guide_EN.md) | KO·EN | Static asset delivery via jsDelivr, GitHub raw CDN, and global free CDNs. | 2026-06-12 |
 | [GitHub CDN](github_cdn/github_cdn.md) · [EN](github_cdn/github_cdn_EN.md) | KO·EN | GitHub repos with jsDelivr as a free CDN — technical deep-dive. | 2026-06-10 |
 | [Free Email Sending Solutions](FreeEmail/FreeEmail_guide.md) · [EN](FreeEmail/FreeEmail_guide_EN.md) | KO·EN | 8 services compared (Resend, Brevo, Mailgun, SES, etc.) with Vercel + Next.js recommendations. | 2026-06-14 |
 | [Supabase Complete Guide](OpenSource_Firebase/SuperBase_guide.md) · [EN](OpenSource_Firebase/SuperBase_guide_EN.md) | KO·EN | Open-source Firebase alternative — PostgreSQL, Auth, Storage, Realtime, Edge Functions. | 2026-06-14 |
@@ -287,7 +296,6 @@ Free Python web app deployment methods and PaaS comparisons.
 | [Python SaaS Free Hosting](Python_SaaS/Python-SaaS-Free-Hosting-Platforms.md) | KO | 10 free hosting platforms — Streamlit Cloud, Railway, Render, Fly.io, Hugging Face Spaces. | 2026-07-15 |
 | [Free Web Hosting Comparison](Free_Hosting/FreeHosting.md) | KO | 8 free hosting services — GitHub Pages, Netlify, Vercel, Cloudflare Pages, Railway, Render, Fly.io, Firebase. | 2026-07-15 |
 | [Railway Getting Started](PaaS_Railway/Railway_Getting_Start.md) | KO | Railway PaaS — deployment, databases, environment variables, templates, pricing. | 2026-07-11 |
-| [Orca Getting Started](orca/Orca%20getting%20started%20.md) | KO | Orca platform — production deployment automation. | 2026-07-12 |
 
 ---
 
@@ -357,6 +365,7 @@ LLM-augmented binary analysis and reverse engineering tools.
 | Document | Lang | Description | Last Updated |
 |----------|------|-------------|--------------|
 | [GhidraGPT Getting Started](GhidraGPT-Getting-Sarted.md) · [EN](GhidraGPT-Getting-Sarted_EN.md) · [CN](GhidraGPT-Getting-Sarted_CN.md) · [JA](GhidraGPT-Getting-Sarted_JA.md) **NEW** | KO·EN·CN·JA | NSA Ghidra reverse engineering framework + LLM plugin (Claude, GPT, Ollama, Qwen) — machine code to C decompilation, Function Rewrite, Code Explanation, security analysis workflows. Use Ollama local mode for sensitive binaries. 4 languages. | 2026-07-24 |
+| [REA (Reverse Engineer Anything) (KO)](Reverse/REA-Review.md) **NEW** | LLM agents for binary analysis — report and getting started, Ghidra bridge, npm `rea-agents`. | 2026-10-08 |
 
 ---
 
@@ -382,6 +391,41 @@ LLM-augmented binary analysis and reverse engineering tools.
 
 ---
 
+## Security, Red Team & Detection
+
+**AI multi-agent penetration testing and detection pipelines.** Every offensive-tool document assumes written authorization and an isolated lab.
+
+| Document | Description | Last Updated |
+|----------|-------------|--------------|
+| [AntiFox Red Team Operations Guide](AntiFox/AntiFox-Guide_EN.md) · [KO](AntiFox/AntiFox-Guide.md) · [PDF](AntiFox/ebook/AntiFox-Red-Team-Guide.pdf) · [EPUB](AntiFox/ebook/AntiFox-Red-Team-Guide.epub) **NEW** | Running an AI multi-agent autonomous pentest platform safely and with evidence in enterprise, public and financial settings — regulation, budget and TCO, verified captures (v1.0-rc). | 2026-11-14 |
+| [ARTEX Getting Started (KO)](ARTEX/readme.md) **NEW** | LLM multi-agent autonomous penetration testing platform ARTEX (AGPL-3.0, Go + Next.js). | 2026-10-07 |
+| [claude-red Analysis (KO)](AI-Red-Team/Claude-Red.md) **NEW** | An offensive-security methodology library built on Claude Skills. | 2026-11-04 |
+| [DetectFlow (Prime Detect) Manual (KO)](Detectflow/DetectFlow_PrimeDetect_Manual.md) **NEW** | Real-time detection running Sigma rules on Kafka streams in front of the SIEM. | 2026-11-06 |
+| [MAI-Cyber-1-Flash Guide](LLM_Security/MAI-Cyber-1-Flash-Guide_EN.md) · [KO](LLM_Security/MAI-Cyber-1-Flash-Guide.md) · [CN](LLM_Security/MAI-Cyber-1-Flash-Guide_ZH.md) · [JA](LLM_Security/MAI-Cyber-1-Flash-Guide_JA.md) **NEW** | Microsoft's first cybersecurity-specific model and its competitive landscape. | 2026-07-30 |
+| [Cyworld Server Restoration Playbook (KO)](Cyworld/Cyworld-Server-Restoration-Playbook.md) **NEW** | Restoring, patching and migrating about 300 long-abandoned servers to AWS — pre-boot survey, forensic imaging, assume breach. | 2026-08-18 |
+
+---
+
+## Ontology & Knowledge Graphs
+
+| Document | Description | Last Updated |
+|----------|-------------|--------------|
+| [NVIDIA Auto-Ontology (KO)](Ontology/NVIDIA-Auto-Ontology.md) **NEW** | An open-source semantic context layer that makes AI agents give fewer wrong answers on enterprise data. | 2026-11-06 |
+| [OntoSmith Analysis (KO)](Ontology/Ontosmith.md) **NEW** | An ontology-first pipeline that builds governed knowledge graphs from documents. | 2026-11-08 |
+
+---
+
+## Tencent Ecosystem — Hy3 · WorkBuddy
+
+> **Selected for the first Tencent Cloud WorkBuddy Builder Showcase** — the WorkBuddy guide below is one of the five developer cases featured on Tencent Cloud's official showcase. → [Showcase (English)](https://www.tencentcloud.com/act/pro/workbuddy-builder-showcase?lang=en) · [中文](https://www.tencentcloud.com/act/pro/workbuddy-builder-showcase?lang=zh)
+
+| Document | Description | Last Updated |
+|----------|-------------|--------------|
+| [WorkBuddy + Futu MCP + Hy4 preview Guide](../02.Investment%20Idea%20Column/AI-Quant/WorkBuddy_EN.md) · [KO](../02.Investment%20Idea%20Column/AI-Quant/WorkBuddy_KR.md) **NEW** | Building a Hong Kong and US stock research agent by connecting Futu MCP and Hy4 preview to Tencent's desktop agent WorkBuddy. | 2026-11-17 |
+| [Tencent HY3 Getting Started](Tencent_LLM/Tencent%20HY3%20Getting%20Started_EN.md) · [KO](Tencent_LLM/Tencent%20HY3%20Getting%20Started%20KR.md) · [CN](Tencent_LLM/Tencent%20HY3%20Getting%20Started_CN.md) · [JA](Tencent_LLM/Tencent%20HY3%20Getting%20Started_JA.md) | Tencent Hy3 (295B MoE) — pricing and performance, self-hosting, coding-tool integration. | 2026-07 |
+
+---
+
 ## China/Tech Industry Analysis
 
 | Document | Lang | Description | Last Updated |
@@ -389,6 +433,8 @@ LLM-augmented binary analysis and reverse engineering tools.
 | [China Physical AI Analysis](China-Physical-AI/China-Physical-AI.md) | KO | China's physical AI (robotics, manufacturing, drones) — key companies, policy, tech stack. | 2026-07-17 |
 | [Grok Build OSS Analysis](Grok_Build/Grok_build_oss_analysis_20260715.md) | KO | xAI Grok build system — infrastructure, training pipelines, technical insights. | 2026-07-15 |
 | [Loop Engineering Failure Analysis](Loop/Why-Does-Loop-Engineering-Fail%3F.md) | KO | Why AI coding loops fail — structural causes and solutions. | 2026-07-16 |
+| [China Removes the 'Government Windows' (KO)](Windows10/EOD-Win10-China.md) **NEW** | Early retirement of Windows 10 CMIT edition and the next phase of the US-China tech war. | 2026-08-18 |
+| [The Memory Crash — A Supercycle Illusion](Semiconductor-Supercycle/The-end-of-the-semiconductor-supercycle_EN.md) · [KO](Semiconductor-Supercycle/The-end-of-the-semiconductor-supercycle_KR.md) · [CN](Semiconductor-Supercycle/The-end-of-the-semiconductor-supercycle_CN.md) · [JA](Semiconductor-Supercycle/The-end-of-the-semiconductor-supercycle_JA.md) **NEW** | SOX sell-off versus record exports — slowing HBM growth, the rise of CXMT, lessons from Cisco and Lucent. | 2026-07-28 |
 
 ---
 
@@ -411,6 +457,8 @@ Korean translation project for the **OpenCode** AI coding CLI tool.
 | [Bigfive Getting Started](Bigfive/Bigfive%20getting%20started.md) | KO | Big Five personality trait web-based assessment framework. | 2026-05-27 |
 | [MY-IP Project Analysis](MY-IP/MY-IP.md) **NEW** | KO | jason5ng32's Node.js network diagnostics unified web app (10.1k stars) — IP lookup, WHOIS, DNS leak, WebRTC, speed test, browser fingerprinting in a single interface. | 2026-07-24 |
 | [LLM Wiki Introduction](LLM_Wiki_%EC%86%8C%EA%B0%9C.md) · [EN](LLM_Wiki_%EC%86%8C%EA%B0%9C_EN.md) · [CN](LLM_Wiki_%EC%86%8C%EA%B0%9C_CN.md) · [JA](LLM_Wiki_%EC%86%8C%EA%B0%9C_JA.md) | KO·EN·CN·JA | LLM Wiki category overview — DeepWiki, Google Code Wiki, OpenWiki 3-way comparison. 4 languages. | 2026-07-11 |
+| [Procexp-Mac Overview (KO)](Procexp-Mac/Procexp-Mac-Overview.md) **NEW** | Microsoft's native macOS rewrite of Sysinternals Process Explorer (Swift, SwiftUI). | 2026-11-11 |
+| [NEO Complete Guide (KO)](Neo/Neo-GettingStart.md) **NEW** | A free word processor built by a novelist for writers. | 2026-10-10 |
 
 ---
 
@@ -418,6 +466,19 @@ Korean translation project for the **OpenCode** AI coding CLI tool.
 
 | Date | Document | Content |
 |------|----------|---------|
+| 2026-11-17 | WorkBuddy + Futu MCP + Hy4 Guide | Selected for the Tencent Cloud WorkBuddy Builder Showcase (KO·EN) |
+| 2026-11-14 | AntiFox Red Team Operations Guide | AI autonomous pentest operations v1.0-rc + PDF·EPUB (KO·EN) |
+| 2026-11-11 | Procexp-Mac Overview | Sysinternals Process Explorer for macOS |
+| 2026-11-08 | OntoSmith Analysis | Ontology-first knowledge graph pipeline |
+| 2026-11-06 | NVIDIA Auto-Ontology · DetectFlow | Semantic context layer · Sigma real-time detection |
+| 2026-11-04 | claude-red · Awesome Opus 5.5 Videos | Offensive-security skills · code-animation prompts |
+| 2026-11-02 | dsh-superagent Analysis | DeepSeek Harness teammate-style coding agent |
+| 2026-11-01 | TokenEconomizer | Coding-agent cost control |
+| 2026-10-22 | What DeepInfer Means | DeepSeek inference engine |
+| 2026-10-08 | REA Report | LLM reverse-engineering agents |
+| 2026-10-07 | ARTEX Getting Started | LLM multi-agent autonomous pentest |
+| 2026-08-18 | Cyworld Restoration · China Windows | Abandoned infra recovery · US-China tech war |
+| 2026-08-02 | KIMI K3 Multi-Cloud Deployment | AWS·Azure·GCP·Alibaba (KO·EN·JA) |
 | 2026-07-28 | MCP Server Getting Started | MCP concepts + AMQS signal server complete guide |
 | 2026-07-28 | AMQS-AI-Infra MCP Server | MCP server (4 Tools, 1 Resource, 1 Prompt) |
 | 2026-07-26 | Claude Security Plugin Guide | claude-security + security-guidance complete guide (4 languages) |
@@ -453,7 +514,7 @@ Korean translation project for the **OpenCode** AI coding CLI tool.
 | 2026-07-15 | Grok Build OSS Analysis | xAI Grok build system |
 | 2026-07-14 | Claude Prompt Optimizer (5 tools) | OSS prompt optimizer comparison |
 | 2026-07-14 | Zcode GLM Review | Tsinghua GLM series analysis |
-| 2026-07-12 | Orca Getting Started | Deployment automation platform |
+| 2026-07-12 | Orca Getting Started | Multi-agent development environment (ADE) |
 | 2026-07-11 | Railway Getting Started | PaaS quick start |
 | 2026-07-11 | DeepWiki Getting Started | LLM Wiki — AI code doc automation |
 | 2026-07-11 | Google Code Wiki Getting Started | LLM Wiki — Gemini-powered |
