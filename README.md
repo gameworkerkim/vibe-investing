@@ -15,7 +15,7 @@ README는 랜덤 주기로 업데이트됩니다. 지난 하이라이트는 [CHA
 [![Columns](https://img.shields.io/badge/Columns-437%2B-8A2BE2)](https://github.com/gameworkerkim/vibe-investing/blob/main/02.Investment%20Idea%20Column/Readme.MD)
 [![Awesome Lists](https://img.shields.io/badge/Awesome--Lists%20%C3%97%206-orange)](#내가-만든-awesome-시리즈)
 [![ORCID](https://img.shields.io/badge/ORCID-0009--0002--0962--2175-A6CE39?logo=orcid&logoColor=white)](https://orcid.org/0009-0002-0962-2175)
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/gameworkerkim/vibe-investing)
+[![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-1F6FEB)](https://deepwiki.com/gameworkerkim/vibe-investing)
 
 **한국어** · [English](https://github.com/gameworkerkim/vibe-investing/blob/main/Readme%20en.MD)
 
