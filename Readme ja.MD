@@ -1,6 +1,6 @@
 # Vibe Investing
 
-**AI で投資仮説を立て、データとコードでその仮説がどこで崩れるかを確かめます。**
+**クオンツの視点から AI を活用して投資仮説を立て、データとコードでその仮説がどこで、なぜ崩れるのかを検証します。**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Tencent Cloud WorkBuddy Showcase](https://img.shields.io/badge/Tencent%20Cloud-WorkBuddy%20Builder%20Showcase-00A3FF)](https://www.tencentcloud.com/act/pro/workbuddy-builder-showcase?lang=en)
@@ -10,9 +10,13 @@
 
 [한국어](./README.md) · [English](./Readme%20en.MD) · [简体中文](./Readme%20cn.MD) · **日本語** · [VibeQuant](https://vibequant.cc/) · [投資戦略](./01.Trading%20Strategy/) · [論文](./Paper%20논문/) · [技術文書](./TechDoc/README_EN.md) · [コラム](./02.Investment%20Idea%20Column/Readme.MD) · [変更履歴](./CHANGELOG.md)
 
-4 つの AI モデルに同じ市場データと同じ質問を与えました。4 つのモデルはいずれも景気後退を警告しました。ところが**何をどれだけ買うか**を尋ねると、答えは分かれました。[ARDS 実験](./01.Trading%20Strategy/ARDS%3A%20Adaptive%20Recession-Defensive%20Strategy/readme.md)では、景気診断スコアの変動係数は 3.7%、投資比率の変動係数は 52% でした。
+4 つの AI モデルに同じ市場データと同じ質問を提示しました。4 つのモデルはいずれも、当時の市場を景気後退の警戒区間と診断しました。ところが何をどれだけ買うべきかを尋ねると、答えは分かれました。景気診断スコアの変動係数は 3.7% でしたが、投資比率の変動係数は 52% に達しました。
 
-モデルが同じ結論に至ったときも、それぞれがどの前提を使い、その前提が実際の投資判断をどう変えるのかを確かめています。このリポジトリには、その過程で作った**市場分析ツール、バックテスト、LLM 比較実験、投資コラム**をまとめています。
+市場の見方は一致していても、資本を配分する方法には約 14 倍の相対的なばらつきがありました。
+
+私の研究はこの差から始まりました。[ARDS 実験](./01.Trading%20Strategy/ARDS%3A%20Adaptive%20Recession-Defensive%20Strategy/readme.md)では、景気診断スコアの変動係数は 3.7%、投資比率の変動係数は 52% でした。
+
+モデルが同じ結論に至ったときも、それぞれがどの前提を使い、その前提が実際の投資判断をどう変えるのかを確かめ続けています。このリポジトリには、その過程で作った**市場分析ツール、バックテスト、LLM 比較実験、投資コラム**をまとめています。
 
 ## どこから始めますか？
 
@@ -52,7 +56,7 @@
 - 2 つの条件を対にして比べると、候補リストがあるときに日本へ乗り換えた回答は、日本から離れた回答より **76 対 27**（オッズ比 2.44）で多く、増えた分はすべてリスト外の目的地を選んでいた回答から移ってきたものでした。
 - 日本を候補から外すと、ベトナムが **56.1%**（197/351）で最も多く選ばれました。
 
-測定したのは、当時のモデルが示した推薦結果です。利用者の実際の予約行動や金融市場への影響については、別の研究が必要です。
+測定したのは、当時のモデルが示した推薦結果です。利用者の実際の予約行動や金融市場への影響については、別の研究が必要です。この研究は、AI の潜在的な偏りが特定の文化、産業、経済政策、政治的判断に対して有形無形の偏向を生み得ることを確認するものでした。
 
 [English PDF](./01.Trading%20Strategy/Research-on-LLM-Bias-Toward-Japan/Paper/Algorithmic-Destination-Gatekeeping_HoKwang-Kim_EN.pdf) · [韓国語 PDF](./01.Trading%20Strategy/Research-on-LLM-Bias-Toward-Japan/Paper/Algorithmic-Destination-Gatekeeping_HoKwang-Kim_KO.pdf) · [実験計画](./01.Trading%20Strategy/Research-on-LLM-Bias-Toward-Japan/Plan/) · [元データ](./01.Trading%20Strategy/Research-on-LLM-Bias-Toward-Japan/Result/) · [分析コード](./01.Trading%20Strategy/Research-on-LLM-Bias-Toward-Japan/analysis/)
 

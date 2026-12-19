@@ -1,6 +1,6 @@
 # Vibe Investing
 
-**Form investment hypotheses with AI, then use data and code to find out where those hypotheses break.**
+**From a quant's perspective, use AI to form investment hypotheses, then verify with data and code where and why those hypotheses fail.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Tencent Cloud WorkBuddy Showcase](https://img.shields.io/badge/Tencent%20Cloud-WorkBuddy%20Builder%20Showcase-00A3FF)](https://www.tencentcloud.com/act/pro/workbuddy-builder-showcase?lang=en)
@@ -10,9 +10,13 @@
 
 [한국어](./README.md) · **English** · [简体中文](./Readme%20cn.MD) · [日本語](./Readme%20ja.MD) · [VibeQuant](https://vibequant.cc/) · [Trading Strategies](./01.Trading%20Strategy/) · [Papers](./Paper%20논문/) · [TechDoc](./TechDoc/README_EN.md) · [Columns](./02.Investment%20Idea%20Column/Readme.MD) · [Changelog](./CHANGELOG.md)
 
-I gave four AI models the same market data and the same questions. All four warned of a recession. But when I asked **what to buy and how much**, their answers diverged. In the [ARDS experiment](./01.Trading%20Strategy/ARDS%3A%20Adaptive%20Recession-Defensive%20Strategy/readme.md), the coefficient of variation of the macro diagnosis score was 3.7%, while the coefficient of variation of the portfolio weights was 52%.
+I gave four AI models the same market data and the same questions. All four diagnosed the market at the time as being in a recession-warning zone. But when I asked what to buy and how much, their answers diverged. The coefficient of variation of the macro diagnosis score was 3.7%, while the coefficient of variation of the portfolio weights reached 52%.
 
-Even when the models reach the same conclusion, I check which assumptions each one used and how those assumptions change the actual investment decision. This repository collects the **market-analysis tools, backtests, LLM comparison experiments, and investment columns** produced along the way.
+Even though their views of the market agreed, the way they allocated capital showed roughly a 14-fold relative spread.
+
+That gap is where my research began. In the [ARDS experiment](./01.Trading%20Strategy/ARDS%3A%20Adaptive%20Recession-Defensive%20Strategy/readme.md), the coefficient of variation of the macro diagnosis score was 3.7%, and that of the portfolio weights was 52%.
+
+Even when the models reach the same conclusion, I keep checking which assumptions each one used and how those assumptions change the actual investment decision. This repository collects the **market-analysis tools, backtests, LLM comparison experiments, and investment columns** produced along the way.
 
 ## Where should I start?
 
@@ -52,7 +56,7 @@ It started with a question: "Why does Japan come up so often when you ask an AI 
 - In paired comparison of the two conditions, responses that switched to Japan when the list was present outnumbered those that switched away by **76 to 27** (odds ratio 2.44), and the entire gain came from responses that had previously chosen a destination outside the list.
 - When Japan was removed from the candidates, Vietnam was chosen most often, at **56.1%** (197/351).
 
-What was measured is the recommendation output of the models at the time. Users' actual booking behavior and effects in financial markets require separate study.
+What was measured is the recommendation output of the models at the time. Users' actual booking behavior and effects in financial markets require separate study. The study confirmed that latent bias in AI can produce tangible and intangible bias toward particular cultures, industries, economic policies, and political judgments.
 
 [English PDF](./01.Trading%20Strategy/Research-on-LLM-Bias-Toward-Japan/Paper/Algorithmic-Destination-Gatekeeping_HoKwang-Kim_EN.pdf) · [Korean PDF](./01.Trading%20Strategy/Research-on-LLM-Bias-Toward-Japan/Paper/Algorithmic-Destination-Gatekeeping_HoKwang-Kim_KO.pdf) · [Experiment plan](./01.Trading%20Strategy/Research-on-LLM-Bias-Toward-Japan/Plan/) · [Raw data](./01.Trading%20Strategy/Research-on-LLM-Bias-Toward-Japan/Result/) · [Analysis code](./01.Trading%20Strategy/Research-on-LLM-Bias-Toward-Japan/analysis/)
 

@@ -1,6 +1,6 @@
 # Vibe Investing
 
-**用 AI 提出投资假设，再用数据和代码验证这些假设在哪里失效。**
+**从量化的视角出发，用 AI 提出投资假设，再用数据和代码验证这些假设在哪里、为什么失效。**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Tencent Cloud WorkBuddy Showcase](https://img.shields.io/badge/Tencent%20Cloud-WorkBuddy%20Builder%20Showcase-00A3FF)](https://www.tencentcloud.com/act/pro/workbuddy-builder-showcase?lang=zh)
@@ -10,9 +10,13 @@
 
 [한국어](./README.md) · [English](./Readme%20en.MD) · **简体中文** · [日本語](./Readme%20ja.MD) · [VibeQuant](https://vibequant.cc/) · [投资策略](./01.Trading%20Strategy/) · [论文](./Paper%20논문/) · [技术文档](./TechDoc/README_EN.md) · [专栏](./02.Investment%20Idea%20Column/Readme.MD) · [更新记录](./CHANGELOG.md)
 
-我把同样的市场数据和同样的问题交给四个 AI 模型。四个模型都发出了经济衰退的警告。但当我问**该买什么、买多少**时，答案就出现了分歧。在 [ARDS 实验](./01.Trading%20Strategy/ARDS%3A%20Adaptive%20Recession-Defensive%20Strategy/readme.md)中，宏观诊断得分的变异系数是 3.7%，而投资权重的变异系数是 52%。
+我把同样的市场数据和同样的问题交给四个 AI 模型。四个模型都把当时的市场判定为经济衰退预警区间。但当我问该买什么、买多少时，答案就出现了分歧。宏观诊断得分的变异系数是 3.7%，而投资权重的变异系数高达 52%。
 
-即使模型给出相同的结论，我也会核对每个模型用了哪些假设，以及这些假设如何改变实际的投资决策。这个仓库收集了在这个过程中产生的**市场分析工具、回测、LLM 对比实验和投资专栏**。
+对市场的判断一致，但配置资本的方式却出现了约 14 倍的相对偏差。
+
+我的研究就从这个差异开始。在 [ARDS 实验](./01.Trading%20Strategy/ARDS%3A%20Adaptive%20Recession-Defensive%20Strategy/readme.md)中，宏观诊断得分的变异系数是 3.7%，投资权重的变异系数是 52%。
+
+即使模型给出相同的结论，我也在持续核对每个模型用了哪些假设，以及这些假设如何改变实际的投资决策。这个仓库收集了在这个过程中产生的**市场分析工具、回测、LLM 对比实验和投资专栏**。
 
 ## 从哪里开始？
 
@@ -62,7 +66,7 @@
 - 将两种条件配对比较，有候选名单时改选日本的响应与改选其他目的地的响应之比为 **76 比 27**（优势比 2.44），且增加的部分全部来自原本选择名单之外目的地的响应。
 - 把日本从候选中去掉后，越南被选中最多，占 **56.1%**（197/351）。
 
-测量对象是当时模型给出的推荐结果。用户的实际预订行为以及在金融市场中的影响，需要另行研究。
+测量对象是当时模型给出的推荐结果。用户的实际预订行为以及在金融市场中的影响，需要另行研究。这项研究证实，AI 的潜在偏见可能对特定文化、产业、经济政策和政治判断产生有形或无形的偏向。
 
 [English PDF](./01.Trading%20Strategy/Research-on-LLM-Bias-Toward-Japan/Paper/Algorithmic-Destination-Gatekeeping_HoKwang-Kim_EN.pdf) · [韩文 PDF](./01.Trading%20Strategy/Research-on-LLM-Bias-Toward-Japan/Paper/Algorithmic-Destination-Gatekeeping_HoKwang-Kim_KO.pdf) · [实验计划](./01.Trading%20Strategy/Research-on-LLM-Bias-Toward-Japan/Plan/) · [原始数据](./01.Trading%20Strategy/Research-on-LLM-Bias-Toward-Japan/Result/) · [分析代码](./01.Trading%20Strategy/Research-on-LLM-Bias-Toward-Japan/analysis/)
 
