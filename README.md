@@ -1,6 +1,6 @@
 # Vibe Investing
 
-**Quant의 관점으로 AI로 투자 가설을 세우고, 데이터와 코드로 그 가설이 어디서 틀리는지 확인합니다.**
+**퀀트의 관점에서 AI를 활용해 투자 가설을 세우고, 데이터와 코드로 그 가설이 어디서, 왜 틀리는지 검증합니다.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Tencent Cloud WorkBuddy Showcase](https://img.shields.io/badge/Tencent%20Cloud-WorkBuddy%20Builder%20Showcase-00A3FF)](https://www.tencentcloud.com/act/pro/workbuddy-builder-showcase?lang=zh)
@@ -10,7 +10,11 @@
 
 **한국어** · [English](./Readme%20en.MD) · [VibeQuant](https://vibequant.cc/) · [투자 전략](./01.Trading%20Strategy/) · [논문](./Paper%20논문/) · [기술 문서](./TechDoc/) · [칼럼](./02.Investment%20Idea%20Column/Readme.MD) · [변경 기록](./CHANGELOG.md)
 
-네 개의 AI 모델에 같은 시장 데이터와 같은 질문을 줬습니다. 네 모델 모두 경기 침체를 경고했습니다. 2026년 하반기 하락 침체를 예측한 것입니다. 그런데 **무엇을 얼마나 살 것인지** 묻자 답이 갈렸습니다. [ARDS 실험](./01.Trading%20Strategy/ARDS%3A%20Adaptive%20Recession-Defensive%20Strategy/readme.md)에서 경기 진단 점수의 변동계수는 3.7%, 투자 비중의 변동계수는 52%였습니다.
+네 개의 AI 모델에 동일한 시장 데이터와 질문을 제시했습니다. 네 모델 모두 당시 시장을 경기 침체 경고 구간으로 진단했습니다. 그런데 무엇을 얼마나 매수해야 하는지 묻자 답이 갈렸습니다. 경기 진단 점수의 변동계수는 3.7%였지만, 투자 비중의 변동계수는 52%에 달했습니다.
+
+시장을 바라보는 판단이 일치해도, 자본을 배분하는 방식은 약 14배의 상대적 편차를 보였습니다.
+
+저는 이 차이에서 연구를 시작했습니다. [ARDS 실험](./01.Trading%20Strategy/ARDS%3A%20Adaptive%20Recession-Defensive%20Strategy/readme.md)에서 경기 진단 점수의 변동계수는 3.7%, 투자 비중의 변동계수는 52%였습니다.
 
 저는 모델들이 같은 결론을 냈을 때도 각자 어떤 가정을 썼는지, 그 가정이 실제 투자 판단을 어떻게 바꾸는지 확인하고 있습니다. 이 저장소에는 그 과정에서 만든 **시장 분석 도구, 백테스트, LLM 비교 실험, 투자 칼럼**을 모았습니다.
 
