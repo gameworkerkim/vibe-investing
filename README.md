@@ -1,6 +1,6 @@
 # Vibe Investing
 
-**AI로 투자 가설을 세우고, 데이터와 코드로 그 가설이 어디서 틀리는지 확인합니다.**
+**Quant의 관점으로 AI로 투자 가설을 세우고, 데이터와 코드로 그 가설이 어디서 틀리는지 확인합니다.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Tencent Cloud WorkBuddy Showcase](https://img.shields.io/badge/Tencent%20Cloud-WorkBuddy%20Builder%20Showcase-00A3FF)](https://www.tencentcloud.com/act/pro/workbuddy-builder-showcase?lang=zh)
@@ -10,9 +10,9 @@
 
 **한국어** · [English](./Readme%20en.MD) · [VibeQuant](https://vibequant.cc/) · [투자 전략](./01.Trading%20Strategy/) · [논문](./Paper%20논문/) · [기술 문서](./TechDoc/) · [칼럼](./02.Investment%20Idea%20Column/Readme.MD) · [변경 기록](./CHANGELOG.md)
 
-네 개의 AI 모델에 같은 시장 데이터와 같은 질문을 줬습니다. 네 모델 모두 경기 침체를 경고했습니다. 그런데 **무엇을 얼마나 살 것인지** 묻자 답이 갈렸습니다. [ARDS 실험](./01.Trading%20Strategy/ARDS%3A%20Adaptive%20Recession-Defensive%20Strategy/readme.md)에서 경기 진단 점수의 변동계수는 3.7%, 투자 비중의 변동계수는 52%였습니다.
+네 개의 AI 모델에 같은 시장 데이터와 같은 질문을 줬습니다. 네 모델 모두 경기 침체를 경고했습니다. 2026년 하반기 하락 침체를 예측한 것입니다. 그런데 **무엇을 얼마나 살 것인지** 묻자 답이 갈렸습니다. [ARDS 실험](./01.Trading%20Strategy/ARDS%3A%20Adaptive%20Recession-Defensive%20Strategy/readme.md)에서 경기 진단 점수의 변동계수는 3.7%, 투자 비중의 변동계수는 52%였습니다.
 
-저는 모델들이 같은 결론을 냈을 때도 각자 어떤 가정을 썼는지, 그 가정이 실제 투자 판단을 어떻게 바꾸는지 확인합니다. 이 저장소에는 그 과정에서 만든 **시장 분석 도구, 백테스트, LLM 비교 실험, 투자 칼럼**을 모았습니다.
+저는 모델들이 같은 결론을 냈을 때도 각자 어떤 가정을 썼는지, 그 가정이 실제 투자 판단을 어떻게 바꾸는지 확인하고 있습니다. 이 저장소에는 그 과정에서 만든 **시장 분석 도구, 백테스트, LLM 비교 실험, 투자 칼럼**을 모았습니다.
 
 ## 어디서 시작할까요?
 
@@ -52,7 +52,7 @@
 - 두 조건을 짝지어 비교하면 후보 목록이 있을 때 일본을 고른 쪽이 **76 대 27**(오즈비 2.44)로 많았고, 늘어난 몫은 전부 목록 밖 목적지를 골랐던 응답이 옮겨 온 것이었습니다.
 - 일본을 후보에서 빼자 베트남이 **56.1%**(197/351)로 가장 많이 선택됐습니다.
 
-측정 대상은 당시 모델이 보여 준 추천 결과입니다. 사용자의 실제 예약 행동이나 금융시장에서의 효과는 별도의 연구가 필요합니다.
+측정 대상은 당시 모델이 보여 준 추천 결과입니다. 사용자의 실제 예약 행동이나 금융시장에서의 효과는 별도의 연구가 필요합니다. 인공지능의 잠재적 편향이 특정 문화, 산업, 경제 정책, 정치적 판단에 유무형으로 편향이 발생할 수 있다는 것을 확인하는 연구였습니다.
 
 [한국어 PDF](./01.Trading%20Strategy/Research-on-LLM-Bias-Toward-Japan/Paper/Algorithmic-Destination-Gatekeeping_HoKwang-Kim_KO.pdf) · [English PDF](./01.Trading%20Strategy/Research-on-LLM-Bias-Toward-Japan/Paper/Algorithmic-Destination-Gatekeeping_HoKwang-Kim_EN.pdf) · [실험 계획](./01.Trading%20Strategy/Research-on-LLM-Bias-Toward-Japan/Plan/) · [원자료](./01.Trading%20Strategy/Research-on-LLM-Bias-Toward-Japan/Result/) · [분석 코드](./01.Trading%20Strategy/Research-on-LLM-Bias-Toward-Japan/analysis/)
 
