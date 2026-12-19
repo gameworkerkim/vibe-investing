@@ -1,209 +1,143 @@
-# vibe investing
+# Vibe Investing
 
-> A repo for curation, strategies, columns, and papers on Vibe Investing — using AI as a tool
-
-This repo treats AI like Excel — a tool — and publishes the work of separating signal from noise in the markets. AI and LLMs are not all-knowing; the human insight that reads the model matters most. It researches US NASDAQ/S&P500, crypto, the luxury sector, and crypto-equity correlation, pursuing alpha returns in disruptive-innovation industries.
+**From a quant's perspective, use AI to form investment hypotheses, then verify with data and code where and why those hypotheses fail.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Made with](https://img.shields.io/badge/Made%20with-Claude%20%2B%20Python-blue)](https://github.com/gameworkerkim/vibe-investing/blob/main)
-[![Updates](https://img.shields.io/badge/Updates-Weekly-brightgreen)](https://github.com/gameworkerkim/vibe-investing/blob/main)
-[![Awesome Lists](https://img.shields.io/badge/Awesome--Lists%20%C3%97%205-orange)](https://github.com/gameworkerkim/vibe-investing/blob/main)
+[![Tencent Cloud WorkBuddy Showcase](https://img.shields.io/badge/Tencent%20Cloud-WorkBuddy%20Builder%20Showcase-00A3FF)](https://www.tencentcloud.com/act/pro/workbuddy-builder-showcase?lang=en)
+[![Columns](https://img.shields.io/badge/Columns-437%2B-8A2BE2)](./02.Investment%20Idea%20Column/Readme.MD)
 [![ORCID](https://img.shields.io/badge/ORCID-0009--0002--0962--2175-A6CE39?logo=orcid&logoColor=white)](https://orcid.org/0009-0002-0962-2175)
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-1F6FEB)](https://deepwiki.com/gameworkerkim/vibe-investing)
 
-[한국어 README](https://github.com/gameworkerkim/vibe-investing/blob/main/README.md)
+[한국어](./README.md) · **English** · [简体中文](./Readme%20cn.MD) · [日本語](./Readme%20ja.MD) · [VibeQuant](https://vibequant.cc/) · [Trading Strategies](./01.Trading%20Strategy/) · [Papers](./Paper%20논문/) · [TechDoc](./TechDoc/README_EN.md) · [Columns](./02.Investment%20Idea%20Column/Readme.MD) · [Changelog](./CHANGELOG.md)
 
----
+I gave four AI models the same market data and the same questions. All four diagnosed the market at the time as being in a recession-warning zone. But when I asked what to buy and how much, their answers diverged. The coefficient of variation of the macro diagnosis score was 3.7%, while the coefficient of variation of the portfolio weights reached 52%.
 
-## Where this repo is heading — a multi-LLM investment committee
+Even though their views of the market agreed, the way they allocated capital showed roughly a 14-fold relative spread.
 
-The next stage of Vibe Investing moves beyond reliance on a single LLM, toward **running several LLMs of distinct character as one quant hedge-fund investment committee and cross-validating them against each other.**
+That gap is where my research began. In the [ARDS experiment](./01.Trading%20Strategy/ARDS%3A%20Adaptive%20Recession-Defensive%20Strategy/readme.md), the coefficient of variation of the macro diagnosis score was 3.7%, and that of the portfolio weights was 52%.
 
-In the [ARDS — Adaptive Recession-Defensive Strategy](https://github.com/gameworkerkim/vibe-investing/blob/main/01.Trading%20Strategy/ARDS%3A%20Adaptive%20Recession-Defensive%20Strategy/readme.md) study, the same prompt and the same market data were fed to four models — Claude, Gemini, ChatGPT, and DeepSeek — and the following emerged:
+Even when the models reach the same conclusion, I keep checking which assumptions each one used and how those assumptions change the actual investment decision. This repository collects the **market-analysis tools, backtests, LLM comparison experiments, and investment columns** produced along the way.
 
-- **Macro diagnosis converged** — all four agreed on a recession-warning regime (composite standard deviation 2.29%p, CV 3.7%)
-- **Execution diverged** — the coefficient of variation on "what to buy and how much" reached 52%, roughly 14x the dispersion of the diagnosis
-- **Each model formed a distinct PM persona** — Claude (discipline-based risk manager), Gemini (cash-first macro risk officer), ChatGPT (systematizing, backtest-driven quant strategist), DeepSeek (aggressive alpha hunter)
+## Where should I start?
 
-This mirrors the investment-committee decision structure of a real multi-manager hedge fund. The hypothesis — that a **committee of AIs with different investment philosophies**, rather than a single super-intelligent model, produces more robust decisions — is something this repo validates and expands strategy by strategy. For the underlying design philosophy and the 5-Dimension scoring / 4-Tier universe / 4-Phase regime structure, see the [ARDS readme](https://github.com/gameworkerkim/vibe-investing/blob/main/01.Trading%20Strategy/ARDS%3A%20Adaptive%20Recession-Defensive%20Strategy/readme.md).
-
----
-
-## What is Vibe Investing?
-
-If Vibe Coding is the paradigm of having an LLM write code in natural language, Vibe Investing is the agentic pipeline that starts from a natural-language instruction, has the LLM call tools to gather and analyze market data, news, and on-chain signals, and produces a verifiable investment decision. The core elements are natural-language strategy definition, active tool calling, multi-agent consensus (Bull/Bear/Risk/PM), and a human-auditable reasoning trail. It is a style of investing in which AI finds the signal among signal and noise and surfaces human insight.
-
----
-
-## My Awesome series
-
-The heart of this repo is five Awesome series I curated and wrote myself. They differ from a plain list of links: each item is evaluated by strengths, weaknesses, and best-fit users, with common pitfalls spelled out. Each series has its own sub-page with the full content.
-
-| Series | Genre | One-liner | Open |
-| --- | --- | --- | --- |
-| Awesome Claude Quant Scripts | Quant strategy + prompts | A flagship asset binding 8 quant strategies across three layers — academic primary sources → Python skeletons → Claude prompts | [Open](https://github.com/gameworkerkim/vibe-investing/blob/main/01.Trading%20Strategy/Awesome%20claude%20quant%20scripts/Awesome%20claude%20quant%20scripts.MD) |
-| Awesome Vibe Invest — Stocks | Stock tools | 30+ NASDAQ/S&P500 AI investing tools, scored on five axes | [Open](https://github.com/gameworkerkim/vibe-investing/blob/main/Awesome%20vibe%20invest.MD) |
-| Awesome Vibe Invest — Crypto | Crypto tools | Benchmark-centric (Alpha Arena) LLM crypto-trading curation | [Open](https://github.com/gameworkerkim/vibe-investing/blob/main/Awesome%20vibe%20invest%20crypto.MD) |
-| Awesome Vibe Trading Bot | Open-source bots | Analysis of open-source coin trading bots on GitHub (AI-bot expansion) | [Open](https://github.com/gameworkerkim/vibe-investing/blob/main/Awesome%20Vibe%20Trading%20Bot.MD) |
-| Awesome AI Quant Prompt Repos | Prompt-repo evaluation | User-rating and reliability analysis of AI/LLM quant-prompt GitHub repos | [Open](https://github.com/gameworkerkim/vibe-investing/blob/main/Awesome%20AI%20Quant%20Prompt%20github%20repos%20evaluation%20kr.MD) |
-
-### How this differs from other Awesome series
-
-Where typical "awesome-quant" lists mostly stay at a flat enumeration of libraries and repos, this series adds the following differentiators:
-(1) per-item strength/weakness/best-fit evaluation,
-(2) five-axis scoring on activity, maturity, learning curve, Korea-market fit, and license,
-(3) a common-pitfalls section,
-(4) a separate roundup of Korea/Asia market resources.
-
-In particular, Awesome Claude Quant Scripts addresses not "which tool to use" but "which strategy to run on which theoretical foundation" — the most distinctive output in this repo.
-
----
-
-## Curation by genre
-
-### Trading Strategy
-
-Collected under `01.Trading Strategy/`. It comprises multi-LLM cross-validation strategies (ARDS, AMQS, AMQS-M7), the Claude script collection (Awesome Claude Quant Scripts), a single-sector strategy (luxury), and a correlation strategy (BTC-Nasdaq coupling).
-
-→ Index: [01.Trading Strategy README](https://github.com/gameworkerkim/vibe-investing/blob/main/01.Trading%20Strategy/Readme.MD) ([EN](https://github.com/gameworkerkim/vibe-investing/blob/main/01.Trading%20Strategy/Readme%20EN.md))
-
-### Investment Idea Column
-
-Seven columns analyzing macro trends and industry shifts with empirical data, classified into risk-management/market-structure, industry/sector, and quantitative/data-driven. They follow a principle of statistical commentary that names no specific party.
-
-→ Index: [02.Investment Idea Column README](https://github.com/gameworkerkim/vibe-investing/blob/main/02.Investment%20Idea%20Column/Readme.MD)
-
-### SSRN Papers
-
-Four working papers posted to SSRN, 113 pages total — three on cryptocurrency market microstructure and one on multilingual LLM evaluation, using standard econometric methods including event studies, variance decomposition, DCC-GARCH, and Spearman rank correlation.
-
-→ Index: [Paper README](https://github.com/gameworkerkim/vibe-investing/blob/main/Paper%20%EB%85%BC%EB%AC%B8/readme.md) · ORCID [0009-0002-0962-2175](https://orcid.org/0009-0002-0962-2175)
-
-### Tools
-
-| Tool | One-liner |
+| What you want to do | Open this first |
 | --- | --- |
-| [DART Monitor Lab](https://vibequant.cc/lab/) | KOSDAQ DART disclosure monitor. Live app: [dart-monitor-pi.vercel.app](https://dart-monitor-pi.vercel.app/) from [`cassandra-ai`](https://github.com/gameworkerkim/cassandra-ai) (Vercel root `./`). Lab HTML: [`VibeQuant/pages/lab/`](https://github.com/gameworkerkim/vibe-investing/tree/main/VibeQuant/pages/lab) |
-| [TokenForge Lab](https://vibequant.cc/lab/#tokenforge) | Korean/other coding prompts → caveman-ultra English via DeepSeek; Claude/ChatGPT token-savings estimate. Same Worker key as Play, no finance gate. [`TokenForge/readme.md`](https://github.com/gameworkerkim/vibe-investing/blob/main/TokenForge/readme.md) |
-| [Harness Quant v2](https://github.com/gameworkerkim/vibe-investing/blob/main/Harness%20quant%20v2%20readme%20.MD) | Six-scenario-matrix LLM trading platform (backtest + MCP + multi-agent debate) (in development) |
-| [Earnings Momentum Agent](https://github.com/gameworkerkim/vibe-investing/blob/main/Harness%20quantv2/Earnings%20momentum%20agent%20readme%20.MD) | Bottom-rebound + earnings-surprise Top 30 recommendation pipeline (24-month backtest, 30-day hit rate 83.3%) |
-| [Nasdaq-BTC Coupling Bot](https://github.com/gameworkerkim/vibe-investing/blob/main/01.Trading%20Strategy/Investment%20Strategy%20Based%20on%20Bitcoin%20and%20Nasdaq%20Coupling/) | BTC-QQQ 30-day rolling correlation tracking + 6-regime classification + signal generation (547-line Python) |
+| Analyze stocks in Python without installing anything | [Browser playground](https://play.vibequant.cc/) |
+| Explore momentum signals for Korean stocks and ETFs | [Toss × AMQS](./Toss/) · starts with mock data, no API key needed |
+| Tell whether a market drop is a correction or a recession | [ARDS-X regime classifier](./01.Trading%20Strategy/ARDS%20%E2%80%94%20Adaptive%20Recession-Defensive%20Strategy%20for%20AI_QQQ/) · uses FRED and price data |
+| Follow a quant strategy from the paper to the code | [8 strategies with sources, Python examples, and prompts](./01.Trading%20Strategy/Awesome%20claude%20quant%20scripts/Awesome%20claude%20quant%20scripts.MD) |
+| Analyze LLM recommendation results yourself | [Paper (KO/EN)](./01.Trading%20Strategy/Research-on-LLM-Bias-Toward-Japan/Paper/) · [JSON per experiment](./01.Trading%20Strategy/Research-on-LLM-Bias-Toward-Japan/Result/) |
+| Build a research agent for Hong Kong and US stocks | [WorkBuddy + Futu MCP guide](./02.Investment%20Idea%20Column/AI-Quant/WorkBuddy_EN.md) · selected for the Tencent Cloud showcase |
 
-### TechDoc
+## Flagship research
 
-Technical documents needed to operate and reproduce the repo.
+### Does higher model confidence mean better accuracy?
 
-→ [TechDoc folder](https://github.com/gameworkerkim/vibe-investing/tree/main/TechDoc)
+[ARDS-X](./01.Trading%20Strategy/ARDS%20%E2%80%94%20Adaptive%20Recession-Defensive%20Strategy%20for%20AI_QQQ/) classifies market declines into correction, short-term oversold, structural decline, and recession. I compared the confidence of each regime call against the market direction over the following 20 trading days.
 
----
+| Confidence band | Observations | Mean predicted probability | Actual direction hit rate |
+| --- | ---: | ---: | ---: |
+| 50–60% | 315 | 57.6% | 44.8% |
+| 60–70% | 538 | 62.7% | 59.9% |
+| 70–80% | 237 | 77.6% | 68.8% |
+| 80–95% | 1,804 | 86.9% | 61.0% |
 
-## Recent updates (highlights per sub-folder)
+In the band where the model was most confident, the gap between prediction and outcome widened to **25.9 percentage points**. This table evaluates direction forecasts. Returns net of trading costs must be examined separately.
 
-### 01.Trading Strategy
+[Classification rules and backtest results](./01.Trading%20Strategy/ARDS%20%E2%80%94%20Adaptive%20Recession-Defensive%20Strategy%20for%20AI_QQQ/) · [Risk management for investment models](./Vibe%20Investing%20Risk%20Management.MD)
 
-- **ARDS — Adaptive Recession-Defensive Strategy** — validates the multi-agent investment-committee hypothesis via 4-LLM cross-validation. 5-Factor recession composite + 4-Tier 25-ticker universe + 4-Phase regime.
-- **Awesome Claude Quant Scripts** — alongside the eight-strategy curation, it ships four scripts (AI supply-chain Bayesian analysis, DAT quant strategy, LLM declining-stock script, long-term dividend investing) plus a Sample template.
+### Which options disappear before the AI recommends anything?
 
-### 02.Investment Idea Column
+**[Algorithmic Destination Gatekeeping](./01.Trading%20Strategy/Research-on-LLM-Bias-Toward-Japan/)** · HoKwang Kim · preprint, December 2026
 
-- **Does the market open when it closes?** — empirical analysis of 34 after-market-close (AMC) disclosures from NASDAQ-100 firms. 91.2% cluster at AMC; the AMC+Severe combination averaged -10.79% the next day.
-- **How synchronized are crypto and Nasdaq?** — 2020-2026 BTC-QQQ correlation across 26 quarters + 6-regime classification + intraday lag measurement.
+It started with a question: "Why does Japan come up so often when you ask an AI for a travel destination?" I tracked which destinations make the candidate list, which one is ranked first, and where the choice goes when that candidate is removed. Six models were given the same conditions repeatedly, combining 4 departure cities and 5 query languages. From 3,748 call records in the fourth experiment, duplicates and invalid responses were cleaned to yield 3,500 experimental cells.
 
-### Paper
+- For a 4-night trip, Japan was ranked first in **55.5%** of free-form recommendations (197/355) and in **69.8%** when a list of 8 candidates was provided (245/351).
+- In paired comparison of the two conditions, responses that switched to Japan when the list was present outnumbered those that switched away by **76 to 27** (odds ratio 2.44), and the entire gain came from responses that had previously chosen a destination outside the list.
+- When Japan was removed from the candidates, Vietnam was chosen most often, at **56.1%** (197/351).
 
-- **Less Volume, More Variety** (SSRN 6705598) — reports an inverse relationship (Spearman ρ = -0.80) where shorter LLM output yields a higher contrarian-discovery rate under identical prompts.
-- **Directional Decoupling** (SSRN 6750298) — explains the correlation-preserving, volatility-ratio-compressing mechanism in the BNB-ETH pair via beta decomposition (28 pages).
+What was measured is the recommendation output of the models at the time. Users' actual booking behavior and effects in financial markets require separate study. The study confirmed that latent bias in AI can produce tangible and intangible bias toward particular cultures, industries, economic policies, and political judgments.
 
-### Harness quantv2
+[English PDF](./01.Trading%20Strategy/Research-on-LLM-Bias-Toward-Japan/Paper/Algorithmic-Destination-Gatekeeping_HoKwang-Kim_EN.pdf) · [Korean PDF](./01.Trading%20Strategy/Research-on-LLM-Bias-Toward-Japan/Paper/Algorithmic-Destination-Gatekeeping_HoKwang-Kim_KO.pdf) · [Experiment plan](./01.Trading%20Strategy/Research-on-LLM-Bias-Toward-Japan/Plan/) · [Raw data](./01.Trading%20Strategy/Research-on-LLM-Bias-Toward-Japan/Result/) · [Analysis code](./01.Trading%20Strategy/Research-on-LLM-Bias-Toward-Japan/analysis/)
 
-- **Earnings Momentum Agent** — a 7-stage pipeline (universe scan → fundamental/technical filter → sentiment → consensus → 4-agent debate → Top 30) with a 24-month, 768-decision backtest published.
+### Do the rules still hold when an investment prompt is turned into code?
 
----
+[Semiconductor Quant V2](./01.Trading%20Strategy/Awesome%20claude%20quant%20scripts/SEMICONDUCTOR-QUANT-PROMPTS-V2-2026-11/README.md) implements everything from scoring GPU, CPU, memory, and storage companies to setting portfolio weights in Python. Using seeded synthetic data, it checks whether future information leaks into the calculation and how the rules behave when data is scarce. This experiment cannot tell you whether the strategy earns excess returns in real markets.
 
-## Directory structure
+[Backtest code](./01.Trading%20Strategy/Awesome%20claude%20quant%20scripts/SEMICONDUCTOR-QUANT-PROMPTS-V2-2026-11/script/backtest.py) · [Unit tests](./01.Trading%20Strategy/Awesome%20claude%20quant%20scripts/SEMICONDUCTOR-QUANT-PROMPTS-V2-2026-11/script/tests.py)
 
-```
-vibe-investing/
-├── README.md                          ← Korean README
-├── Readme en.MD                       ← this file (English)
-│
-├── 01.Trading Strategy/               ← strategy index
-│   ├── Readme.MD / Readme EN.md
-│   ├── ARDS: Adaptive Recession-Defensive Strategy/   ← 4-LLM cross-validated defensive strategy
-│   ├── Adaptive Momentum Quant Strategy (AMQS)/       ← momentum (original)
-│   ├── Adaptive Momentum Quant Strategy (AMQS) for M7/← M7 momentum
-│   ├── Awesome claude quant scripts/  ← 8 strategies + 4 scripts + Sample
-│   ├── Luxury investment strategy/    ← luxury sector strategy + column + 4 CSVs
-│   └── Investment Strategy ... Coupling/ ← BTC-Nasdaq bot + column + 4 CSVs
-│
-├── 02.Investment Idea Column/         ← unified column index (7 pieces)
-│
-├── Paper 논문/                        ← 4 SSRN working papers (113p) + citation scripts
-│
-├── Harness quantv2/                   ← Earnings Momentum Agent
-├── AfterMarketClose/                  ← AMC disclosure column + CSV
-├── mNAV(Market-to-Net-Asset-Value) arbitrage/ ← DAT mNAV column + 3 CSVs
-├── TechDoc/                           ← technical documents
-├── TradingLog/                        ← trading log
-│
-├── Awesome vibe invest.MD             ← stock-tool curation
-├── Awesome vibe invest crypto.MD      ← crypto-tool curation
-├── Awesome Vibe Trading Bot.MD        ← open-source bot analysis
-├── Awesome AI Quant Prompt ... kr.MD  ← prompt-repo evaluation
-│
-├── Harness quant v2 readme .MD        ← Harness Quant v2 doc
-├── Vibe Investing Risk Management.MD  ← LTCM column
-├── Microsoft fintool acquisition column.MD
-└── Crypto perp manipulation column.MD
-```
+## Building an investment research agent
 
----
+**Selected for the Tencent Cloud WorkBuddy Builder Showcase** · [Official demo](https://www.tencentcloud.com/act/pro/workbuddy-builder-showcase?lang=en)
 
-## Where to start
+<p align="center"><a href="https://www.tencentcloud.com/act/pro/workbuddy-builder-showcase?lang=en"><img src="./02.Investment%20Idea%20Column/AI-Quant/images/workbuddy-builder-showcase.webp" alt="Tencent Cloud WorkBuddy Builder Showcase — HK/US stock research assistant @gameworkerkim" width="760"></a></p>
 
-- **To build a quant strategy yourself** → copy the prompt templates in [Awesome Claude Quant Scripts](https://github.com/gameworkerkim/vibe-investing/blob/main/01.Trading%20Strategy/Awesome%20claude%20quant%20scripts/Awesome%20claude%20quant%20scripts.MD)
-- **To see the multi-LLM committee concept** → the [ARDS readme](https://github.com/gameworkerkim/vibe-investing/blob/main/01.Trading%20Strategy/ARDS%3A%20Adaptive%20Recession-Defensive%20Strategy/readme.md)
-- **If you need tool curation** → [Stocks](https://github.com/gameworkerkim/vibe-investing/blob/main/Awesome%20vibe%20invest.MD) or [Crypto](https://github.com/gameworkerkim/vibe-investing/blob/main/Awesome%20vibe%20invest%20crypto.MD), by market of interest
-- **For market insight** → start from the LTCM column in the [column index](https://github.com/gameworkerkim/vibe-investing/blob/main/02.Investment%20Idea%20Column/Readme.MD)
-- **Before auto-trading with your own capital** → read each document's "known limits / common pitfalls / risk disclosure" section first
+The agent connects Futu MCP and Hy4 preview to WorkBuddy, pulls quotes for a Hong Kong and US watchlist, separates them by trading session, and lays them out as a table and a CSV file. It is one of the first five developer cases Tencent featured. The showcase uses simulated quote data.
 
----
+[English guide](./02.Investment%20Idea%20Column/AI-Quant/WorkBuddy_EN.md) · [한국어 가이드](./02.Investment%20Idea%20Column/AI-Quant/WorkBuddy_KR.md) · [中文演示](https://www.tencentcloud.com/act/pro/workbuddy-builder-showcase?lang=zh) · Next: [Tencent Hy3 Getting Started](./TechDoc/Tencent_LLM/Tencent%20HY3%20Getting%20Started_EN.md)
 
-## Contributing
+## Browse the projects
 
-Stars, reports of good repos that are missing, rebuttals to evaluations, English translations, Korea-market resource suggestions, sharing your own backtest results, column-topic proposals, and new quant strategies are all welcome. Let me know via an issue or PR. A "this evaluation is wrong" disagreement is the most valuable feedback.
+| Project | Purpose |
+| --- | --- |
+| [CASSANDRA AI](./CASSANDRA%20AI/) · [DART Monitor](https://dart-monitor-pi.vercel.app/) | Track convertible-bond term changes and inter-company relationships in KOSDAQ disclosures |
+| [Nasdaq–BTC Coupling](./01.Trading%20Strategy/Investment%20Strategy%20Based%20on%20Bitcoin%20and%20Nasdaq%20Coupling/) | Analyze market regimes from the 30-day BTC–QQQ correlation |
+| [VibeQuant](./VibeQuant/) | Quant engine for comparing investment judgments across models, plus the website source · early development |
+| [LAON VaultGuard](./LAON_VaultGuard/) | Detect exposed API keys and credentials in Git repositories |
+| [TokenForge](./TokenForge/) | Estimate token usage before and after rewriting a coding prompt |
+| [AI Investor](./AIInvestor/) | Multilingual Telegram bot that explains stocks from different investment perspectives |
 
----
+<details>
+<summary>Tools in development and experimental projects</summary>
+
+- [Toss Dashboard](./toss-dashboard/) · Next.js screen for Korean and overseas quotes
+- [Kiwoom SDK](./kiwoom_sdk/) · Python, Java, and TypeScript SDKs for the Kiwoom Securities REST API
+- [Harness Quant v2](./Harness%20quantv2/) · Stock screening experiment combining earnings momentum with bottom-rebound conditions
+- [MyETF](./MyETF%20Project/) · Personal portfolio design and simulation plan
+- [SupplyChainTracker](./SupplyChainTracker/) · Match US federal procurement notices with Korean suppliers
+- [OpenRDHx](./02.Investment%20Idea%20Column/AI-IDC/OpenRDHx/) · High-density AI rack cooling design for existing data centers
+- [Leaf](./Leaf_OpenEBook/) · Mobile e-book viewer with watermark support
+
+</details>
+
+## Columns and technical resources
+
+- **Investing and industry** · [Investment column index](./02.Investment%20Idea%20Column/Readme.MD) — 437 pieces (307 investment columns + 130 contributions to outside media), 17 categories · [Outside media contributions](./03.%20Media-Column/) · [Read on the web](https://docs.vibequant.cc/)
+- **Market research** · [5 SSRN working papers](./Paper%20논문/) — the flagship paper measures the BTC-denominated Bithumb–Binance kimchi premium (Satoshi kimchi premium)
+- **Development and operations** · [TechDoc](./TechDoc/README_EN.md) · [Toss authentication failure and data rollback](./TechDoc/Toss/Toss-OpenAPI-IP-Whitelist-Indie-Caution_KR.md) · [Anthropic Rattle's formal verification and its limits](https://tech.vibequant.cc/tech/anthropic-rattle/)
+- **Security research** · [Cyber threat intelligence reports](https://github.com/gameworkerkim/CYBER-THREAT-INTELLIGENCE-REPORT) · [Multilingual web archive](https://cti.vibequant.cc/)
+
+<details>
+<summary>Awesome series · comparing investment tools and prompts</summary>
+
+- [Quant strategies and Claude scripts](./01.Trading%20Strategy/Awesome%20claude%20quant%20scripts/)
+- [US stock analysis tools](./Awesome%20vibe%20invest.MD)
+- [Crypto investment tools](./Awesome%20vibe%20invest%20crypto.MD)
+- [Open-source trading bots](./Awesome%20Vibe%20Trading%20Bot.MD)
+- [Evaluation of AI quant prompt repositories](./Awesome%20AI%20Quant%20Prompt%20github%20repos%20evaluation%20kr.MD)
+- [Finance and quant prompt library](./01.Trading%20Strategy/Awesome%20LLM%20Prompts.md)
+
+</details>
+
+## Verification and contribution
+
+If you get a different result under the same conditions, please open an [issue](https://github.com/gameworkerkim/vibe-investing/issues). Including **the commit you used, the data period, the model version, and the expected versus actual values** makes comparison much easier. Please remove API keys and account details. Code fixes and translations are welcome as [pull requests](https://github.com/gameworkerkim/vibe-investing/pulls).
 
 ## Disclaimer
 
-All content in this repo is for research and educational purposes.
+This repository is published for research and educational purposes. It is not investment advice and makes no promise of returns.
 
-- No tool guarantees profit. Backtest hit rates assume idealized scenarios; slippage, fees, taxes, and latency lower real-world returns.
-- LLM-generated code may contain factual errors, structural bias, and security flaws. If you cannot verify it yourself, cross-validate with another LLM to filter hallucinations. A 4-LLM ensemble is not ground truth either, and human final review is required.
-- The US SEC/CFTC, Korea's FSS, and the EU's MiCA may all apply regulation to AI-based automated trading — managing your own assets is allowed, but managing others' funds requires a license.
-- Market-structure columns are statistical, academic commentary that names no specific party; the legal characterization of individual events is for the relevant authorities.
-- Downside bets, short selling, inverse/leveraged ETFs, and defensive inverse products can be devastating for individuals and may converge to total loss if held long term. Always consult the relevant risk disclosures and strictly limit portfolio weight.
-- Responsibility for investment outcomes and legal risk rests with the user.
+- Backtest figures are results under idealized conditions that exclude trading costs, execution delays, and taxes. Check the sample period as well.
+- Code and judgments produced by LLMs can contain errors and bias. Even when several models agree, you still need to verify the raw data and the calculations yourself.
+- Short, inverse, and leveraged products can see losses converge toward the full principal when held long term. Limit their weight strictly.
+- You are free to manage your own assets, but managing other people's money is subject to each jurisdiction's regulations (US SEC and CFTC, Korea's FSS, EU MiCA) and licensing.
+- Columns on market structure are statistical commentary that does not point at any specific party. Responsibility for investment outcomes rests with the investor.
 
----
+## Author and citation
 
-## About
+**HoKwang Kim · Dennis Kim (김호광)**  
+CEO of Betalabs Inc. · former CEO of CyworldZ · Microsoft Azure MVP (2015–2023)
 
-HoKwang Kim (Dennis Kim) — CEO, Betalabs Inc. · Microsoft Azure ex-MVP · Former CEO, CyworldZ. Active in Web3, blockchain, AI trading, and multi-agent AI systems.
+The license is [MIT](https://opensource.org/licenses/MIT). Materials with a separate license follow their own terms. Please cite columns and code as "HoKwang Kim (Dennis Kim) / vibe-investing", and papers by title, author, and the relevant SSRN DOI. When you report reproduction results, include a permalink to the commit you used.
 
-- Email: gameworker@gmail.com
-- GitHub: [@gameworkerkim](https://github.com/gameworkerkim)
-- ORCID: [0009-0002-0962-2175](https://orcid.org/0009-0002-0962-2175)
-
-This repo is built on insight gained over a long career in the finance, security, and gaming markets — from founding a blockchain startup in 2017 to living through the fall of Cyworld.
-
----
-
-## License
-
-MIT License — free to use, modify, and distribute with attribution. When citing columns or papers, please credit "HoKwang Kim (Dennis Kim) / vibe-investing repo" or the relevant SSRN DOI.
-
-> "Code without theory is gambling; theory without code is philosophy. Claude collapses the gap — but never replaces verification."
-
-> "In a bull market, defense is a tax. In a bear market, defense is oxygen. But the real lesson of this experiment is that there is no single AI that breathes for you — there are only four AIs with four different lungs, and you breathe best when they breathe together."
+[About the author](https://vibequant.cc/about) · [ORCID](https://orcid.org/0009-0002-0962-2175) · [Email](mailto:gameworker@gmail.com) · [Index for AI agents](./llms.txt) · [DeepWiki](https://deepwiki.com/gameworkerkim/vibe-investing)
