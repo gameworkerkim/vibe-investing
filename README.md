@@ -8,7 +8,7 @@
 [![ORCID](https://img.shields.io/badge/ORCID-0009--0002--0962--2175-A6CE39?logo=orcid&logoColor=white)](https://orcid.org/0009-0002-0962-2175)
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-1F6FEB)](https://deepwiki.com/gameworkerkim/vibe-investing)
 
-**한국어** · [English](./Readme%20en.MD) · [VibeQuant](https://vibequant.cc/) · [투자 전략](./01.Trading%20Strategy/) · [논문](./Paper%20논문/) · [기술 문서](./TechDoc/) · [칼럼](./02.Investment%20Idea%20Column/Readme.MD) · [변경 기록](./CHANGELOG.md)
+**한국어** · [English](./Readme%20en.MD) · [简体中文](./Readme%20cn.MD) · [日本語](./Readme%20ja.MD) · [VibeQuant](https://vibequant.cc/) · [투자 전략](./01.Trading%20Strategy/) · [논문](./Paper%20논문/) · [기술 문서](./TechDoc/) · [칼럼](./02.Investment%20Idea%20Column/Readme.MD) · [변경 기록](./CHANGELOG.md)
 
 네 개의 AI 모델에 동일한 시장 데이터와 질문을 제시했습니다. 네 모델 모두 당시 시장을 경기 침체 경고 구간으로 진단했습니다. 그런데 무엇을 얼마나 매수해야 하는지 묻자 답이 갈렸습니다. 경기 진단 점수의 변동계수는 3.7%였지만, 투자 비중의 변동계수는 52%에 달했습니다.
 
