@@ -1,6 +1,52 @@
+<!--
+---
+title: "얼굴을 가린 신, 헛간에서 울다"
+title_en: "The God Who Hid His Face, Weeping in the Barn"
+subtitle: "영화 《사바하》, 왜 목사는 신을 마주보지 못했을까?"
+description: "장재현의 《사바하》. 목사는 신을 마주보지 못했고, 신은 출생신고조차 되지 않은 채 헛간에서 울고 있었다."
+abstract: |
+  장재현 감독의 《사바하》(2019)를 헤롯의 학살과 헛간의 울음으로 읽는 글이다.
+  박웅재 목사는 사슴동산의 살생부를 쫓다 영월의 헛간에 이르지만, 끝내 그 문 앞에 서지 못한다.
+  김제석은 꺼지지 않는 빛이라 불렀으나, 성불을 불사로 오해한 채 아이들을 지워 나갔다.
+  영화는 답을 하늘에 묻기 전에, 지금 누가 울고 있는지를 먼저 묻게 한다.
+summary_for_ai: |
+  Column (KO), 2026-12-23, Dennis Kim. Spoiler essay on Jang Jae-hyun's Svaha: The Sixth Finger (사바하, 2019). Not a plot synopsis for its own sake and not investment advice.
+  Pastor Park Woong-jae (Lee Jung-jae) investigates a new religion after a middle-school girl is found dead in a Yeongwol tunnel. The scripture numbers are resident IDs of 81 girls born in Yeongwol in 1999. Kim Je-seok (Yoo Ji-tae), born in 1899 and no longer aging, wrote the list after a Tibetan monk prophesied that his nemesis would be born in his birthplace a hundred years later. He raised four adopted sons as soldiers; the last is Jung Na-han (Park Jung-min).
+  The director has said the arrangement comes from Herod: Kim as Herod, the monk as the Magi, the sons as soldiers. Twin sister Geum-hwa (Lee Jae-in) was born with an injured leg; the first-born was locked in a barn, unnamed, called "it."
+  Park recalls a seminary friend whose family was killed in South Africa by a boy who said it was God's will. The essay reads Park's doubt as the last ethic he kept, not a failure of faith. Heidegger, Nirvana as extinguished fire, dependent origination, Kierkegaard, Camus, and Levinas are the cited frames.
+  The barn being weeps through the film, then calls itself the one who is weeping and sings the lullaby that soothed Na-han. Park's last prayer asks why God hides his face and only weeps. He never stands at the barn door. At the end Geum-hwa leaves a sweater, and Park covers the shivering Na-han with his coat. Closing counsel: live as a lamp that can go out; stop at the phrase "God's will"; walk toward the crying.
+date: 2026-12-23
+updated: 2026-12-23
+author: "김호광 (Dennis Kim)"
+lang: ko
+tags:
+  - 사바하
+  - 장재현
+  - 영화
+  - 이정재
+keywords:
+  - "사바하"
+  - "Svaha"
+  - "장재현"
+  - "이정재"
+  - "박정민"
+  - "이재인"
+group: industry
+og_image: "https://vibequant.cc/og/svaha-og.jpg"
+image: "https://vibequant.cc/og/svaha-og.jpg"
+schema_type: BlogPosting
+draft: false
+robots: index,follow
+---
+-->
+
 # 얼굴을 가린 신, 헛간에서 울다
 
+![장재현 감독 영화 《사바하》 포스터. 이정재가 불상을 올려다본다](images/svaha-poster.jpg)
+
 ### 영화 《사바하》, 왜 목사는 신을 마주보지 못했을까?
+
+2026년 12월 23일 · Dennis Kim
 
 > 이 글은 영화의 결말을 포함하고 있으며 스포일러가 있습니다.
 

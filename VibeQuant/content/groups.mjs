@@ -63,6 +63,7 @@ export const ESSAY_GROUP_FALLBACK = { id: "other", title_ko: "기타 에세이",
 
 /** Paths (substring) that should appear in Recommended — order = display order */
 export const FEATURED_COLUMN_PATHS = [
+  "Movie/Svaha.md",
   "Oscars/Oscars-youtube.md",
   "Movie/A-Good-Year.md",
   "AI Bouble/Nvidia-After-Jensen-Huang.md",
