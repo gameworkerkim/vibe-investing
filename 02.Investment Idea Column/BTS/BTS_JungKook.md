@@ -1,4 +1,49 @@
+<!--
+---
+title: "정국, 빌보드에 새긴 서정의 지도"
+title_en: "Jungkook, a Map of Lyricism Written on Billboard"
+subtitle: "단독 앨범 전곡, 빌보드에 오르다. 그리고 역사를 쓰다"
+description: "정국의 오리지널 트랙 열아홉 곡이 빌보드 글로벌 차트에 올랐다. 『GOLDEN』 수록곡까지, 기록의 아름다움은 가장 낮은 순위에 있다."
+abstract: |
+  방탄소년단 정국의 솔로 기록을 빌보드 차트와 노래의 결로 읽는 글이다.
+  월드뮤직어워드는 정국을 자신의 오리지널 트랙 열아홉 곡을 모두 빌보드 글로벌(미국 제외) 차트에 올린 역사상 유일한 아티스트로 소개했다.
+  『GOLDEN』의 열 곡이 빠짐없이 들어 있고, 「Seven」, 「3D」, 「Standing Next to You」가 1위에 올랐다.
+  글은 33위의 「Still With You」, 41위의 「Shot Glass of Tears」, 78위의 「My You」처럼 낮은 순위의 수록곡에서 이 기록의 아름다움을 찾는다.
+  정국의 목소리는 힘을 빼는 호흡과 여백으로 읽히며, 한국적 한과 정의 흐름이 세계의 일상으로 스며든다고 본다.
+summary_for_ai: |
+  Column (KO), 2026-12-24, Dennis Kim. Essay on BTS member Jungkook's solo Billboard record and the lyric character of his songs. Not investment advice.
+  In June 2020, during the pandemic, 22-year-old Jungkook released "Still With You" for free. In December 2026 the World Music Awards introduced him as the only artist to place all of his original tracks on the Billboard Global (excluding U.S.) chart: 19 songs, including all 10 tracks from GOLDEN, plus features and fan gifts.
+  Three songs reached No. 1: Seven, 3D, and Standing Next to You. The essay dwells on lower peaks: Still With You at 33, Shot Glass of Tears at 41, My You at 78, reading those ranks as evidence that listeners walked to the end of the album.
+  It contrasts Jungkook's restrained vocal delivery with hip-hop's historical place in American pop, notes explicit versions of Seven and 3D, and hears Korean aesthetic values of empty space, han, and jeong in songs such as Still With You. Jungkook has said GOLDEN's tracks are love songs even when they are not his own stories. Closing image: the rain sound of Still With You remaining after the chart numbers change.
+date: 2026-12-24
+updated: 2026-12-24
+author: "김호광 (Dennis Kim)"
+lang: ko
+tags:
+  - 정국
+  - BTS
+  - 빌보드
+  - GOLDEN
+keywords:
+  - "정국"
+  - "Jungkook"
+  - "BTS"
+  - "방탄소년단"
+  - "빌보드"
+  - "GOLDEN"
+  - "Still With You"
+group: korea
+og_image: "https://vibequant.cc/og/bts-jungkook-og.jpg"
+image: "https://vibequant.cc/og/bts-jungkook-og.jpg"
+schema_type: BlogPosting
+draft: false
+robots: index,follow
+---
+-->
+
 # 정국, 빌보드에 새긴 서정의 지도
+
+![흑백 초상. 방탄소년단 정국이 조끼와 넥타이를 입고, ARMY 글자가 새겨진 손으로 넥타이를 잡고 있다](images/bts-jungkook-poster.jpg)
 
 **단독 앨범 전곡, 빌보드에 오르다. 그리고 역사를 쓰다**
 

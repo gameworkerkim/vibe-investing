@@ -673,6 +673,7 @@ const SLUG_OVERRIDES = {
   "Free-Will/The-Hell-of-Choice.md": "the-hell-of-choice",
   "Societal-Values/Korea-Societal-Values.md": "korea-societal-values",
   "The-Downfall-of-the-Church/The-Downfall-of-the-Church.md": "the-downfall-of-the-church",
+  "BTS/BTS_JungKook.md": "bts-jungkook",
   "Movie/Svaha.md": "svaha",
   "Movie/A-Good-Year.md": "a-good-year",
   "AI Bouble/Nvidia-After-Jensen-Huang.md": "nvidia-after-jensen-huang",
