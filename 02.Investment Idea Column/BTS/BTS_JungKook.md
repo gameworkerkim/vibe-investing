@@ -2,7 +2,7 @@
 ---
 title: "정국, 빌보드에 새긴 서정의 지도"
 title_en: "Jungkook, a Map of Lyricism Written on Billboard"
-subtitle: "단독 앨범 전곡, 빌보드에 오르다. 그리고 역사를 쓰다"
+subtitle: "고려가요 「가시리」에서 정국의 「Still With You」까지"
 description: "정국의 오리지널 트랙 열아홉 곡이 빌보드 글로벌 차트에 올랐다. 『GOLDEN』 수록곡까지, 기록의 아름다움은 가장 낮은 순위에 있다."
 abstract: |
   방탄소년단 정국의 솔로 기록을 빌보드 차트와 노래의 결로 읽는 글이다.
@@ -45,7 +45,7 @@ robots: index,follow
 
 ![흑백 초상. 방탄소년단 정국이 조끼와 넥타이를 입고, ARMY 글자가 새겨진 손으로 넥타이를 잡고 있다](images/bts-jungkook-poster.jpg)
 
-**단독 앨범 전곡, 빌보드에 오르다. 그리고 역사를 쓰다**
+**고려가요 「가시리」에서 정국의 「Still With You」까지**
 
 2026-12-24 · Dennis Kim (김호광)
 
