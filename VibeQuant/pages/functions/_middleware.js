@@ -52,6 +52,11 @@ export async function onRequest(context) {
   const host = url.hostname.toLowerCase();
   const path = url.pathname;
 
+  // Unpublished campus declarations must 404 even if a stale CDN object remains.
+  if (path.startsWith("/columns/123-declaration-on-the-current-state-of-affairs-")) {
+    return serveNotFound(context);
+  }
+
   if (host === "www.vibequant.cc") {
     url.hostname = "vibequant.cc";
     return Response.redirect(url.toString(), 301);
