@@ -87,6 +87,6 @@ Over 28 years across game security, social platforms, and blockchain, I turn bre
 
 ### GitHub 및 외부 링크
 
-[vibe-investing](https://github.com/gameworkerkim/vibe-investing) · [cassandra-ai](https://github.com/gameworkerkim/cassandra-ai) · [CTI 아카이브](https://github.com/gameworkerkim/CYBER-THREAT-INTELLIGENCE-REPORT) · [essays](https://github.com/gameworkerkim/essays) · [GitHub](https://github.com/gameworkerkim) · [LinkedIn](https://www.linkedin.com/in/testcode/) · [ORCID](https://orcid.org/0009-0002-0962-2175) · [SSRN](https://papers.ssrn.com/sol3/cf_dev/AbsByAuth.cfm?per_id=11276088)
+[vibe-investing](https://github.com/gameworkerkim/vibe-investing) · [cassandra-ai](https://github.com/gameworkerkim/cassandra-ai) · [CTI 아카이브](https://github.com/gameworkerkim/CYBER-THREAT-INTELLIGENCE-REPORT) · [essays](https://github.com/gameworkerkim/essays) · [GitHub](https://github.com/gameworkerkim) · [LinkedIn](https://www.linkedin.com/in/testcode/) · [ORCID](https://orcid.org/0009-0002-0962-2175) · [SSRN](https://papers.ssrn.com/sol3/cf_dev/AbsByAuth.cfm?per_id=11276088) · [Wikidata](https://www.wikidata.org/wiki/Q143042078)
 
 Email: gameworker@gmail.com

@@ -74,6 +74,7 @@ const LINKEDIN_URL = "https://www.linkedin.com/in/testcode/";
 const GITHUB_PROFILE_URL = "https://github.com/gameworkerkim";
 const GITHUB_README_URL =
   "https://github.com/gameworkerkim/gameworkerkim/blob/main/README.md";
+const WIKIDATA_URL = "https://www.wikidata.org/wiki/Q143042078";
 const PERSON_ID = `${SITE}/about/#person`;
 const ORG_ID = `${SITE}/#organization`;
 const LOGO_URL = `${SITE}/og-default.png`;
@@ -2498,6 +2499,7 @@ function buildAbout() {
             description: SEO_SITE_DESCRIPTION,
             jobTitle: "사이버 위협 인텔리전스·AI 연구자",
             sameAs: [
+              WIKIDATA_URL,
               GITHUB_PROFILE_URL,
               LINKEDIN_URL,
               ORCID_URL,
@@ -3014,6 +3016,7 @@ function main() {
         personAuthorLd({
           description: SEO_SITE_DESCRIPTION,
           jobTitle: "사이버 위협 인텔리전스·AI 연구자",
+          sameAs: [WIKIDATA_URL, ...PERSON_SAME_AS],
         }),
       ],
     };
