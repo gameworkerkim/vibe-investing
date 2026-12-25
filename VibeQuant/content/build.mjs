@@ -102,6 +102,11 @@ const AUTHOR_BIO = {
   cti: "<strong>Dennis Kim</strong> · 前 싸이월드 대표.",
 };
 
+const SEO_SITE_TITLE =
+  "김호광 (Dennis Kim) | 사이버 위협 인텔리전스·AI 연구자 – VibeQuant";
+const SEO_SITE_DESCRIPTION =
+  "김호광(Dennis Kim). 싸이월드제트 전 대표, 베타랩스 대표. 마이크로소프트 Azure MVP 9년 연속 수상. 북한 사이버 위협, 인공지능, 가상자산 보안 및 퀀트 금융 연구. 저서와 연례 사이버 위협 전망 보고서를 공개합니다.";
+
 function organizationLd(extra = {}) {
   return {
     "@type": "Organization",
@@ -1803,28 +1808,39 @@ function layout({
   htmlLang = "ko",
   extraHead = "",
   ogImage = LOGO_URL,
+  documentTitle = null,
+  ogTitle = null,
+  twitterTitle = null,
+  twitterDescription = null,
 }) {
   const ldBlocks = Array.isArray(jsonLd) ? jsonLd.filter(Boolean) : jsonLd ? [jsonLd] : [];
   const ld = ldBlocks
     .map((block) => `<script type="application/ld+json">${JSON.stringify(block)}</script>`)
     .join("\n  ");
   const resolvedOg = String(ogImage || LOGO_URL).trim() || LOGO_URL;
+  const resolvedTitle = documentTitle || `${title} — VibeQuant`;
+  const resolvedOgTitle = ogTitle || title;
+  const twitterTags = twitterTitle
+    ? `  <meta name="twitter:title" content="${esc(twitterTitle)}" />
+  <meta name="twitter:description" content="${esc(twitterDescription || description)}" />
+`
+    : "";
   return `<!DOCTYPE html>
 <html lang="${esc(htmlLang)}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>${esc(title)} — VibeQuant</title>
+  <title>${esc(resolvedTitle)}</title>
   <meta name="description" content="${esc(description)}" />
   <link rel="canonical" href="${esc(canonical)}" />
-  <meta property="og:title" content="${esc(title)}" />
+  <meta property="og:title" content="${esc(resolvedOgTitle)}" />
   <meta property="og:description" content="${esc(description)}" />
   <meta property="og:url" content="${esc(canonical)}" />
   <meta property="og:type" content="${esc(ogType)}" />
   <meta property="og:site_name" content="VibeQuant" />
   <meta property="og:image" content="${esc(resolvedOg)}" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:image" content="${esc(resolvedOg)}" />
+${twitterTags}  <meta name="twitter:image" content="${esc(resolvedOg)}" />
   <link rel="icon" type="image/svg+xml" href="${prefix}favicon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="${prefix}favicon-32.png" />
   <link rel="apple-touch-icon" href="${prefix}apple-touch-icon.png" />
@@ -2460,8 +2476,12 @@ function buildAbout() {
   fs.writeFileSync(
     path.join(PAGES, "about", "index.html"),
     layout({
-      title: "About — Dennis Kim (김호광)",
-      description: "Dennis Kim (김호광) — CTI, AI quant, Web3. Former Cyworld CEO · Azure MVP.",
+      title: SEO_SITE_TITLE,
+      documentTitle: SEO_SITE_TITLE,
+      ogTitle: SEO_SITE_TITLE,
+      twitterTitle: SEO_SITE_TITLE,
+      twitterDescription: SEO_SITE_DESCRIPTION,
+      description: SEO_SITE_DESCRIPTION,
       canonical,
       active: "about",
       prefix,
@@ -2470,11 +2490,15 @@ function buildAbout() {
       jsonLd: [
         {
           "@context": "https://schema.org",
-          ...personAuthorLd({ url: canonical }),
+          ...personAuthorLd({
+            url: canonical,
+            description: SEO_SITE_DESCRIPTION,
+            jobTitle: "사이버 위협 인텔리전스·AI 연구자",
+          }),
         },
         {
           "@context": "https://schema.org",
-          ...organizationLd(),
+          ...organizationLd({ description: SEO_SITE_DESCRIPTION }),
         },
       ],
     })
@@ -2900,6 +2924,31 @@ function main() {
   const homePath = path.join(PAGES, "index.html");
   if (fs.existsSync(homePath)) {
     let home = fs.readFileSync(homePath, "utf8");
+    home = home.replace(/<title>[^<]*<\/title>/, `<title>${SEO_SITE_TITLE}</title>`);
+    home = home.replace(
+      /<meta name="description" content="[^"]*" \/>/,
+      `<meta name="description" content="${SEO_SITE_DESCRIPTION}" />`
+    );
+    home = home.replace(
+      /<meta property="og:title" content="[^"]*" \/>/,
+      `<meta property="og:title" content="${SEO_SITE_TITLE}" />`
+    );
+    home = home.replace(
+      /<meta property="og:description" content="[^"]*" \/>/,
+      `<meta property="og:description" content="${SEO_SITE_DESCRIPTION}" />`
+    );
+    if (/name="twitter:title"/.test(home)) {
+      home = home.replace(
+        /<meta name="twitter:title" content="[^"]*" \/>/,
+        `<meta name="twitter:title" content="${SEO_SITE_TITLE}" />`
+      );
+    }
+    if (/name="twitter:description"/.test(home)) {
+      home = home.replace(
+        /<meta name="twitter:description" content="[^"]*" \/>/,
+        `<meta name="twitter:description" content="${SEO_SITE_DESCRIPTION}" />`
+      );
+    }
     home = home.replace(
       /id="hub-col-count">[^<]*<\/span>/,
       `id="hub-col-count">${columns.length}편</span>`
@@ -2916,13 +2965,16 @@ function main() {
           "@id": `${SITE}/#website`,
           name: "VibeQuant",
           url: absoluteSitePath(SITE),
-          description:
-            "VibeQuant — AI Quant · Cyber Threat Intelligence · Web3. 투자 칼럼·Tech·CTI·에세이 오픈 리서치.",
+          description: SEO_SITE_DESCRIPTION,
           publisher: { "@id": ORG_ID },
           inLanguage: ["ko", "en", "ja", "zh-Hans"],
+          alternateName: SEO_SITE_TITLE,
         },
-        organizationLd(),
-        personAuthorLd(),
+        organizationLd({ description: SEO_SITE_DESCRIPTION }),
+        personAuthorLd({
+          description: SEO_SITE_DESCRIPTION,
+          jobTitle: "사이버 위협 인텔리전스·AI 연구자",
+        }),
       ],
     };
     const homeLd = `<script type="application/ld+json" id="vq-org-ld">${JSON.stringify(homeGraph)}</script>`;
