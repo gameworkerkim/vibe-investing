@@ -1847,7 +1847,7 @@ ${twitterTags}  <meta name="twitter:image" content="${esc(resolvedOg)}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="${prefix}css/content.css?v=9" />
+  <link rel="stylesheet" href="${prefix}css/content.css?v=10" />
   ${extraHead}
   ${ld}
 </head>
@@ -2460,8 +2460,9 @@ function buildAbout() {
   const body = `
   <main class="list-wrap narrow">
     <header class="list-head">
-      <h1>About</h1>
-      <p class="lede">김호광 (Dennis Kim) — CTI · AI Quant · Web3.
+      <h1>김호광 (Dennis Kim)</h1>
+      <h2>사이버 위협 인텔리전스 · AI · Web3 연구자</h2>
+      <p class="lede">싸이월드제트 전 대표 · 베타랩스 대표 · Microsoft Azure MVP 9년 연속.
         Source: <a href="${profileUrl}">GitHub profile README</a></p>
     </header>
     <div class="prose about-prose">${aboutHtml}</div>
@@ -2492,8 +2493,47 @@ function buildAbout() {
           "@context": "https://schema.org",
           ...personAuthorLd({
             url: canonical,
+            name: "김호광",
+            alternateName: ["Dennis Kim", "HoKwang Kim", "Hokwang Kim"],
             description: SEO_SITE_DESCRIPTION,
             jobTitle: "사이버 위협 인텔리전스·AI 연구자",
+            sameAs: [
+              GITHUB_PROFILE_URL,
+              LINKEDIN_URL,
+              ORCID_URL,
+              SSRN_AUTHOR_URL,
+            ],
+            subjectOf: [
+              {
+                "@type": "NewsArticle",
+                headline: "김호광 대표 “사이버위협, 규정은 지켜졌지만 공장은 멈췄다”",
+                url: "https://www.gametoc.co.kr/news/articleView.html?idxno=114202",
+                datePublished: "2026-12-20",
+                publisher: { "@type": "Organization", name: "게임톡" },
+              },
+              {
+                "@type": "NewsArticle",
+                headline:
+                  "[신간] '2027 사이버 위협 인텔리전스 예측 보고서'···2027년 사이버 위협 13대 전망 제시",
+                url: "https://www.etnews.com/20261223000293",
+                datePublished: "2026-12-23",
+                publisher: { "@type": "Organization", name: "전자신문" },
+              },
+              {
+                "@type": "Book",
+                name: "2027 사이버 위협 인텔리전스 예측 보고서",
+                isbn: "9791144469969",
+                url: "https://testcode.upaper.kr/content/1237061",
+                datePublished: "2027-01-05",
+              },
+              {
+                "@type": "Book",
+                name: "Open Weight LLM Threat Cook Book",
+                isbn: "9791144443457",
+                url: "https://testcode.upaper.kr/content/1226461",
+                datePublished: "2026-10-25",
+              },
+            ],
           }),
         },
         {
