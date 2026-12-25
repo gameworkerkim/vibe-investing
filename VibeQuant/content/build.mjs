@@ -674,6 +674,7 @@ const SLUG_OVERRIDES = {
   "Societal-Values/Korea-Societal-Values.md": "korea-societal-values",
   "The-Downfall-of-the-Church/The-Downfall-of-the-Church.md": "the-downfall-of-the-church",
   "BTS/BTS_JungKook.md": "bts-jungkook",
+  "Movie/The-Admiral-Roaring-Currents.md": "the-admiral-roaring-currents",
   "Movie/Svaha.md": "svaha",
   "Movie/A-Good-Year.md": "a-good-year",
   "AI Bouble/Nvidia-After-Jensen-Huang.md": "nvidia-after-jensen-huang",

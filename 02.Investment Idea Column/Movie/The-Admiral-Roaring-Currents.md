@@ -1,4 +1,48 @@
+<!--
+---
+title: "명량, 그곳에 민초들이 있었다"
+title_en: "Myeongnyang: The Common People Were There"
+subtitle: "열두 척의 전선과 이름 없는 한 척의 배"
+description: "김한민의 《명량》. 열두 척의 바다 곁에 이름 없는 열세 번째 배가 있었고, 영화는 장군의 이름 곁에 선 민초들의 얼굴을 오래 비춘다."
+abstract: |
+  김한민 감독의 《명량》(2014)을 이순신의 열두 척보다, 그 곁에 선 민초들의 얼굴로 읽는 글이다.
+  한국민족문화대백과사전은 명량에 열세 척이 떠 있었고 나머지 한 척을 일반 백성들이 나중에 가져왔다고 적는다.
+  글은 그 이름 없는 배와 피란선, 솜이불, 오극신 부자의 자리를 1998년 금모으기와 박세리의 맨발로 잇는다.
+  영웅을 덜 기다리고, 다시는 누구도 열두 척으로 내보내지 않는 나라를 묻는다.
+summary_for_ai: |
+  Column (KO), 2026-12-25, Dennis Kim. Essay on Kim Han-min's The Admiral: Roaring Currents (명량, 2014). Not a plot synopsis for its own sake and not investment advice.
+  The film follows Yi Sun-sin (Choi Min-sik) at the Battle of Myeongnyang in 1597, after the Joseon navy was destroyed at Chilcheollyang and twelve panokseon remained. The essay notes that records and research commonly give 13 ships against 133, while the film shows 12 against 330.
+  Encyclopedia of Korean Culture says ordinary people later brought the thirteenth ship; the essay dwells on that unnamed boat, refugee fishing boats used as a screen, cotton quilts hung as shot curtains, and the Haenam father and son O Geuk-sin and O Gye-jeok.
+  Yi is read as a trembling man rather than a statue: Aristotle on courage, Nanjung Ilgi on his mother's death and the two characters 통곡 announcing his youngest son Myeon's death. The film drew 17.61 million admissions.
+  The essay then moves to 1997-98: IMF bailout, gold-collecting campaign (about 3.51 million people, 227 tons), an unnamed Incheon grandmother's rings, and Pak Se-ri's barefoot shot at the 1998 U.S. Women's Open. Closing counsel: honor the twelve ships, but do not send anyone out with twelve ships again; solidarity that began in tears should end in institutions.
+date: 2026-12-25
+updated: 2026-12-25
+author: "김호광 (Dennis Kim)"
+lang: ko
+tags:
+  - 명량
+  - 김한민
+  - 영화
+  - 이순신
+keywords:
+  - "명량"
+  - "The Admiral Roaring Currents"
+  - "김한민"
+  - "최민식"
+  - "이순신"
+  - "명량대첩"
+group: industry
+og_image: "https://vibequant.cc/og/the-admiral-roaring-currents-og.jpg"
+image: "https://vibequant.cc/og/the-admiral-roaring-currents-og.jpg"
+schema_type: BlogPosting
+draft: false
+robots: index,follow
+---
+-->
+
 # 명량, 그곳에 민초들이 있었다
+
+![김한민 감독 영화 《명량》 포스터. 갑옷을 입은 장수가 칼을 들고, 거북선과 적선이 울돌목에 있다](images/the-admiral-roaring-currents-poster.jpg)
 
 *열두 척의 전선과 이름 없는 한 척의 배*
 

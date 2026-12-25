@@ -63,6 +63,7 @@ export const ESSAY_GROUP_FALLBACK = { id: "other", title_ko: "기타 에세이",
 
 /** Paths (substring) that should appear in Recommended — order = display order */
 export const FEATURED_COLUMN_PATHS = [
+  "Movie/The-Admiral-Roaring-Currents.md",
   "BTS/BTS_JungKook.md",
   "Movie/Svaha.md",
   "Oscars/Oscars-youtube.md",
