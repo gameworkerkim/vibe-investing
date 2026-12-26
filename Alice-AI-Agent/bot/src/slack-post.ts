@@ -30,6 +30,25 @@ function classifySlackError(error: string | undefined): ErrorClass {
   return "invalid";
 }
 
+// Replies are posted as escaped text so model output can never ping anyone.
+// The one exception is a handoff relay: a reply that starts with a mention of a
+// bot listed in HANDOFF_TARGETS keeps that single mention live, so the other
+// bot receives an app_mention. Everything after it is still escaped.
+const LEADING_MENTION = /^<@([UWB][A-Z0-9]{2,31})>(?=\s|$)/;
+
+export function renderSlackText(text: string, config: LocalConfig): string {
+  const lead = text.match(LEADING_MENTION);
+  if (lead) {
+    const id = lead[1];
+    const allowed = [...config.handoffTargets.values()].includes(id);
+    if (allowed) {
+      const prefix = `<@${id}>`;
+      return prefix + toSafeSlackText(text.slice(prefix.length), Math.max(1, config.maxSlackChars - prefix.length));
+    }
+  }
+  return toSafeSlackText(text, config.maxSlackChars);
+}
+
 export async function postThreadReply(options: {
   config: LocalConfig;
   botToken: string;
@@ -45,7 +64,7 @@ export async function postThreadReply(options: {
   }
 
   slackPostCount += 1;
-  const safeText = toSafeSlackText(options.text, options.config.maxSlackChars);
+  const safeText = renderSlackText(options.text, options.config);
   let response: Response;
   try {
     response = await fetch(`${options.config.slackApiBase}/chat.postMessage`, {

@@ -439,3 +439,11 @@ D1–D2는 승인 없이 오프라인에서 진행 가능. D3부터는 각 단�
 - 세 봇 모두 수신 1·무시 0·sent, 스레드 답글 게시. Grok 입력 토큰이 다른 봇의 2.5~4배 — 같은 역할 프롬프트 길이인데 xAI 토크나이저·시스템 삽입 차이로 보임, D9에서 관찰.
 - 현재 4봇 모두 실모델·실게시·켜짐. 멘션마다 과금되며 봇별 일 예산으로 제한. 쓰지 않을 때는 `!stop` 또는 대시보드 긴급 중지.
 - 미커밋 변경 없음(`.env`만 변경, git 무시). 다음: 위임(`HANDOFF_ACCEPT_BOT_IDS`) 테스트, D8 Tunnel+Access, D9 운영, D10 정리.
+
+## 위임(handoff) 테스트 (2026-12-27)
+
+- `HANDOFF_ACCEPT_BOT_IDS=B0D06F2S55K,B0D06J6C17X,B0CVAFWUL07,B0D1699PGAU`(4봇 공통) 설정 후 재기동.
+- 1차 `@Alice-Router !handoff claude …`: Router는 handoffs 기록·답글 게시(320ms)했으나 Claude 소켓 수신 0. 원인: 게시 직전 `toSafeSlackText`가 `<@U…>`를 `&lt;@U…&gt;`로 이스케이프해 멘션이 평문이 됨 → app_mention 미발생.
+- 수정: `slack-post.ts`에 `renderSlackText` 추가 — 답글 맨 앞의 멘션 1개가 HANDOFF_TARGETS의 봇 ID일 때만 그대로 두고 나머지는 전부 이스케이프(사람 멘션·@channel·비선두 멘션은 여전히 무력화). 테스트 4건 추가, 81/81.
+- 2차: Router 348ms 게시 → Claude 수신 1·무시 0 → 실호출(1697ms, 704/96 토큰, $0.002368) → 같은 스레드 답글. Grok·Gateway는 수신 0(루프·오발화 없음). Router의 릴레이 메시지는 봇 작성이라 명령으로 해석되지 않음.
+- 미커밋: `src/slack-post.ts`, `tests/commands.test.ts`, 이 문서.

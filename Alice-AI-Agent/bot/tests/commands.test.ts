@@ -3,6 +3,7 @@ import { rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, test } from "node:test";
 import { handoffText, parseCommand, isStartCommand } from "../src/commands.ts";
+import { renderSlackText } from "../src/slack-post.ts";
 import { loadConfig } from "../src/config.ts";
 import { processJob, type RuntimeState } from "../src/engine.ts";
 import { parseSlackEvent } from "../src/events.ts";
@@ -238,5 +239,19 @@ describe("commands over the local chat API", () => {
       await server.close();
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("handoff relay keeps exactly one live mention", () => {
+  const cfg = loadConfig({ PROVIDER: "claude", HANDOFF_TARGETS: "grok=UGROKBOT", MAX_SLACK_CHARS: "200" });
+  test("a leading mention of a configured handoff target is not escaped, the rest is", () => {
+    const out = renderSlackText("<@UGROKBOT> [handoff A → B, from <@ULOCAL>]\n<b>&", cfg);
+    assert.equal(out, "<@UGROKBOT> [handoff A → B, from &lt;@ULOCAL&gt;]\n&lt;b&gt;&amp;");
+  });
+  test("a leading mention of anyone else, or a non-leading one, is escaped", () => {
+    assert.equal(renderSlackText("<@USOMEONE> hi", cfg), "&lt;@USOMEONE&gt; hi");
+    assert.equal(renderSlackText("x <@UGROKBOT> hi", cfg), "x &lt;@UGROKBOT&gt; hi");
+    assert.equal(renderSlackText("<@UGROKBOT>hi", cfg), "&lt;@UGROKBOT&gt;hi");
+    assert.equal(renderSlackText("@channel <@UGROKBOT>", cfg), "＠channel &lt;@UGROKBOT&gt;");
   });
 });
