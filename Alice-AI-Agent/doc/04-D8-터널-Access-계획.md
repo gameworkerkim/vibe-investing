@@ -15,6 +15,21 @@
 
 기획 문서 01 §5는 "로그인 → `tunnel create alice-imac` → 로컬 config.yml" 방식을 썼으나, 이미 원격 관리형 터널이 돌고 있으므로 **그 방식은 쓰지 않는다**(cert.pem·자격증명 JSON을 새로 디스크에 만들 이유가 없고, 데몬 2개가 충돌한다).
 
+## 1.1 터널 소유 확인 결과 (2026-12-27, 사용자 읽기 전용 확인)
+
+| 항목 | 결과 |
+|---|---|
+| 계정 | Cloudflare One 계정 1개(사용자 본인 계정). 같은 계정 Domains에 **vibequant.cc 활성** |
+| 터널 | `500e77b0…` 이름 **Dennis-Hub**, 정상, 활성 복제본 1, cloudflared 2026.12.2 darwin_arm64, 호스트 Dennisui-Mac.local(이 iMac) |
+| 경로 | 통합 경로 탭·개요 모두 **구성된 경로 0개**(새 UI는 Public Hostname과 Private Network를 한 탭으로 합침 → 둘 다 없음). 로컬에도 config.yml 없음(§1) |
+| Access 앱 | 없음(첫 앱 추가 안내만 표시) |
+| 생성 | 감사 로그: 사용자 본인 계정, 대시보드 작업, **2026-12-26 19:27:46 KST**. iMac 데몬 첫 기동은 19:36 KST → 생성 후 9분 뒤 커넥터 설치, 서로 다른 이벤트라 시각 차이는 자연스러움 |
+| 변경 | 없음(설정 저장·토큰 복사/재발급·경로 변경 안 함) |
+
+판단: 소유(본인 계정·vibequant.cc 존)와 비어 있음(경로 0, 로컬 ingress 없음)은 확인됨. **만든 의도는 기록이 없어 단정 불가**(IMAC-STAGING-HANDOFF의 "터널 구성됨" 보고와 시점이 맞아 이 프로젝트용으로 만들었을 가능성이 높지만, 사용자 확인 필요). 사용자 요청에 따라 **재사용·외부 노출 보류**.
+
+노출 없이 할 수 있는 검증: (a) 팀 도메인(Zero Trust Settings → Custom Pages의 team domain)만 알면 공개 JWKS `https://<team>.cloudflareaccess.com/cdn-cgi/access/certs`를 읽어 키 형식(kid/RSA/RS256)이 구현과 맞는지 확인 가능. (b) 실제 Access 발급 JWT 검증은 Access 앱 + 호스트명이 있어야만 가능 → 최소 노출은 "호스트명 1개(claude) → 18811, Access 정책 선적용" 상태에서의 첫 요청이며, 그 전 단계는 없다. 따라서 §4-4 전까지의 상태는 "코드 준비 완료"로 유지한다.
+
 ## 2. 결정 제안
 
 | # | 결정 | 제안 | 이유 |
