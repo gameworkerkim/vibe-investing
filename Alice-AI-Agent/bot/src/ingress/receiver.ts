@@ -12,7 +12,7 @@ import { recordReceivedJob } from "../store.ts";
 import { isStartCommand } from "../commands.ts";
 
 export type ReceiveKind = "queued" | "duplicate" | "ignored" | "invalid" | "disabled" | "challenge";
-export type ReceiveResult = { kind: ReceiveKind; eventId?: string; challenge?: string };
+export type ReceiveResult = { kind: ReceiveKind; eventId?: string; challenge?: string; reason?: string };
 
 export type IngressDeps = {
   db: LocalDb;
@@ -44,8 +44,10 @@ export class SlackIngress {
     }
     if (parsed.kind === "ignore") {
       this.counts.ignored += 1;
+      // Reason only (which allowlist/check failed); no ids or text from the payload.
+      logEvent("receive_ignored", { status: parsed.reason });
       await ack();
-      return { kind: "ignored" };
+      return { kind: "ignored", reason: parsed.reason };
     }
 
     const job = parsed.job;

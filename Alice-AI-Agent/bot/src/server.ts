@@ -180,6 +180,48 @@ export async function startServer(config: LocalConfig = loadConfig(), deps: Serv
         send(res, 200, { ok: true, role: runtime.role });
         return;
       }
+      if (req.method === "GET" && url.pathname === "/api/admin/slack/identity") {
+        // auth.test with the stored bot token: returns only identities (team, bot user,
+        // bot id). Allowed only when live Slack is already permitted for this bot.
+        if (!config.allowLiveSocket) {
+          send(res, 403, { ok: false, error: "live_socket_blocked" });
+          return;
+        }
+        const token = getSecret(runtime.secrets, "SLACK_BOT_TOKEN");
+        if (!token) {
+          send(res, 400, { ok: false, error: "missing_bot_token" });
+          return;
+        }
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 10000);
+          const response = await (deps.accountFetch ?? fetch)(`${config.slackApiBase}/auth.test`, {
+            method: "POST",
+            headers: { authorization: `Bearer ${token}`, "content-type": "application/x-www-form-urlencoded" },
+            body: "",
+            redirect: "error",
+            signal: controller.signal,
+          });
+          clearTimeout(timer);
+          const data = (await response.json()) as { ok?: boolean; error?: string; team_id?: string; user_id?: string; bot_id?: string; team?: string; user?: string };
+          if (!data.ok) {
+            send(res, 200, { ok: false, error: data.error ?? `http_${response.status}` });
+            return;
+          }
+          send(res, 200, {
+            ok: true,
+            teamId: data.team_id ?? null,
+            botUserId: data.user_id ?? null,
+            botId: data.bot_id ?? null,
+            botName: data.user ?? null,
+            configuredBotUserId: config.botUserId,
+            matches: data.user_id === config.botUserId,
+          });
+        } catch {
+          send(res, 200, { ok: false, error: "network" });
+        }
+        return;
+      }
       if (req.method === "GET" && url.pathname === "/api/admin/usage") {
         // Local ledger only (usage_daily); provider-side balances come from /api/admin/keys/check.
         const days = runtime.db.all<{ date_kst: string; calls: number; tokens: number; reserved_usd: number; actual_usd: number }>(
@@ -393,6 +435,7 @@ async function startSdkSocket(
     received: ingress.counts.queued + ingress.counts.duplicate + ingress.counts.ignored + ingress.counts.disabled,
     acked: 0,
     failures: stats.failures,
+    hellos: 0,
   });
   if (!config.allowLiveSocket) {
     stats.reason = "live_socket_blocked";

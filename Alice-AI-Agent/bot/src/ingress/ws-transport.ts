@@ -15,6 +15,7 @@ export type SocketStatus = {
   received: number;
   acked: number;
   failures: number;
+  hellos: number;
 };
 
 export type SocketLike = {
@@ -66,7 +67,7 @@ function frameText(data: unknown): string {
 }
 
 export function socketAdapterStatus(config: LocalConfig): SocketStatus {
-  const base = { connected: false, reconnects: 0, received: 0, acked: 0, failures: 0 };
+  const base = { connected: false, reconnects: 0, received: 0, acked: 0, failures: 0, hellos: 0 };
   if (!config.socketMode) return { ...base, requested: false, reason: "disabled" };
   if (config.socketModeUrl) {
     return isLoopbackUrl(config.socketModeUrl)
@@ -118,6 +119,7 @@ export function startSocketAdapter(runtime: SocketRuntime, deps: SocketDeps = {}
     received: 0,
     acked: 0,
     failures: 0,
+    hellos: 0,
     socket: null as SocketLike | null,
     loop: null as Promise<void> | null,
     wake: null as (() => void) | null,
@@ -131,6 +133,7 @@ export function startSocketAdapter(runtime: SocketRuntime, deps: SocketDeps = {}
     received: state.received,
     acked: state.acked,
     failures: state.failures,
+    hellos: state.hellos,
   });
 
   if (!runtime.config.socketMode || initial.reason === "live_socket_blocked" || initial.reason === "socket_url_rejected") {
@@ -199,7 +202,11 @@ export function startSocketAdapter(runtime: SocketRuntime, deps: SocketDeps = {}
         } catch {
           return;
         }
-        if (frame.type === "hello") return;
+        if (frame.type === "hello") {
+          state.hellos += 1;
+          logEvent("socket_adapter", { status: "hello" });
+          return;
+        }
         if (frame.type === "disconnect") {
           logEvent("socket_adapter", { status: `disconnect:${frame.reason ?? "unknown"}` });
           socket.close();

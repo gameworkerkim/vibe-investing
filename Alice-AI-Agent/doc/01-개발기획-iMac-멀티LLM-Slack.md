@@ -361,3 +361,33 @@ D1–D2는 승인 없이 오프라인에서 진행 가능. D3부터는 각 단�
 - 보강: 프로세스 umask 077 + SQLite(.sqlite/-wal/-shm) chmod 600. 테스트 79/79 유지.
 - 대시보드 4개 모두 200 + CSP. 브라우저로 8811 확인(JS가 CSP 아래에서 정상 동작).
 - 다음: 사용자가 D3 절차로 Slack 앱을 만들고 각 대시보드에 토큰을 넣으면 D5.
+
+## D5 1단계 결과 (2026-12-27)
+
+- Slack 앱 Alice-Router 생성(매니페스트, scope `app_mentions:read` `chat:write`, Socket Mode), 워크스페이스 AI-NEWS(T0CUD28J0CC)에 설치. App ID A0D05GG8JHH, 봇 사용자 U0D05GG9HJK, 채널 C0CUD28J7AB(#ai-news-전체), 사용자·관리자 U0CU34GAH51. 봇을 채널에 초대함.
+- 키 4종(signing, xoxb, xapp, OpenRouter)은 사용자가 8814 대시보드로 직접 입력, 암호화 저장·지문 확인. 다른 공급자 키 4종도 8814에 들어가 있음(Router는 쓰지 않음 → 각 봇으로 옮기길 권고).
+- compose에 Router 전용 스위치 `ROUTER_ALLOW_LIVE_SOCKET` `ROUTER_SLACK_POST` 추가(기본 false). `.env`에서 소켓만 true.
+- 결과: 재기동 직후 `apps.connections.open` 성공 → wss 연결 → hello 1회 수신. 봇 꺼짐·모의·게시 금지 유지, 모델 호출 0회. 다른 봇 3개는 소켓 차단 그대로.
+- 소켓 상태에 `hellos` 카운터 추가. 테스트 79/79.
+- 다음(2단계, 승인 필요): 봇 켜기 + `ROUTER_SLACK_POST=true` → 채널에서 `@Alice-Router !status` → 답글 확인 → 이벤트에서 Bot ID(B…) 수집.
+
+## D5 2·3단계 결과 (2026-12-27)
+
+- `ROUTER_SLACK_POST=true` 재기동 후 대시보드 API로 봇 켜기. 모의 모드 유지(모델 호출 불가).
+- 첫 두 번의 `@Alice-Router !status`는 답글 없음. 원인 추적을 위해 이벤트 파서의 무시 사유(`IgnoreReason`, 내용·ID 없이 검사 이름만)를 로그 `receive_ignored`로 남기도록 추가.
+  - 1차: `channel_not_allowed` → 사용자가 처음 준 채널 ID(C0CUD28J7AB)가 #ai-news-전체가 아니었음. 실제 ID C0CV3N0MEBS로 교정.
+  - 2차: `not_leading_mention` → 사용자가 준 봇 사용자 ID(U0D05GG9HJK)가 실제와 다름. 루프백 전용 `GET /api/admin/slack/identity`(auth.test, ALLOW_LIVE_SOCKET일 때만, ID만 반환) 추가해 확인: 봇 사용자 U0CVACE0KU7, Bot ID B0D06F2S55K, 팀 T0CUD28J0CC. `.env` 교정.
+- 3차: 성공. `job_finished status=sent latencyMs=323 inputTokens=0 outputTokens=0`, 스레드 답글 1건 게시. ingress queued 1, ignored 0, 모델 호출 0회, 비용 0.
+- 교훈: Slack UI에서 복사한 "멤버 ID"가 봇 사용자 ID와 다를 수 있음(앱 ID·DM 채널 ID와 혼동). 이후 봇마다 `/api/admin/slack/identity`로 실제 ID를 확인해 `.env`에 넣는다.
+- 테스트 79/79. 변경 파일: compose.yaml, src/events.ts, src/ingress/receiver.ts, src/ingress/ws-transport.ts, src/server.ts, doc 2건. 미커밋.
+- 다음(D6, 승인 필요): Router에 OpenRouter 가격 설정 + `PROVIDER_MOCK=false` + `ALLOW_LIVE_PROVIDER=true` → 실제 kimi 모델 호출 1회.
+
+## D6 결과 (2026-12-27)
+
+- compose에 Router 전용 변수 추가: `ROUTER_PROVIDER_MOCK` `ROUTER_ALLOW_LIVE_PROVIDER` `ROUTER_ALLOW_LIVE_KEY_CHECK` `ROUTER_INPUT_USD_PER_1M` `ROUTER_OUTPUT_USD_PER_1M` `ROUTER_DAILY_BUDGET_USD` `ROUTER_DAILY_TOKEN_LIMIT` `ROUTER_DAILY_CALL_LIMIT`(기본값은 모두 닫힘/비움). `.env`에서 모의 끄기, 실호출 허용, 단가 $0.30/$1.20 per 1M(openrouter.ai/api/v1/models 공개값), 일 예산 $0.50, 토큰 20만, 호출 20회, 출력 상한 1200(기본).
+- 재기동 후 상태: providerMock false, allowLiveProvider true, hardCapEstablished true → liveCallsAllowed true. 다른 봇 3개는 모의·소켓 차단 유지.
+- 사전 키 확인: OpenRouter `/key` → 한도 $50, 사용 $0.000075, 잔액 $49.9999.
+- 실호출 1회: `job_finished status=sent latencyMs=4089 inputTokens=526 outputTokens=466`, 봇 집계 실사용 $0.000717, 예약 정산 후 0, 오늘 호출 1회·토큰 992. 스레드 답글 게시됨.
+- 직후 OpenRouter 잔액 조회는 아직 변동 없음($0.000075) — 공급자 측 집계 지연으로 보이며 다음 조회에서 재확인.
+- 테스트 변경 없음(79/79 유지). 변경 파일: compose.yaml, doc 2건. 미커밋.
+- 다음: 나머지 Slack 앱 3개(Alice-Claude·Grok·Gateway) 생성 → 각 봇 D5·D6 반복(D7), 또는 먼저 커밋.
