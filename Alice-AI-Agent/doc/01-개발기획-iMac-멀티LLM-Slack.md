@@ -425,3 +425,17 @@ D1–D2는 승인 없이 오프라인에서 진행 가능. D3부터는 각 단�
 - 절차 동일: 소켓만 열기 → `/api/admin/slack/identity`로 ID 확인 → `.env` → 게시 허용·봇 켜기 → `/invite` → `!status`. Grok 362ms, Gateway 315ms, 토큰 0, 무시 0.
 - `HANDOFF_TARGETS=router=…,claude=…,grok=…,gateway=…` 네 봇 모두 설정(4개 컨테이너 재기동). `HANDOFF_ACCEPT_BOT_IDS`는 아직 비어 있음(봇→봇 위임 수신은 닫힘) → 위임 테스트 시 각 봇에 다른 세 봇의 Bot ID를 넣는다.
 - 남은 D7: Claude·Grok·Gateway 실호출(각 공급자 공식 단가 확인 후 `*_INPUT_USD_PER_1M` 등 설정, 봇별 승인).
+
+## D7 실호출 결과 (2026-12-27)
+
+단가는 공식 문서에서 확인해 `.env`에 설정(Claude $2/$10 platform.claude.com, Grok $2/$6 docs.grok.com 200k 미만 구간, Gateway 정가 $0.30/$1.20 apis.opengateway.ai/v1/models — 99% 프로모션 중이지만 정가로 예약). 일 예산 Claude·Grok $1.00, Gateway $0.50, 토큰 20만, 호출 20회, 출력 상한 1200. 키 유효성 3종 통과(잔액은 세 공급자 모두 일반 키로 비노출).
+
+| 봇 | 지연 | 입력/출력 토큰 | 실사용 | 예약 정산 |
+|---|---|---|---|---|
+| Alice-Claude (claude-sonnet-5-6) | 1711ms | 664 / 91 | $0.002238 | 0 |
+| Alice-Grok (grok-4.7) | 2212ms | 1644 / 108 | $0.003936 | 0 |
+| Alice-Gateway (deepseek-v4.1-flash-santa) | 3134ms | 405 / 89 | $0.000228 | 0 |
+
+- 세 봇 모두 수신 1·무시 0·sent, 스레드 답글 게시. Grok 입력 토큰이 다른 봇의 2.5~4배 — 같은 역할 프롬프트 길이인데 xAI 토크나이저·시스템 삽입 차이로 보임, D9에서 관찰.
+- 현재 4봇 모두 실모델·실게시·켜짐. 멘션마다 과금되며 봇별 일 예산으로 제한. 쓰지 않을 때는 `!stop` 또는 대시보드 긴급 중지.
+- 미커밋 변경 없음(`.env`만 변경, git 무시). 다음: 위임(`HANDOFF_ACCEPT_BOT_IDS`) 테스트, D8 Tunnel+Access, D9 운영, D10 정리.
