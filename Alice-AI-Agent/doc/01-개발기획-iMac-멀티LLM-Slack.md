@@ -391,3 +391,37 @@ D1–D2는 승인 없이 오프라인에서 진행 가능. D3부터는 각 단�
 - 직후 OpenRouter 잔액 조회는 아직 변동 없음($0.000075) — 공급자 측 집계 지연으로 보이며 다음 조회에서 재확인.
 - 테스트 변경 없음(79/79 유지). 변경 파일: compose.yaml, doc 2건. 미커밋.
 - 다음: 나머지 Slack 앱 3개(Alice-Claude·Grok·Gateway) 생성 → 각 봇 D5·D6 반복(D7), 또는 먼저 커밋.
+
+## D3 앱 생성 완료 (2026-12-27)
+
+| 봇 | App ID | 대시보드 | 저장된 키 |
+|---|---|---|---|
+| Alice-Router | A0D05GG8JHH | 8814 | Slack 3종 + OpenRouter (+ 미사용 공급자 키 4종, 정리 권고) |
+| Alice-Claude | A0D0BLUH1PC | 8811 | Slack 3종 + Anthropic (+ 미사용 4종, 정리 권고) |
+| Alice-Grok | A0D0BMRQHH8 | 8812 | Slack 3종 + xAI (+ 미사용 4종, 정리 권고) |
+| Alice-Gateway | A0D0DQ81881 | 8813 | Slack 3종 + OpenGateway (필요한 키만) |
+
+- 매니페스트 4개 동일(scope `app_mentions:read` `chat:write`, `app_mention`, Socket Mode). Create·Generate·Allow 클릭은 모두 사용자.
+- 봇 사용자 ID·Bot ID는 Router 사례(UI 복사값 불일치)대로 D7에서 각 봇 소켓 허용 후 `/api/admin/slack/identity`로 확인해 `.env`에 넣는다. 현재 CLAUDE/GROK/GATEWAY_BOT_USER_ID는 자리표시자.
+- 기존 "Alice AI Agent"(A0D0EKA39DJ)는 미사용, D10에서 삭제 여부 결정.
+- 다음(D7, 봇마다 승인): 채널 초대 → ALLOW_LIVE_SOCKET → identity 확인 → `!status` → 가격·예산 → 실호출 1회. compose에 CLAUDE_*/GROK_*/GATEWAY_* 스위치 변수를 Router와 같은 형태로 추가해야 함.
+
+## D7 Claude 봇 연결 (2026-12-27)
+
+- compose에 CLAUDE_*/GROK_*/GATEWAY_* 스위치·가격·한도 변수를 Router와 같은 형태로 추가(기본 닫힘). `.env`에서 Claude만 `CLAUDE_ALLOW_LIVE_SOCKET=true` → 연결·hello 1회.
+- `/api/admin/slack/identity`로 먼저 확인: 봇 사용자 U0D06J6C2VB, Bot ID B0D06J6C17X → `.env` 설정 후 재기동, 일치 확인. HANDOFF_TARGETS에 claude 추가(Router 재기동).
+- `CLAUDE_SLACK_POST=true` + 봇 켜기 → 사용자 `/invite` 후 `@Alice-Claude !status` → 첫 시도에 답글(412ms, 토큰 0). 모의 모드 유지, 모델 호출 0.
+- 다음: Claude 실호출(D6과 동일 절차, Anthropic 단가는 공식 문서로 확인 후 설정) 또는 Grok·Gateway 같은 절차.
+
+## D7 Grok·Gateway 연결 (2026-12-27)
+
+| 봇 | App ID | 봇 사용자 ID | Bot ID | 상태 |
+|---|---|---|---|---|
+| Alice-Router | A0D05GG8JHH | U0CVACE0KU7 | B0D06F2S55K | 실모델·실게시 |
+| Alice-Claude | A0D0BLUH1PC | U0D06J6C2VB | B0D06J6C17X | 모의·실게시 |
+| Alice-Grok | A0D0BMRQHH8 | U0D0FJEP30U | B0CVAFWUL07 | 모의·실게시 |
+| Alice-Gateway | A0D0DQ81881 | U0D0DQEDR97 | B0D1699PGAU | 모의·실게시 |
+
+- 절차 동일: 소켓만 열기 → `/api/admin/slack/identity`로 ID 확인 → `.env` → 게시 허용·봇 켜기 → `/invite` → `!status`. Grok 362ms, Gateway 315ms, 토큰 0, 무시 0.
+- `HANDOFF_TARGETS=router=…,claude=…,grok=…,gateway=…` 네 봇 모두 설정(4개 컨테이너 재기동). `HANDOFF_ACCEPT_BOT_IDS`는 아직 비어 있음(봇→봇 위임 수신은 닫힘) → 위임 테스트 시 각 봇에 다른 세 봇의 Bot ID를 넣는다.
+- 남은 D7: Claude·Grok·Gateway 실호출(각 공급자 공식 단가 확인 후 `*_INPUT_USD_PER_1M` 등 설정, 봇별 승인).
