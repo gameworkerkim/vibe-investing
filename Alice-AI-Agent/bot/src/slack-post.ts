@@ -1,0 +1,94 @@
+import type { LocalConfig } from "./config.ts";
+import { toSafeSlackText } from "./text.ts";
+import type { ErrorClass } from "./types.ts";
+
+export type SlackPostResult =
+  | { kind: "sent"; ts: string }
+  | { kind: "rejected"; errorClass: ErrorClass; retryAfterSec?: number }
+  | { kind: "unknown" };
+
+let slackPostCount = 0;
+
+export function getSlackPostCount(): number {
+  return slackPostCount;
+}
+
+export function resetSlackPostCount(): void {
+  slackPostCount = 0;
+}
+
+function classifySlackError(error: string | undefined): ErrorClass {
+  const value = (error ?? "").toLowerCase();
+  if (value === "invalid_auth" || value === "not_authed" || value === "token_revoked") return "auth";
+  if (value === "missing_scope" || value === "not_in_channel" || value === "channel_not_found") {
+    return "permission";
+  }
+  if (value === "ratelimited" || value === "rate_limited") return "rate_limit";
+  if (value === "fatal_error" || value === "internal_error" || value === "request_timeout") {
+    return "transient";
+  }
+  return "invalid";
+}
+
+export async function postThreadReply(options: {
+  config: LocalConfig;
+  botToken: string;
+  channelId: string;
+  rootTs: string;
+  text: string;
+}): Promise<SlackPostResult> {
+  if (!options.config.slackPost) {
+    return { kind: "rejected", errorClass: "config" };
+  }
+  if (!options.botToken) {
+    return { kind: "rejected", errorClass: "auth" };
+  }
+
+  slackPostCount += 1;
+  const safeText = toSafeSlackText(options.text, options.config.maxSlackChars);
+  let response: Response;
+  try {
+    response = await fetch(`${options.config.slackApiBase}/chat.postMessage`, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${options.botToken}`,
+        "content-type": "application/json; charset=utf-8",
+      },
+      body: JSON.stringify({
+        channel: options.channelId,
+        thread_ts: options.rootTs,
+        text: safeText,
+        reply_broadcast: false,
+        unfurl_links: false,
+        unfurl_media: false,
+        link_names: false,
+      }),
+    });
+  } catch {
+    return { kind: "unknown" };
+  }
+
+  if (response.status === 429) {
+    const retryAfter = Number(response.headers.get("retry-after") ?? "1");
+    return {
+      kind: "rejected",
+      errorClass: "rate_limit",
+      retryAfterSec: Number.isFinite(retryAfter) ? retryAfter : 1,
+    };
+  }
+
+  let payload: { ok?: boolean; ts?: string; error?: string } | null = null;
+  try {
+    payload = (await response.json()) as { ok?: boolean; ts?: string; error?: string };
+  } catch {
+    return response.ok ? { kind: "unknown" } : { kind: "rejected", errorClass: "transient" };
+  }
+
+  if (!response.ok && response.status >= 500) {
+    return { kind: "rejected", errorClass: "transient" };
+  }
+  if (!payload?.ok || typeof payload.ts !== "string" || payload.ts.length === 0) {
+    return { kind: "rejected", errorClass: classifySlackError(payload?.error) };
+  }
+  return { kind: "sent", ts: payload.ts };
+}

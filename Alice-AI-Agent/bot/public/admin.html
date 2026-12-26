@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alice 봇 관리</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; background: #f5f6f8; color: #1b1f24; }
+    main { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+    h1 { font-size: 1.4rem; } h2 { font-size: 1.1rem; margin-top: 28px; }
+    .note { color: #555; font-size: .9rem; }
+    table { border-collapse: collapse; width: 100%; background: #fff; font-size: .92rem; }
+    th, td { border: 1px solid #dde1e6; padding: 6px 8px; text-align: left; }
+    th { background: #eef1f5; }
+    .ok { color: #137333; } .bad { color: #b3261e; } .warn { color: #8a6d00; } .muted { color: #777; }
+    .mine { font-weight: 600; }
+    input[type=password] { width: 100%; max-width: 520px; padding: 6px; }
+    button { padding: 6px 12px; }
+    pre { background: #fff; border: 1px solid #dde1e6; padding: 12px; overflow: auto; font-size: .85rem; }
+    #msg { min-height: 1.4em; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Alice 봇 관리</h1>
+    <p class="note">이 빌드는 운영 배포본이 아닙니다. 키 값은 암호화 저장되며 다시 표시하지 않습니다(지문 8자만 표시). 공급자 실연결 확인은 ALLOW_LIVE_KEY_CHECK=true 일 때만 열립니다. Host 검사는 인증이 아닙니다. 터널로 관리 경로를 공개하지 마십시오.</p>
+    <p id="summary" class="note"></p>
+    <p>
+      <button id="enable" type="button">봇 켜기</button>
+      <button id="stop" type="button">긴급 중지</button>
+    </p>
+
+    <h2>키 설정</h2>
+    <table id="keys">
+      <thead><tr><th>키</th><th>용도</th><th>저장</th><th>형식</th><th>지문</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p>
+      <label>키 종류
+        <select id="keyId">
+          <option>SLACK_SIGNING_SECRET</option>
+          <option>SLACK_BOT_TOKEN</option>
+          <option>SLACK_APP_TOKEN</option>
+          <option>ANTHROPIC_API_KEY</option>
+          <option>XAI_API_KEY</option>
+          <option>OPENGATEWAY_API_KEY</option>
+          <option>OPENROUTER_API_KEY</option>
+          <option>OPENAI_API_KEY</option>
+        </select>
+      </label>
+    </p>
+    <p><input id="keyValue" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="1024" placeholder="이 컴퓨터에서만 입력 (붙여넣기 후 저장)"></p>
+    <p><button id="save" type="button">키 저장</button> <span id="msg"></span></p>
+
+    <h2>잔액·사용량</h2>
+    <p class="note">아래 표는 이 봇의 로컬 장부(usage_daily)입니다. 공급자 쪽 실제 잔액은 "공급자 확인" 버튼으로 조회하며 OpenRouter만 잔액을 돌려주고, 나머지는 키 유효성만 확인됩니다.</p>
+    <table id="usage">
+      <thead><tr><th>날짜(KST)</th><th>호출</th><th>토큰</th><th>예약 USD</th><th>실사용 USD</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p>
+      <label>공급자
+        <select id="provider">
+          <option value="claude">claude (ANTHROPIC_API_KEY)</option>
+          <option value="grok">grok (XAI_API_KEY)</option>
+          <option value="opengateway">opengateway (OPENGATEWAY_API_KEY)</option>
+          <option value="openrouter">openrouter (OPENROUTER_API_KEY)</option>
+          <option value="openai">openai (OPENAI_API_KEY)</option>
+        </select>
+      </label>
+      <button id="check" type="button">공급자 확인</button>
+    </p>
+    <pre id="checkResult" class="muted">아직 조회하지 않았습니다.</pre>
+
+    <h2>역할</h2>
+    <p class="note">역할 본문은 버전으로 저장되며 다음 작업부터 적용됩니다. 공급자·모델·예산은 여기서 바꿀 수 없습니다.</p>
+    <textarea id="roleText" rows="6" style="width:100%" placeholder="역할 본문"></textarea>
+    <p><button id="saveRole" type="button">역할 저장</button></p>
+
+    <h2>상태</h2>
+    <pre id="status">불러오는 중</pre>
+  </main>
+  <script src="/static/admin.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+# Alice bots: one container per provider. Loopback ports only. No secrets here.
+# Fill SLACK_* / BOT_USER_ID / ALLOWED_* per bot after the Slack apps exist (D3).
+x-bot: &bot
+  image: alice-bot:${TAG:-local}
+  build: .
+  restart: unless-stopped
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+
+x-env: &env
+  HOST: "0.0.0.0"
+  DATA_DIR: /data
+  BOT_ENABLED: "false"
+  PROVIDER_MOCK: "true"
+  ALLOW_LIVE_PROVIDER: "false"
+  SOCKET_MODE: "true"
+  SOCKET_TRANSPORT: ws
+  ALLOW_LIVE_SOCKET: "false"
+  SLACK_POST: "false"
+  SLACK_TEAM_ID: ${SLACK_TEAM_ID:-TLOCAL}
+  ALLOWED_CHANNEL_IDS: ${ALLOWED_CHANNEL_IDS:-CLOCAL}
+  ALLOWED_USER_IDS: ${ALLOWED_USER_IDS:-ULOCAL}
+  ADMIN_USER_IDS: ${ADMIN_USER_IDS:-ULOCAL}
+  HANDOFF_TARGETS: ${HANDOFF_TARGETS:-}
+  HANDOFF_ACCEPT_BOT_IDS: ${HANDOFF_ACCEPT_BOT_IDS:-}
+
+services:
+  alice-claude:
+    <<: *bot
+    container_name: alice-claude
+    ports: ["127.0.0.1:8811:8811"]
+    environment:
+      <<: *env
+      PORT: "8811"
+      BOT_NAME: Alice-Claude
+      PROVIDER: claude
+      ROLE_FILE: /app/roles/claude.md
+      MODEL: claude-sonnet-5-6
+      SLACK_APP_ID: ${CLAUDE_SLACK_APP_ID:-ALOCAL}
+      BOT_USER_ID: ${CLAUDE_BOT_USER_ID:-UBOTLOCAL}
+    volumes: [alice_claude_data:/data]
+
+  alice-grok:
+    <<: *bot
+    container_name: alice-grok
+    ports: ["127.0.0.1:8812:8812"]
+    environment:
+      <<: *env
+      PORT: "8812"
+      BOT_NAME: Alice-Grok
+      PROVIDER: grok
+      ROLE_FILE: /app/roles/grok.md
+      MODEL: grok-4.7
+      SLACK_APP_ID: ${GROK_SLACK_APP_ID:-ALOCAL}
+      BOT_USER_ID: ${GROK_BOT_USER_ID:-UBOTLOCAL}
+    volumes: [alice_grok_data:/data]
+
+  alice-opengateway:
+    <<: *bot
+    container_name: alice-opengateway
+    ports: ["127.0.0.1:8813:8813"]
+    environment:
+      <<: *env
+      PORT: "8813"
+      BOT_NAME: Alice-Gateway
+      PROVIDER: opengateway
+      ROLE_FILE: /app/roles/opengateway.md
+      MODEL: deepseek/deepseek-v4.1-flash-santa
+      SLACK_APP_ID: ${GATEWAY_SLACK_APP_ID:-ALOCAL}
+      BOT_USER_ID: ${GATEWAY_BOT_USER_ID:-UBOTLOCAL}
+    volumes: [alice_gateway_data:/data]
+
+  alice-openrouter:
+    <<: *bot
+    container_name: alice-openrouter
+    ports: ["127.0.0.1:8814:8814"]
+    environment:
+      <<: *env
+      PORT: "8814"
+      BOT_NAME: Alice-Router
+      PROVIDER: openrouter
+      ROLE_FILE: /app/roles/openrouter.md
+      MODEL: moonshotai/kimi-k3.2-flash
+      SLACK_APP_ID: ${ROUTER_SLACK_APP_ID:-ALOCAL}
+      BOT_USER_ID: ${ROUTER_BOT_USER_ID:-UBOTLOCAL}
+    volumes: [alice_router_data:/data]
+
+  # Held until the OpenAI HTTP 429 cause is known. Start with: docker compose --profile held up alice-gpt
+  alice-gpt:
+    <<: *bot
+    container_name: alice-gpt
+    profiles: [held]
+    ports: ["127.0.0.1:8815:8815"]
+    environment:
+      <<: *env
+      PORT: "8815"
+      BOT_NAME: Alice-PM
+      PROVIDER: openai
+      ROLE_FILE: /app/roles/openai.md
+      MODEL: gpt-6-luna
+      SLACK_APP_ID: ${GPT_SLACK_APP_ID:-ALOCAL}
+      BOT_USER_ID: ${GPT_BOT_USER_ID:-UBOTLOCAL}
+    volumes: [alice_gpt_data:/data]
+
+volumes:
+  alice_claude_data: {}
+  alice_grok_data: {}
+  alice_gateway_data: {}
+  alice_router_data: {}
+  alice_gpt_data: {}
