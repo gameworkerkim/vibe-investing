@@ -58,6 +58,11 @@ export type LocalConfig = {
   handoffAcceptBotIds: Set<string>;
   localUserId: string;
   localChannelId: string;
+  // D8 remote admin listener (Cloudflare Access). null = no remote listener.
+  accessPort: number | null;
+  accessTeamDomain: string;
+  accessAud: string;
+  accessAllowedEmails: Set<string>;
   inputUsdPer1M: number | null;
   outputUsdPer1M: number | null;
   dailyBudgetUsd: number | null;
@@ -101,6 +106,28 @@ function parseList(value: string | undefined): Set<string> {
       .map((item) => item.trim())
       .filter((item) => item.length > 0),
   );
+}
+
+// ACCESS_PORT unset/empty -> no remote listener. "0" -> ephemeral (tests only).
+function parseAccessPort(value: string | undefined): number | null {
+  if (value === undefined || value.trim() === "") return null;
+  const parsed = Number(value.trim());
+  if (!Number.isInteger(parsed) || parsed < 0 || parsed > 65535) throw new Error("invalid_access_port");
+  return parsed;
+}
+
+function parseTeamDomain(value: string | undefined): string {
+  const domain = (value ?? "").trim().toLowerCase();
+  if (!domain) return "";
+  if (!/^[a-z0-9][a-z0-9-]{0,62}\.cloudflareaccess\.com$/.test(domain)) throw new Error("invalid_access_team_domain");
+  return domain;
+}
+
+function parseAud(value: string | undefined): string {
+  const aud = (value ?? "").trim();
+  if (!aud) return "";
+  if (!/^[a-f0-9]{32,128}$/.test(aud)) throw new Error("invalid_access_aud");
+  return aud;
 }
 
 function parsePositiveInt(value: string | undefined, fallback: number): number {
@@ -178,6 +205,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): LocalConfig {
     handoffAcceptBotIds: parseList(env.HANDOFF_ACCEPT_BOT_IDS || ""),
     localUserId: env.LOCAL_USER_ID?.trim() || "ULOCAL",
     localChannelId: env.LOCAL_CHANNEL_ID?.trim() || "CLOCAL",
+    accessPort: parseAccessPort(env.ACCESS_PORT),
+    accessTeamDomain: parseTeamDomain(env.ACCESS_TEAM_DOMAIN),
+    accessAud: parseAud(env.ACCESS_AUD),
+    accessAllowedEmails: new Set([...parseList(env.ACCESS_ALLOWED_EMAILS || "")].map((e) => e.toLowerCase())),
     inputUsdPer1M: parseOptionalNumber(first(env.INPUT_USD_PER_1M, env.OPENAI_INPUT_USD_PER_1M)),
     outputUsdPer1M: parseOptionalNumber(first(env.OUTPUT_USD_PER_1M, env.OPENAI_OUTPUT_USD_PER_1M)),
     dailyBudgetUsd: parseOptionalNumber(env.DAILY_BUDGET_USD),

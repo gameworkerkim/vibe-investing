@@ -26,6 +26,9 @@ function renderKeys(status) {
     return `<tr class="${cls}"><td>${k.id}</td><td>${PURPOSE[k.id] || ""}</td><td>${saved}</td><td>${fmt}</td><td>${fp}</td><td>${del}</td></tr>`;
   });
   $("keys").querySelector("tbody").innerHTML = rows.join("");
+  // Remote (Access) session: the server never serves key routes here; hide the UI too.
+  for (const el of document.querySelectorAll(".local-only")) el.hidden = status.remote === true;
+  $("remoteBadge").hidden = status.remote !== true;
   for (const btn of $("keys").querySelectorAll("button[data-del]")) {
     btn.onclick = async () => {
       if (!confirm(`${btn.dataset.del} 를 삭제할까요? 되돌릴 수 없습니다.`)) return;

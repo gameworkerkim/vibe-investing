@@ -28,12 +28,16 @@ x-env: &env
   ADMIN_USER_IDS: ${ADMIN_USER_IDS:-ULOCAL}
   HANDOFF_TARGETS: ${HANDOFF_TARGETS:-}
   HANDOFF_ACCEPT_BOT_IDS: ${HANDOFF_ACCEPT_BOT_IDS:-}
+  # D8 remote admin listener (Cloudflare Access). All empty = no remote listener.
+  # The tunnel may only ever point at the 1881x ports, never at 881x.
+  ACCESS_TEAM_DOMAIN: ${ACCESS_TEAM_DOMAIN:-}
+  ACCESS_ALLOWED_EMAILS: ${ACCESS_ALLOWED_EMAILS:-}
 
 services:
   alice-claude:
     <<: *bot
     container_name: alice-claude
-    ports: ["127.0.0.1:8811:8811"]
+    ports: ["127.0.0.1:8811:8811", "127.0.0.1:18811:18811"]
     environment:
       <<: *env
       PORT: "8811"
@@ -41,6 +45,8 @@ services:
       PROVIDER: claude
       ROLE_FILE: /app/roles/claude.md
       MODEL: claude-sonnet-5-6
+      ACCESS_PORT: ${CLAUDE_ACCESS_PORT:-}
+      ACCESS_AUD: ${CLAUDE_ACCESS_AUD:-}
       SLACK_APP_ID: ${CLAUDE_SLACK_APP_ID:-ALOCAL}
       BOT_USER_ID: ${CLAUDE_BOT_USER_ID:-UBOTLOCAL}
       # D7: per-bot live switches, default closed; set in .env only for the bot under test
@@ -59,7 +65,7 @@ services:
   alice-grok:
     <<: *bot
     container_name: alice-grok
-    ports: ["127.0.0.1:8812:8812"]
+    ports: ["127.0.0.1:8812:8812", "127.0.0.1:18812:18812"]
     environment:
       <<: *env
       PORT: "8812"
@@ -67,6 +73,8 @@ services:
       PROVIDER: grok
       ROLE_FILE: /app/roles/grok.md
       MODEL: grok-4.7
+      ACCESS_PORT: ${GROK_ACCESS_PORT:-}
+      ACCESS_AUD: ${GROK_ACCESS_AUD:-}
       SLACK_APP_ID: ${GROK_SLACK_APP_ID:-ALOCAL}
       BOT_USER_ID: ${GROK_BOT_USER_ID:-UBOTLOCAL}
       # D7: per-bot live switches, default closed; set in .env only for the bot under test
@@ -85,7 +93,7 @@ services:
   alice-opengateway:
     <<: *bot
     container_name: alice-opengateway
-    ports: ["127.0.0.1:8813:8813"]
+    ports: ["127.0.0.1:8813:8813", "127.0.0.1:18813:18813"]
     environment:
       <<: *env
       PORT: "8813"
@@ -93,6 +101,8 @@ services:
       PROVIDER: opengateway
       ROLE_FILE: /app/roles/opengateway.md
       MODEL: deepseek/deepseek-v4.1-flash-santa
+      ACCESS_PORT: ${GATEWAY_ACCESS_PORT:-}
+      ACCESS_AUD: ${GATEWAY_ACCESS_AUD:-}
       SLACK_APP_ID: ${GATEWAY_SLACK_APP_ID:-ALOCAL}
       BOT_USER_ID: ${GATEWAY_BOT_USER_ID:-UBOTLOCAL}
       # D7: per-bot live switches, default closed; set in .env only for the bot under test
@@ -111,7 +121,7 @@ services:
   alice-openrouter:
     <<: *bot
     container_name: alice-openrouter
-    ports: ["127.0.0.1:8814:8814"]
+    ports: ["127.0.0.1:8814:8814", "127.0.0.1:18814:18814"]
     environment:
       <<: *env
       PORT: "8814"
@@ -119,6 +129,8 @@ services:
       PROVIDER: openrouter
       ROLE_FILE: /app/roles/openrouter.md
       MODEL: moonshotai/kimi-k3.2-flash
+      ACCESS_PORT: ${ROUTER_ACCESS_PORT:-}
+      ACCESS_AUD: ${ROUTER_ACCESS_AUD:-}
       SLACK_APP_ID: ${ROUTER_SLACK_APP_ID:-ALOCAL}
       BOT_USER_ID: ${ROUTER_BOT_USER_ID:-UBOTLOCAL}
       # D5: per-bot live switches, default closed; set in .env only for the bot under test

@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { bindHostAllowed, loadConfig, type LocalConfig } from "./config.ts";
+import { AccessVerifier, accessConfigured, remoteRouteAllowed } from "./access.ts";
 import { parseSlackPayload } from "./events.ts";
 import { SlackIngress } from "./ingress/receiver.ts";
 import { openIngress, type SdkClientLike } from "./ingress/sdk-transport.ts";
@@ -92,6 +93,9 @@ function localEventId(): string {
 export type StartedServer = {
   url: string;
   port: number;
+  // Remote (Access-protected) listener, when ACCESS_PORT is set.
+  accessUrl: string | null;
+  accessPort: number | null;
   runtime: LocalRuntime;
   ingress: SlackIngress;
   close: () => Promise<void>;
@@ -103,6 +107,10 @@ export type ServerDeps = {
   createSdkClient?: (appToken: string) => SdkClientLike;
   // Test seam for provider account checks (balance/usage). Live fetch otherwise.
   accountFetch?: typeof fetch;
+  // Test seam for the Cloudflare Access JWKS fetch. Live fetch otherwise.
+  accessFetch?: typeof fetch;
+  // Test seam for the Access clock.
+  accessNow?: () => number;
 };
 
 export async function startServer(config: LocalConfig = loadConfig(), deps: ServerDeps = {}): Promise<StartedServer> {
@@ -121,22 +129,50 @@ export async function startServer(config: LocalConfig = loadConfig(), deps: Serv
   }
   const baseStatus = runtime.status.bind(runtime);
   runtime.status = () => ({ ...baseStatus(), socket: socket.status(), ingress: { ...ingress.counts } });
-  const csrfToken = createCsrfToken();
+  // Two listeners, two trust boundaries. The local listener keeps the loopback
+  // rules below and refuses anything that looks tunnelled. The remote listener
+  // (ACCESS_PORT) is the only thing a tunnel may point at: it never consults
+  // Host/Origin/CF headers for privilege, requires a valid Access JWT on every
+  // request, and serves only the remote route table. Nothing on it can fall
+  // back to local behaviour.
+  if (config.accessPort !== null && !accessConfigured(config)) {
+    await socket.stop();
+    runtime.stop();
+    throw new Error("access_config_incomplete");
+  }
+  const verifier = config.accessPort !== null ? new AccessVerifier(config, { fetchImpl: deps.accessFetch, now: deps.accessNow }) : null;
+  const csrfTokens = { local: createCsrfToken(), remote: createCsrfToken() };
 
-  const server = createServer(async (req, res) => {
+  const handler = (mode: "local" | "remote") => async (req: IncomingMessage, res: ServerResponse) => {
+    const csrfToken = csrfTokens[mode];
     try {
       const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "127.0.0.1"}`);
-      const slackPath = url.pathname === "/slack/events";
+      const slackPath = mode === "local" && url.pathname === "/slack/events";
       const tunnel = viaTunnel(req.headers);
 
-      if (tunnel && !slackPath && url.pathname !== "/health") {
-        send(res, 403, { ok: false, error: "tunnel_blocked" });
-        return;
-      }
+      if (mode === "remote") {
+        const header = req.headers["cf-access-jwt-assertion"];
+        const verdict = await verifier!.verify(Array.isArray(header) ? undefined : header);
+        if (!verdict.ok) {
+          logEvent("access_denied", { status: verdict.reason });
+          send(res, 403, { ok: false, error: "access_denied" });
+          return;
+        }
+        if (!remoteRouteAllowed(req.method, url.pathname)) {
+          logEvent("access_denied", { status: "route" });
+          send(res, 403, { ok: false, error: "tunnel_blocked" });
+          return;
+        }
+      } else {
+        if (tunnel && !slackPath && url.pathname !== "/health") {
+          send(res, 403, { ok: false, error: "tunnel_blocked" });
+          return;
+        }
 
-      if (!slackPath && !tunnel && (!hostAllowed(req.headers.host) || !originAllowed(req.headers.origin, req.headers.host))) {
-        send(res, 403, { ok: false, error: "local_only" });
-        return;
+        if (!slackPath && !tunnel && (!hostAllowed(req.headers.host) || !originAllowed(req.headers.origin, req.headers.host))) {
+          send(res, 403, { ok: false, error: "local_only" });
+          return;
+        }
       }
 
       if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/chat")) {
@@ -157,7 +193,7 @@ export async function startServer(config: LocalConfig = loadConfig(), deps: Serv
       }
       if (req.method === "GET" && url.pathname === "/api/csrf") {
         send(res, 200, { ok: true, csrf: csrfToken }, "application/json; charset=utf-8", {
-          "set-cookie": `kv_csrf=${csrfToken}; Path=/; SameSite=Strict; HttpOnly`,
+          "set-cookie": `kv_csrf=${csrfToken}; Path=/; SameSite=Strict; HttpOnly${mode === "remote" ? "; Secure" : ""}`,
         });
         return;
       }
@@ -169,7 +205,13 @@ export async function startServer(config: LocalConfig = loadConfig(), deps: Serv
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/admin/status") {
-        send(res, 200, runtime.status());
+        const status = runtime.status() as Record<string, unknown>;
+        if (mode === "remote") {
+          // No key metadata (even fingerprints) leaves the machine.
+          delete status.keys;
+          status.remote = true;
+        }
+        send(res, 200, status);
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/admin/keys") {
@@ -383,14 +425,22 @@ export async function startServer(config: LocalConfig = loadConfig(), deps: Serv
       const tooLarge = error instanceof Error && error.message === "too_large";
       send(res, tooLarge ? 413 : 400, { ok: false, error: tooLarge ? "too_large" : "bad_request" });
     }
-  });
+  };
 
-  try {
-    await new Promise<void>((resolve, reject) => {
-      server.listen(config.port, config.host, () => resolve());
-      server.on("error", reject);
+  const server = createServer(handler("local"));
+  const remoteServer = verifier ? createServer(handler("remote")) : null;
+
+  const listen = (srv: ReturnType<typeof createServer>, port: number) =>
+    new Promise<void>((resolve, reject) => {
+      srv.listen(port, config.host, () => resolve());
+      srv.on("error", reject);
     });
+  try {
+    await listen(server, config.port);
+    if (remoteServer) await listen(remoteServer, config.accessPort!);
   } catch (error) {
+    server.close();
+    remoteServer?.close();
     await socket.stop();
     runtime.stop();
     throw error;
@@ -400,23 +450,35 @@ export async function startServer(config: LocalConfig = loadConfig(), deps: Serv
   const port = typeof address === "object" && address ? address.port : config.port;
   const listenUrl = `http://127.0.0.1:${port}`;
   logEvent("alice_bot_listen", { status: listenUrl });
+  let accessPort: number | null = null;
+  if (remoteServer) {
+    const a = remoteServer.address();
+    accessPort = typeof a === "object" && a ? a.port : config.accessPort;
+    logEvent("alice_bot_access_listen", { status: `http://127.0.0.1:${accessPort}` });
+  }
+  const baseStatus2 = runtime.status.bind(runtime);
+  runtime.status = () => ({ ...baseStatus2(), access: { listener: accessPort !== null, port: accessPort, teamDomain: config.accessTeamDomain || null } });
+
+  const closeOne = (srv: ReturnType<typeof createServer> | null) =>
+    new Promise<void>((resolve, reject) => {
+      if (!srv) return resolve();
+      srv.closeAllConnections();
+      srv.close((error) => (error ? reject(error) : resolve()));
+    });
 
   return {
     url: listenUrl,
     port,
+    accessUrl: accessPort !== null ? `http://127.0.0.1:${accessPort}` : null,
+    accessPort,
     runtime,
     ingress,
     close: () =>
-      new Promise((resolve, reject) => {
-        void socket.stop().finally(() => {
-          server.closeAllConnections();
-          server.close((error) => {
-            runtime.stop();
-            if (error) reject(error);
-            else resolve();
-          });
-        });
-      }),
+      socket
+        .stop()
+        .finally(() => undefined)
+        .then(() => Promise.all([closeOne(server), closeOne(remoteServer)]))
+        .then(() => runtime.stop()),
   };
 }
 
