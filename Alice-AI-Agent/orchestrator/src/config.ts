@@ -7,6 +7,8 @@ export type OrchConfig = {
   mock: boolean;
   bots: Map<string, string>;
   botTokenDir: string;
+  /** Who reads plain language, in order of preference. */
+  supervisors: string[];
   alertChannelId: string;
   alertStepUsd: number;
   usagePollMs: number;
@@ -39,12 +41,17 @@ export function loadOrchConfig(env: NodeJS.ProcessEnv = process.env): OrchConfig
   // The orchestrator never calls a model provider itself.
   const slack = loadConfig({ ...env, PORT: env.PORT ?? "8816", PROVIDER: "openai", PROVIDER_MOCK: "true", ALLOW_LIVE_PROVIDER: "false", ACCESS_PORT: "", DEV_QUEUE: "false", INTERNAL_DIR: "" });
   const mock = env.ORCH_MOCK !== "false";
-  const alertChannelId = env.ALERT_CHANNEL_ID?.trim() || (mock ? [...slack.allowedChannels][0] ?? "" : "");
+  // Owner decision 2026-12-28: alerts go to the channel the bots already use.
+  const alertChannelId = env.ALERT_CHANNEL_ID?.trim() || ([...slack.allowedChannels][0] ?? "");
+  const bots = parseBots(env.BOTS);
+  const supervisors = (env.SUPERVISORS?.trim() || "claude,grok,router").split(",").map((s) => s.trim()).filter(Boolean);
+  if (new Set(supervisors).size !== supervisors.length || (env.SUPERVISORS?.trim() && supervisors.some((s) => !bots.has(s)))) throw new Error("invalid_supervisors");
   if (!mock && !slack.allowedChannels.has(alertChannelId)) throw new Error("alert_channel_not_allowed");
   return {
     slack,
     mock,
-    bots: parseBots(env.BOTS),
+    bots,
+    supervisors: supervisors.filter((s) => bots.has(s)),
     botTokenDir: env.BOT_TOKEN_DIR?.trim() || "/internal",
     alertChannelId,
     alertStepUsd: positive(env.ALERT_STEP_USD, 10),

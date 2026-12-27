@@ -15,7 +15,7 @@
 | 경로 | 내용 |
 |---|---|
 | [`bot/`](bot/README.md) | 봇 코드(Node 24 + `node:sqlite`, 의존성 0), compose, 테스트, 관리 대시보드. **실행 방법은 여기** |
-| [`orchestrator/`](orchestrator/README.md) | Alice 관리 계층: 명령 수신, 스케줄러, 배치, 알람, 통합 한도 대시보드. 기본은 모의 모드 |
+| [`orchestrator/`](orchestrator/README.md) | Alice 관리 계층: 자연어와 명령, 스케줄러, 배치, 알람, 통합 한도 대시보드. 기본은 모의 모드 |
 | [`runner/`](runner/README.md) | 호스트 러너(echo) |
 | [`doc/`](doc/README.md) | 목표·구조·운영·기능 목록·개발 루프. 구버전은 `doc/Legacy/` |
 | `*-prep/`, `*-rehearsal/`, `*-diagnostic/`, `*-prototype/` | 통합 전 후보 런타임과 리허설 기록(정리 예정, D10). 커밋 대상 아님 |

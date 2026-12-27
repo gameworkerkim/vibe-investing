@@ -62,6 +62,8 @@ function stateBody(app: App): Record<string, unknown> {
     stepUsd: config.alertStepUsd,
     channels: [...config.slack.allowedChannels],
     alertChannel: config.alertChannelId,
+    supervisors: config.supervisors,
+    supervisor: db.get<{ to_alias: string }>(`SELECT to_alias FROM supervisor_transitions ORDER BY id DESC LIMIT 1`)?.to_alias ?? null,
     policy: getPolicy(db),
     bots: [...config.bots.keys()].map((alias) => ({ alias, reachable: monitor.reachable(alias), status: monitor.last.get(alias) ?? null })),
     schedules: listSchedules(db),

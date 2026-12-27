@@ -29,6 +29,7 @@ async function act(run) { try { await run(); say("반영했습니다."); await l
 
 function draw(s) {
   $("mode").textContent = s.mock ? "모의 모드: Slack 게시와 봇 호출이 실제로 일어나지 않습니다." : "실연결 모드";
+  $("mode").textContent += ` 관리자 모델: ${s.supervisor ?? "아직 쓰지 않음"} (순서 ${s.supervisors.join(" → ")})`;
   $("pause").textContent = s.paused ? "전체 재개" : "전체 정지";
   $("pause").onclick = () => act(() => post("/api/pause", { paused: !s.paused }));
   if (!editing) {

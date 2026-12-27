@@ -143,7 +143,7 @@ export class MockBotClient implements BotClient {
     return this.status(alias);
   }
   async startRun(alias: string, id: string, prompt: string): Promise<RunReply> {
-    if (!this.runs.has(id)) this.runs.set(id, { kind: "done", text: `[모의] ${prompt.slice(0, 200)}`, model: `mock-${alias}` });
+    if (!this.runs.has(id)) this.runs.set(id, { kind: "done", text: prompt.startsWith("ALICE_INTENT_V1") ? JSON.stringify({ actions: [], reply: "[모의] 자연어 요청을 받았습니다. 실제 해석은 실연결 모드에서 합니다." }) : `[모의] ${prompt.slice(0, 200)}`, model: `mock-${alias}` });
     return { kind: "running" };
   }
   async getRun(_alias: string, id: string): Promise<RunReply> {

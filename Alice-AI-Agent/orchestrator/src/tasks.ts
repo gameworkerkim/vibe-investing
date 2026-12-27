@@ -100,7 +100,7 @@ function declare(db: LocalDb, task: TaskRow, s: BotStatus, previous: Assignment 
   const text = [
     `[Alice] ${changed ? "담당 변경" : "착수 선언"} ${task.id} ${task.title}`,
     `담당: ${task.bot} / ${s.model}${s.mock ? " (모의 응답)" : ""}${changed ? ` (이전 ${previous!.declared_model})` : ""}`,
-    `이유: ${task.source.startsWith("schedule:") ? "예약에서 지정한 봇" : "요청에서 지정한 봇"}`,
+    `이유: ${task.source === "nl" ? "관리자 모델이 요청을 읽고 고른 봇" : task.source.startsWith("schedule:") ? "예약에서 지정한 봇" : "요청에서 지정한 봇"}`,
     `작업: 남은 ${c.open}건 / 전체 ${c.total}건. 한 건씩 순서대로 처리`,
     `대체: 없음. 실패한 항목은 다른 모델로 바꾸지 않고 보고`,
     `검수: 자동 검수 없음. 결과는 초안으로 취급`,

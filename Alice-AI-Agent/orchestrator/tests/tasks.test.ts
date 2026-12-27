@@ -192,7 +192,6 @@ describe("Slack commands", () => {
     assert.match(await r.say("!stop"), /무엇을 멈출지/);
     assert.match(await r.say("!budget set claude 500"), /대시보드/);
     assert.match(await r.say("!schedule add 0 9 * * * notify xoxb-1234567890-abcdef"), /비밀값/); // security-ok: fake token in a test
-    assert.match(await r.say("내일 뉴스 요약해 줘"), /아직 처리하지 못합니다/);
     await r.app.stop();
   });
 });

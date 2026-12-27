@@ -9,6 +9,7 @@ import { kstDate } from "../../bot/src/text.ts";
 import type { QueueJob } from "../../bot/src/types.ts";
 import type { OrchConfig } from "./config.ts";
 import { getPolicy, type LimitMonitor } from "./limits.ts";
+import { receiveText } from "./nl.ts";
 import { audit } from "./outbox.ts";
 import { SCHEDULE_ACTIONS, createSchedule, listSchedules, scheduleAction, type Action, type ScheduleRow } from "./schedules.ts";
 import { TASK_ACTIONS, counts, createTask, getTask, listTasks, taskAction, type TaskAction } from "./tasks.ts";
@@ -61,7 +62,8 @@ export function errorText(error: unknown): string | null {
 }
 
 export const HELP = [
-  "Alice 명령 (메시지 맨 앞에서 @Alice 를 멘션)",
+  "그냥 말로 부탁해도 됩니다. 예: 매일 오전 9시에 일정 확인하라고 알려 줘",
+  "아래 명령은 모델을 거치지 않습니다.",
   "!status / !budget / !alerts : 상태, 오늘 사용량, 최근 알람",
   "!schedule list",
   "!schedule add <시각> notify <문구>",
@@ -86,6 +88,29 @@ export function scheduleLine(s: ScheduleRow): string {
   return `${s.id} ${s.name} [${s.state === "paused" ? "일시정지" : "사용 중"}] ${s.spec}, ${actionText(s.action_json)}, 다음 ${s.next_run_at ? formatKst(s.next_run_at) : "없음"}`;
 }
 
+export function scheduleListText(db: LocalDb): string {
+  return listSchedules(db).slice(0, 30).map(scheduleLine).join("\n") || "예약 없음";
+}
+export function batchListText(db: LocalDb): string {
+  return listTasks(db, 15).map((t) => `${t.id} ${t.title} [${STATE_TEXT[t.state]}] ${t.bot}, 성공 ${t.done} / 실패 ${t.failed} / 전체 ${t.total}`).join("\n") || "배치 없음";
+}
+export function alertsText(db: LocalDb): string {
+  const rows = db.all<{ text: string; created_at: number }>(`SELECT text, created_at FROM alerts ORDER BY created_at DESC LIMIT 10`);
+  return rows.length ? rows.map((r) => `${formatKst(r.created_at)} ${r.text}`).join("\n") : "알람 없음";
+}
+export function statusText(ctx: Ctx, now: number): string {
+  const { db, config } = ctx;
+  const open = listTasks(db, 50).filter((t) => ["declaring", "running", "paused", "waiting"].includes(t.state));
+  const manager = db.get<{ to_alias: string }>(`SELECT to_alias FROM supervisor_transitions ORDER BY id DESC LIMIT 1`)?.to_alias;
+  return [
+    `Alice 상태: ${isPaused(db) ? "전체 정지 중 (!resume 으로 재개)" : "동작 중"}${config.mock ? ", 모의 모드" : ""}`,
+    `관리자 모델: ${manager ?? "아직 쓰지 않음"} (순서 ${config.supervisors.join(" → ")})`,
+    ...(open.length ? open.slice(0, 10).map((t) => `${t.id} ${t.title} [${STATE_TEXT[t.state]}] ${t.done + t.failed}/${t.total}${t.note ? `, ${t.note}` : ""}`) : ["진행 중인 배치 없음"]),
+    `예약 ${listSchedules(db).length}개`,
+    usageText(ctx, now),
+  ].join("\n");
+}
+
 function parseScheduleAdd(rest: string): { spec: string; action: Action; name: string } | null {
   const once = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})\s+([\s\S]+)$/.exec(rest);
   const cron = /^((?:[\d*\/,-]+\s+){5})([\s\S]+)$/.exec(rest);
@@ -103,13 +128,13 @@ function parseScheduleAdd(rest: string): { spec: string; action: Action; name: s
   return { spec, action: { type: "ask", bot: ask[1]!.toLowerCase(), prompt: ask[2]! }, name: ask[2]!.slice(0, 40) };
 }
 
-/** Runs inside the caller's transaction, together with the reply it returns. */
-export function runCommand(ctx: Ctx, job: QueueJob, now: number): string {
+/** Runs inside the caller's transaction, together with the reply it returns. Null: a supervisor model will answer. */
+export function runCommand(ctx: Ctx, job: QueueJob, now: number): string | null {
   const { db, config } = ctx;
   // Slack escapes these three characters in message text.
   const text = job.question.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim();
   if (looksLikeSecret(text)) return MSG_SECRET_IN_CHAT;
-  if (!/^[!！]/.test(text)) return `자연어 지시는 아직 처리하지 못합니다(다음 개발 루프). 지금은 명령으로 받습니다.\n${HELP}`;
+  if (!/^[!！]/.test(text)) return receiveText(ctx, job, text, now);
   const body = text.slice(1).trim();
   const word = (/^\S+/.exec(body)?.[0] ?? "help").toLowerCase();
   const rest = body.slice(word.length).trim();
@@ -120,21 +145,10 @@ export function runCommand(ctx: Ctx, job: QueueJob, now: number): string {
 
   if (word === "help" || word === "도움말") return HELP;
   if (word === "budget" || word === "한도") return `${usageText(ctx, now)}${sub ? "\n한도 변경은 대시보드(127.0.0.1:8816)에서만 됩니다." : ""}`;
-  if (word === "status" || word === "상태") {
-    const open = listTasks(db, 50).filter((t) => ["declaring", "running", "paused", "waiting"].includes(t.state));
-    return [
-      `Alice 상태: ${isPaused(db) ? "전체 정지 중 (!resume 으로 재개)" : "동작 중"}${config.mock ? ", 모의 모드" : ""}`,
-      ...(open.length ? open.slice(0, 10).map((t) => `${t.id} ${t.title} [${STATE_TEXT[t.state]}] ${t.done + t.failed}/${t.total}${t.note ? `, ${t.note}` : ""}`) : ["진행 중인 배치 없음"]),
-      `예약 ${listSchedules(db).length}개`,
-      usageText(ctx, now),
-    ].join("\n");
-  }
-  if (word === "alerts" || word === "알람") {
-    const rows = db.all<{ text: string; created_at: number }>(`SELECT text, created_at FROM alerts ORDER BY created_at DESC LIMIT 10`);
-    return rows.length ? rows.map((r) => `${formatKst(r.created_at)} ${r.text}`).join("\n") : "알람 없음";
-  }
+  if (word === "status" || word === "상태") return statusText(ctx, now);
+  if (word === "alerts" || word === "알람") return alertsText(db);
   if (word === "schedule" || word === "예약") {
-    if (sub === "" || sub === "list") return listSchedules(db).slice(0, 30).map(scheduleLine).join("\n") || "예약 없음";
+    if (sub === "" || sub === "list") return scheduleListText(db);
     if (!admin) return DENIED;
     if (sub === "add") {
       const parsed = parseScheduleAdd(args);
@@ -146,7 +160,7 @@ export function runCommand(ctx: Ctx, job: QueueJob, now: number): string {
     return HELP;
   }
   if (word === "batch" || word === "배치") {
-    if (sub === "" || sub === "list") return listTasks(db, 15).map((t) => `${t.id} ${t.title} [${STATE_TEXT[t.state]}] ${t.bot}, 성공 ${t.done} / 실패 ${t.failed} / 전체 ${t.total}`).join("\n") || "배치 없음";
+    if (sub === "" || sub === "list") return batchListText(db);
     if (sub === "show") {
       const t = getTask(db, args);
       if (!t) return ERRORS.not_found!;

@@ -109,3 +109,37 @@ CREATE TABLE IF NOT EXISTS audit_log (
   detail TEXT NOT NULL,
   created_at INTEGER NOT NULL
 );
+
+-- Plain-language requests waiting for, or answered by, a supervisor model.
+CREATE TABLE IF NOT EXISTS intents (
+  event_id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  channel_id TEXT NOT NULL,
+  root_ts TEXT NOT NULL,
+  text TEXT NOT NULL,
+  state TEXT NOT NULL DEFAULT 'queued',
+  tried TEXT NOT NULL DEFAULT '',
+  supervisor TEXT,
+  run_id TEXT,
+  repair INTEGER NOT NULL DEFAULT 0,
+  sent_at INTEGER,
+  answer TEXT,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_intents_state ON intents (state, created_at);
+
+CREATE TABLE IF NOT EXISTS supervisor_states (
+  alias TEXT PRIMARY KEY,
+  cooldown_until INTEGER NOT NULL DEFAULT 0,
+  last_error TEXT,
+  last_success INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS supervisor_transitions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  from_alias TEXT,
+  to_alias TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  event_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);

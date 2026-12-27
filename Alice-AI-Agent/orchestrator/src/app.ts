@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createBackup, listBackups } from "../../bot/src/backup.ts";
 import { openDatabase, type LocalDb } from "../../bot/src/db.ts";
 import { SlackIngress } from "../../bot/src/ingress/receiver.ts";
 import { startSocketAdapter, type SocketDeps, type SocketHandle } from "../../bot/src/ingress/ws-transport.ts";
@@ -15,7 +16,8 @@ import { HttpBotClient, MockBotClient, type BotClient } from "./bots.ts";
 import { errorText, isPaused, runCommand, usageText, type Ctx } from "./commands.ts";
 import type { OrchConfig } from "./config.ts";
 import { LimitMonitor } from "./limits.ts";
-import { deliver, enqueue, recoverOutbox, type Sender } from "./outbox.ts";
+import { Supervisor } from "./nl.ts";
+import { alert, deliver, enqueue, recoverOutbox, type Sender } from "./outbox.ts";
 import { tickSchedules } from "./schedules.ts";
 import { TaskRunner } from "./tasks.ts";
 
@@ -55,6 +57,7 @@ export function createApp(config: OrchConfig, deps: AppDeps = {}): App {
   const monitor = new LimitMonitor(db, config, client);
   const runner = new TaskRunner(db, config, client, (alias) => (monitor.reachable(alias) ? monitor.last.get(alias)! : null));
   const ctx: Ctx = { db, config, monitor };
+  const supervisor = new Supervisor(ctx, client);
   const ingress = new SlackIngress({ db, config: config.slack, isBotEnabled: () => true, now });
   const socket = startSocketAdapter({ config: config.slack, secrets, ingress }, deps.socket ?? {});
 
@@ -62,8 +65,8 @@ export function createApp(config: OrchConfig, deps: AppDeps = {}): App {
     for (const job of leaseDueQueueJobs(db, now(), 20, 60_000)) {
       // Command effect, reply and acknowledgement commit together: a crash
       // either repeats all of it or none.
-      const answer = (text: string) => {
-        enqueue(db, { key: `reply:${job.eventId}`, kind: "reply", channelId: job.channelId, threadTs: job.rootTs, text }, now());
+      const answer = (text: string | null) => {
+        if (text !== null) enqueue(db, { key: `reply:${job.eventId}`, kind: "reply", channelId: job.channelId, threadTs: job.rootTs, text }, now());
         setJobStatus(db, job.teamId, job.eventId, "sent", now());
         ackQueueJob(db, job.teamId, job.eventId);
       };
@@ -79,6 +82,7 @@ export function createApp(config: OrchConfig, deps: AppDeps = {}): App {
 
   let lastPoll = -Infinity;
   let lastCleanup = -Infinity;
+  let lastBackupDay = listBackups(config.slack)[0]?.createdAt ?? "";
   const pass = async (poll: boolean) => {
     answerSlack();
     if (poll || now() - lastPoll >= config.usagePollMs) {
@@ -91,12 +95,20 @@ export function createApp(config: OrchConfig, deps: AppDeps = {}): App {
     if (!paused) runner.gate(now());
     await deliver(db, send, now);
     if (!isPaused(db)) runner.gate(now());
-    await runner.step(isPaused(db), now);
+    await Promise.all([runner.step(isPaused(db), now), supervisor.step(now)]);
     await deliver(db, send, now);
     if (now() - lastCleanup > 3600_000) {
       lastCleanup = now();
       cleanupExpired(db, now());
       cleanup(db, now());
+      // One copy per day (KST), like the bots' own backups; the data key stays out.
+      const today = kstDate(now());
+      if (!lastBackupDay || kstDate(Date.parse(lastBackupDay)) !== today) {
+        lastBackupDay = new Date(now()).toISOString();
+        await createBackup(db, config.slack, now()).catch(() => {
+          alert(db, config.alertChannelId, `backup:${today}`, "error", "오케스트레이터 백업에 실패했습니다. 디스크 여유를 확인해 주세요.", now());
+        });
+      }
     }
   };
 
@@ -134,6 +146,7 @@ export function cleanup(db: LocalDb, now: number): void {
     db.run(`DELETE FROM assignments WHERE task_id IN (SELECT id FROM tasks WHERE finished_at <= ?)`, [old]);
     db.run(`DELETE FROM tasks WHERE finished_at <= ?`, [old]);
     db.run(`DELETE FROM outbox WHERE state != 'queued' AND created_at <= ?`, [old]);
+    db.run(`DELETE FROM intents WHERE created_at <= ?`, [old]);
     db.run(`DELETE FROM alerts WHERE created_at <= ?`, [old]);
     db.run(`DELETE FROM schedule_runs WHERE created_at <= ?`, [old]);
     db.run(`DELETE FROM usage_steps WHERE date_kst < ?`, [kstDate(old)]);
