@@ -59,7 +59,8 @@ export async function postThreadReply(options: {
   config: LocalConfig;
   botToken: string;
   channelId: string;
-  rootTs: string;
+  /** Omitted for a message that starts its own thread (alerts, declarations). */
+  rootTs?: string;
   text: string;
   /** True only for a reply produced by the `!handoff` command (see renderSlackText). */
   allowLeadingMention?: boolean;

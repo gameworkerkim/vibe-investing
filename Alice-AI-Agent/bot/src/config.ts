@@ -76,7 +76,11 @@ export type LocalConfig = {
   dailyBudgetUsd: number | null;
   dailyTokenLimit: number | null;
   maxInputChars: number;
+  // Output ceiling used for the budget reservation. With outputUnlimited it is
+  // the model's own maximum (MODEL_MAX_OUTPUT_TOKENS) and is sent only to
+  // providers whose API requires a value.
   maxOutputTokens: number;
+  outputUnlimited: boolean;
   userPerMinuteLimit: number;
   dailyCallLimit: number;
   contextPairs: number;
@@ -97,6 +101,9 @@ export type LocalConfig = {
   devDailyJobs: number;
   devMaxRunning: number;
   devJobTimeoutMin: number;
+  // Internal API for the Alice orchestrator. Empty = the routes do not exist.
+  internalDir: string;
+  internalMaxInputChars: number;
 };
 
 // "vibe=https://github.com/owner/repo,cti=https://github.com/owner/other" -> Map.
@@ -213,6 +220,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): LocalConfig {
   // An explicitly empty MODEL stays empty so paidConfigReady fails closed; only an
   // absent variable falls back to the mock placeholder.
   const model = env.MODEL ?? env.OPENAI_MODEL;
+  // MAX_OUTPUT_TOKENS=unlimited: no ceiling of ours. The reservation still needs
+  // an upper bound, so the model maximum must be stated; without it the hard cap
+  // is not established and live calls stay closed.
+  const outputUnlimited = (env.MAX_OUTPUT_TOKENS ?? "").trim().toLowerCase() === "unlimited";
+  const maxOutputTokens = outputUnlimited ? parsePositiveInt(env.MODEL_MAX_OUTPUT_TOKENS, 0) : parsePositiveInt(env.MAX_OUTPUT_TOKENS, 1200);
+  const providerTimeoutMs = parsePositiveInt(env.PROVIDER_TIMEOUT_MS, 60 * 1000);
+  // A job may try the provider three times under one lock. Longer provider
+  // timeouts must stretch the lock and the queue lease with them, or a slow
+  // answer would lose its own job and be paid for twice.
+  const holdMs = providerTimeoutMs > 60 * 1000 ? 3 * (providerTimeoutMs + 60 * 1000) + 60 * 1000 : 60 * 1000;
   return {
     host,
     port: env.PORT === "0" ? 0 : parsePositiveInt(env.PORT, 8811),
@@ -268,19 +285,20 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): LocalConfig {
     dailyBudgetUsd: parseOptionalNumber(env.DAILY_BUDGET_USD),
     dailyTokenLimit: parseOptionalNumber(env.DAILY_TOKEN_LIMIT),
     maxInputChars: parsePositiveInt(env.MAX_INPUT_CHARS, 3000),
-    maxOutputTokens: parsePositiveInt(env.MAX_OUTPUT_TOKENS, 1200),
+    maxOutputTokens,
+    outputUnlimited,
     userPerMinuteLimit: parsePositiveInt(env.USER_PER_MINUTE_LIMIT, 5),
     dailyCallLimit: parsePositiveInt(env.DAILY_CALL_LIMIT, 50),
     contextPairs: 3,
     contextTtlMs: 24 * 60 * 60 * 1000,
     dedupTtlMs: 7 * 24 * 60 * 60 * 1000,
-    lockTtlMs: 60 * 1000,
+    lockTtlMs: holdMs,
     noticeCooldownMs: 10 * 60 * 1000,
     maxBodyBytes: 32 * 1024,
     maxQueueAttempts: parsePositiveInt(env.MAX_QUEUE_ATTEMPTS, 5),
-    queueLeaseMs: parsePositiveInt(env.QUEUE_LEASE_MS, 60 * 1000),
+    queueLeaseMs: parsePositiveInt(env.QUEUE_LEASE_MS, holdMs),
     retryBaseMs: 200,
-    providerTimeoutMs: parsePositiveInt(env.PROVIDER_TIMEOUT_MS, 60 * 1000),
+    providerTimeoutMs,
     providerMaxResponseBytes: parsePositiveInt(env.PROVIDER_MAX_RESPONSE_BYTES, 8 * 1024 * 1024),
     devQueue: env.DEV_QUEUE === "true",
     devRepos: parseDevRepos(env.DEV_REPOS),
@@ -288,6 +306,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): LocalConfig {
     devDailyJobs: parsePositiveInt(env.DEV_DAILY_JOBS, 100),
     devMaxRunning: parsePositiveInt(env.DEV_MAX_RUNNING, 10),
     devJobTimeoutMin: parsePositiveInt(env.DEV_JOB_TIMEOUT_MIN, 30),
+    internalDir: env.INTERNAL_DIR?.trim() || "",
+    internalMaxInputChars: parsePositiveInt(env.INTERNAL_MAX_INPUT_CHARS, 100_000),
   };
 }
 

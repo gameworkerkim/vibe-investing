@@ -1,5 +1,6 @@
 import { paidConfigReady, type LocalConfig } from "./config.ts";
 import type { LocalDb } from "./db.ts";
+import { effectiveDailyBudgetUsd, noteBudgetRefusal } from "./limits.ts";
 import { kstDate, utf8Bytes } from "./text.ts";
 
 export const FRAMING_TOKENS_PER_BLOCK = 8;
@@ -117,7 +118,10 @@ export function reserveBudget(
   const dateKst = kstDate(nowMs);
   const size = reservationSize(config, requestJson, blockCount);
   if (!size) return { ok: false, reason: "config" };
+  // The dashboard may lower today's budget below the configured one, never above.
+  size.dailyBudgetUsd = effectiveDailyBudgetUsd(db, config) ?? 0;
   if (size.reservedTokens > size.dailyTokenLimit || size.reservedUsd > size.dailyBudgetUsd) {
+    noteBudgetRefusal(db, nowMs);
     return { ok: false, reason: "budget" };
   }
   const attemptId = crypto.randomUUID();
@@ -203,6 +207,7 @@ export function reserveBudget(
       return { ok: false, reason: "lost" };
     }
     if (error instanceof Error && error.message === "reservation_budget") {
+      noteBudgetRefusal(db, nowMs);
       return { ok: false, reason: "budget" };
     }
     throw error;

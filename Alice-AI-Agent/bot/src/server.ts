@@ -10,6 +10,7 @@ import { parseSlackPayload } from "./events.ts";
 import { SlackIngress } from "./ingress/receiver.ts";
 import { openIngress, type SdkClientLike } from "./ingress/sdk-transport.ts";
 import { startSocketAdapter, type SocketDeps, type SocketHandle, type SocketStatus } from "./ingress/ws-transport.ts";
+import { ensureServiceToken, handleInternal, serviceAuthorized } from "./internal.ts";
 import { logEvent } from "./log.ts";
 import { MSG_DISABLED } from "./messages.ts";
 import { startRuntime, setBotEnabled, type LocalRuntime } from "./runtime.ts";
@@ -147,6 +148,7 @@ export async function startServer(config: LocalConfig = loadConfig(), deps: Serv
   // D12/P2: the host runner's shared secret, created once in DATA_DIR (0600).
   // Only the bot that owns the dev queue has one.
   const runnerToken = config.devQueue ? ensureRunnerToken(config.dataDir) : null;
+  const serviceToken = config.internalDir ? ensureServiceToken(config.internalDir) : null;
 
   const handler = (mode: "local" | "remote") => async (req: IncomingMessage, res: ServerResponse) => {
     const csrfToken = csrfTokens[mode];
@@ -171,6 +173,19 @@ export async function startServer(config: LocalConfig = loadConfig(), deps: Serv
       } else {
         if (tunnel && !slackPath && url.pathname !== "/health") {
           send(res, 403, { ok: false, error: "tunnel_blocked" });
+          return;
+        }
+
+        if (serviceToken !== null && !tunnel && url.pathname.startsWith("/internal/")) {
+          // Container-to-container: token instead of the loopback Host rule. A
+          // browser never has a reason to be here, so any Origin is refused.
+          if (req.headers.origin !== undefined || !serviceAuthorized(req, serviceToken)) {
+            logEvent("internal_denied", { status: "auth" });
+            send(res, 401, { ok: false, error: "service_auth" });
+            return;
+          }
+          const result = await handleInternal(runtime, req.method, url.pathname, async (limit) => JSON.parse(await readBody(req, limit)));
+          send(res, result.status, result.body);
           return;
         }
 

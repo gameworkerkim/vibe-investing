@@ -21,7 +21,7 @@ ENV SLACK_POST=false
 ENV ALLOW_LIVE_KEY_CHECK=false
 ENV ALLOW_LOCAL_MODEL_SUBSTITUTE=false
 
-RUN mkdir -p /data && chown -R node:node /app /data
+RUN mkdir -p /data /internal && chown -R node:node /app /data /internal
 USER node
 VOLUME ["/data"]
 CMD ["node", "--experimental-strip-types", "src/server.ts"]

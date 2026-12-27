@@ -9,6 +9,8 @@ export type ProviderRequest = {
   question: string;
   noPriorContext: boolean;
   maxOutputTokens: number;
+  // True: adapters whose API treats the ceiling as optional leave it out.
+  outputUnlimited?: boolean;
 };
 
 export type HttpRequest = {

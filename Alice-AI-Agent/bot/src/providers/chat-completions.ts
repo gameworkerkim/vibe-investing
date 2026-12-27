@@ -47,7 +47,7 @@ export function chatCompletionsAdapter(
     JSON.stringify({
       model: request.model,
       stream: false,
-      max_tokens: request.maxOutputTokens,
+      ...(request.outputUnlimited ? {} : { max_tokens: request.maxOutputTokens }),
       messages: [{ role: "system", content: request.instructions }, ...conversationMessages(request)],
       ...extraBody,
     });

@@ -3,6 +3,7 @@
 // (!role set, !stop, !start) require ADMIN_USER_IDS. With no admins configured
 // every mutating command is refused (fail closed). Commands never reach the
 // provider and never change provider, model, budget or allowlists.
+import { effectiveDailyBudgetUsd } from "./limits.ts";
 import { usageSnapshot } from "./budget.ts";
 import { parseFamilyArg, type Family } from "./prices.ts";
 import { PROVIDER_IDS, hardCapEstablished, liveCallsAllowed, type LocalConfig, type ProviderId } from "./config.ts";
@@ -21,7 +22,7 @@ export type Command =
   | { name: "role" }
   | { name: "role_set"; text: string }
   | { name: "handoff"; target: string; text: string }
-  | { name: "stop" }
+  | { name: "stop"; extra?: string }
   | { name: "start" }
   | { name: "price"; family: Family | "all" }
   | { name: "dev"; args: string }
@@ -101,7 +102,7 @@ export function parseCommand(question: string): Command | null {
     }
     case "stop":
     case "중지":
-      return { name: "stop" };
+      return remainder ? { name: "stop", extra: remainder } : { name: "stop" };
     case "start":
     case "시작":
       return { name: "start" };
@@ -147,6 +148,7 @@ export function statusText(state: RuntimeState, nowMs: number): string {
     `역할: ${config.roleName} v${state.role.version} (${state.role.source})`,
     `봇: ${state.botEnabled ? "켜짐" : "중지"} / 모델 호출: ${liveLabel} / 하드캡: ${hardCapEstablished(config) ? "설정됨" : "미설정"}`,
     `오늘(KST ${kstDate(nowMs)}) 호출 ${usage.calls}회, 토큰 ${usage.tokens}, 실사용 $${usage.actualUsd.toFixed(4)}, 예약 $${usage.reservedUsd.toFixed(4)}${usage.unknownAttempts ? `, 미확정 ${usage.unknownAttempts}` : ""}`,
+    `하루 한도: $${effectiveDailyBudgetUsd(state.db, config) ?? "미설정"} / ${config.dailyCallLimit}회 / 토큰 ${config.dailyTokenLimit ?? "미설정"}`,
     // The command itself still holds a queue row while it runs.
     `대기 작업(이 요청 제외): ${Math.max(0, queueDepth(state.db) - 1)}`,
   ].join("\n");
@@ -215,6 +217,8 @@ export function runCommand(state: RuntimeState, job: QueueJob, command: Command,
       return handoffText(state, job, command.target, command.text, nowMs);
     case "stop": {
       if (!isAdmin(config, job.userId)) return MSG_ADMIN_ONLY;
+      // "!stop KV-001" means one task. Stopping the whole bot instead would be a surprise.
+      if (command.extra) return `이 봇의 !stop 은 봇 전체를 멈추는 명령이라 "${command.extra.slice(0, 40)}"만 골라 멈출 수 없습니다. 작업 중지는 @Alice !stop <작업 ID>, 봇 전체 중지는 인자 없이 !stop 을 보내 주세요.`;
       if (!state.botEnabled) return `${config.botName}은(는) 이미 중지 상태입니다. !start 로 재개합니다.`;
       setBotEnabled(state, false);
       return `${config.botName}을(를) 중지했습니다. 이후 멘션은 저장 없이 무시되며, 관리자의 !start 만 받습니다.`;

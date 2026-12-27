@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alice 통합 관리</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <main>
+    <header>
+      <div><h1>Alice 통합 관리</h1><p id="mode" class="note"></p></div>
+      <button id="pause" type="button"></button>
+    </header>
+    <p id="msg" role="status"></p>
+
+    <section>
+      <h2>오늘 사용량과 한도</h2>
+      <p class="note">한도는 하루(한국 시각) 기준입니다. 비워 두면 봇의 .env 상한을 씁니다. .env 상한보다 높게는 올릴 수 없습니다. 통합 한도를 정하면 남은 금액을 봇들에 나눠 적용하므로 합계를 넘지 않습니다.</p>
+      <form id="limits">
+        <div class="scroll"><table>
+          <thead><tr><th>봇</th><th>모델</th><th>사용</th><th>적용 중 한도</th><th>호출</th><th>토큰</th><th>상태</th><th>봇 한도(달러)</th></tr></thead>
+          <tbody id="bots"></tbody>
+          <tfoot><tr><th colspan="2">합계</th><td id="sum"></td><td colspan="4" id="steps"></td><td><label for="total">통합 한도(달러)</label><input id="total" type="number" min="0" step="0.01" placeholder="없음"></td></tr></tfoot>
+        </table></div>
+        <button type="submit">한도 저장</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>배치</h2>
+      <div class="scroll"><table><thead><tr><th>ID</th><th>제목</th><th>봇</th><th>상태</th><th>진행</th><th></th></tr></thead><tbody id="tasks"></tbody></table></div>
+      <div id="detail" hidden><h3 id="detailTitle"></h3><div class="scroll"><table><thead><tr><th>번호</th><th>항목</th><th>상태</th><th>결과</th></tr></thead><tbody id="items"></tbody></table></div></div>
+      <details><summary>배치 추가</summary>
+        <form id="addTask">
+          <label>제목 <input name="title" required maxlength="120"></label>
+          <label>봇 <select name="bot"></select></label>
+          <label>공통 지시 <textarea name="instruction" rows="3"></textarea></label>
+          <label>항목 (한 줄에 하나) <textarea name="items" rows="5" required></textarea></label>
+          <button type="submit">등록</button>
+        </form>
+      </details>
+    </section>
+
+    <section>
+      <h2>예약</h2>
+      <div class="scroll"><table><thead><tr><th>ID</th><th>이름</th><th>시각</th><th>동작</th><th>다음 실행</th><th>상태</th><th></th></tr></thead><tbody id="schedules"></tbody></table></div>
+      <details><summary>예약 추가</summary>
+        <form id="addSchedule">
+          <label>이름 <input name="name" required maxlength="80"></label>
+          <label>시각 <input name="spec" required placeholder="0 9 * * * 또는 2026-12-29T15:00"></label>
+          <label>동작 <select name="type"><option value="notify">알림 문구</option><option value="ask">봇에게 질문</option><option value="usage">사용량 보고</option></select></label>
+          <label>봇 <select name="bot"></select></label>
+          <label>문구 또는 질문 <textarea name="text" rows="3"></textarea></label>
+          <label>놓쳤을 때 <select name="misfire"><option value="skip">건너뛰고 알림</option><option value="run_once">한 번만 실행</option></select></label>
+          <button type="submit">등록</button>
+        </form>
+      </details>
+    </section>
+
+    <section><h2>최근 알람</h2><ul id="alerts"></ul></section>
+
+    <section>
+      <h2>Slack 연결</h2>
+      <p id="slack" class="note"></p>
+      <form id="keys">
+        <label>토큰 종류 <select name="id"><option>SLACK_BOT_TOKEN</option><option>SLACK_APP_TOKEN</option></select></label>
+        <label>값 <input name="value" type="password" autocomplete="off" required></label>
+        <button type="submit">암호화 저장</button>
+      </form>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

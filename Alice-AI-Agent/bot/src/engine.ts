@@ -1,3 +1,4 @@
+import { isInternalJob } from "./internal.ts";
 import {
   actualCostUsd,
   checkRateLimit,
@@ -91,7 +92,7 @@ async function generateAnswer(
   job: QueueJob,
   owner: { lockUntil: number },
 ): Promise<
-  | { text: string; inputTokens: number; outputTokens: number }
+  | { text: string; kind: ModelResult["kind"]; inputTokens: number; outputTokens: number }
   | { fail: string; retry: boolean; retryAfterSec?: number }
 > {
   if (!state.config.providerMock && !liveCallsAllowed(state.config) && !state.config.allowLocalModelSubstitute) {
@@ -99,7 +100,9 @@ async function generateAnswer(
   }
 
   const turns = loadRecentTurns(state.db, job, Date.now(), state.config.contextPairs);
-  const allowed = checkRateLimit(state.db, state.config, job.userId, Date.now());
+  // Internal runs are paced by the orchestrator (one at a time) and bounded by
+  // the daily limits, so the per-person minute limit does not apply to them.
+  const allowed = isInternalJob(job) || checkRateLimit(state.db, state.config, job.userId, Date.now());
   if (!allowed) return { fail: MSG_RATE_LIMIT, retry: false };
 
   const adapter = getAdapter(state.config.provider);
@@ -141,6 +144,7 @@ async function generateAnswer(
       }
       return {
         text: renderModelResult(result),
+        kind: result.kind,
         inputTokens: result.inputTokens,
         outputTokens: result.outputTokens,
       };
@@ -185,6 +189,11 @@ async function postAndClassify(
   if (!marked) return "lost";
   owner.lockUntil = postingLockUntil;
 
+  if (isInternalJob(job)) {
+    // Read back through the internal API; never posted and never remembered.
+    setJobStatus(state.db, job.teamId, job.eventId, "sent", Date.now(), { generatedText: text }, postingLockUntil);
+    return "sent";
+  }
   if (!state.config.slackPost) {
     saveTurn(state.db, job, text, Date.now(), state.config.contextTtlMs);
     setJobStatus(state.db, job.teamId, job.eventId, "sent", Date.now(), { generatedText: text }, postingLockUntil);
@@ -317,6 +326,8 @@ export async function processJob(
       return { outcome: "ack" };
     }
 
+    const internal = isInternalJob(job);
+    let failClass: string | undefined;
     let reply = current.generated_text ?? "";
     let inputTokens = 0;
     let outputTokens = 0;
@@ -326,7 +337,8 @@ export async function processJob(
         reply = usageMessage;
       } else if (looksLikeSecret(job.question)) {
         reply = MSG_SECRET_IN_CHAT;
-      } else if (parseCommand(job.question)) {
+        if (internal) failClass = "secret_in_prompt";
+      } else if (!internal && parseCommand(job.question)) {
         const command = parseCommand(job.question)!;
         // Commands cost no model tokens but each one is a Slack post (and
         // !handoff spends on the target bot), so they share the per-user
@@ -340,9 +352,9 @@ export async function processJob(
         } else {
           reply = runCommand(state, job, command, Date.now());
         }
-      } else if (isSetupQuestion(job.question)) {
+      } else if (!internal && isSetupQuestion(job.question)) {
         reply = MSG_SETUP;
-      } else if (job.question.length > state.config.maxInputChars) {
+      } else if (!internal && job.question.length > state.config.maxInputChars) {
         reply = MSG_TOO_LONG;
       } else {
         const generated = await generateAnswer(state, job, owner);
@@ -364,8 +376,11 @@ export async function processJob(
             };
           }
           reply = generated.fail;
+          if (internal) failClass = reply === MSG_BUDGET ? "budget" : reply === MSG_CONFIG || reply === MSG_LIVE_CLOSED ? "config" : "provider";
         } else {
           reply = generated.text;
+          // The orchestrator must not file a refusal or a cut-off answer as a result.
+          if (internal && generated.kind !== "text") failClass = generated.kind;
           inputTokens = generated.inputTokens;
           outputTokens = generated.outputTokens;
         }
@@ -377,13 +392,13 @@ export async function processJob(
         job.eventId,
         "generated",
         Date.now(),
-        { generatedText: reply, inputTokens, outputTokens },
+        { generatedText: reply, inputTokens, outputTokens, ...(failClass ? { errorClass: failClass } : {}) },
         owner.lockUntil,
       );
       if (!saved) return { outcome: "retry", delaySeconds: 1, countAttempt: true };
     }
 
-    const noticeKey =
+    const noticeKey = internal ? "" :
       reply === usageMessage ||
       reply === MSG_TOO_LONG ||
       reply === MSG_RATE_LIMIT ||

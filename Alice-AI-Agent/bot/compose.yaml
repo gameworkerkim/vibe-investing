@@ -45,6 +45,13 @@ x-env: &env
   # from the live data, add a second volume per bot and set BACKUP_DIR=/backups
   # (see doc/05 §3; volume changes only after approval).
   BACKUP_KEEP: ${BACKUP_KEEP:-7}
+  # Lengths and timeouts. A provider timeout above 60s also stretches the job lock
+  # and queue lease (config.ts). Slack truncates messages over 40,000 characters.
+  MAX_INPUT_CHARS: ${MAX_INPUT_CHARS:-3000}
+  MAX_SLACK_CHARS: ${MAX_SLACK_CHARS:-2800}
+  PROVIDER_TIMEOUT_MS: ${PROVIDER_TIMEOUT_MS:-60000}
+  # Service token for the Alice orchestrator (src/internal.ts).
+  INTERNAL_DIR: /internal
   ACCESS_TEAM_DOMAIN: ${ACCESS_TEAM_DOMAIN:-}
   ACCESS_ALLOWED_EMAILS: ${ACCESS_ALLOWED_EMAILS:-}
 
@@ -75,7 +82,9 @@ services:
       DAILY_BUDGET_USD: ${CLAUDE_DAILY_BUDGET_USD:-}
       DAILY_TOKEN_LIMIT: ${CLAUDE_DAILY_TOKEN_LIMIT:-}
       DAILY_CALL_LIMIT: ${CLAUDE_DAILY_CALL_LIMIT:-50}
-    volumes: [alice_claude_data:/data]
+      MAX_OUTPUT_TOKENS: ${CLAUDE_MAX_OUTPUT_TOKENS:-1200}
+      MODEL_MAX_OUTPUT_TOKENS: ${CLAUDE_MODEL_MAX_OUTPUT_TOKENS:-128000}
+    volumes: [alice_claude_data:/data, alice_claude_internal:/internal]
 
   alice-grok:
     <<: *bot
@@ -103,7 +112,9 @@ services:
       DAILY_BUDGET_USD: ${GROK_DAILY_BUDGET_USD:-}
       DAILY_TOKEN_LIMIT: ${GROK_DAILY_TOKEN_LIMIT:-}
       DAILY_CALL_LIMIT: ${GROK_DAILY_CALL_LIMIT:-50}
-    volumes: [alice_grok_data:/data]
+      MAX_OUTPUT_TOKENS: ${GROK_MAX_OUTPUT_TOKENS:-1200}
+      MODEL_MAX_OUTPUT_TOKENS: ${GROK_MODEL_MAX_OUTPUT_TOKENS:-500000}
+    volumes: [alice_grok_data:/data, alice_grok_internal:/internal]
 
   alice-opengateway:
     <<: *bot
@@ -131,7 +142,9 @@ services:
       DAILY_BUDGET_USD: ${GATEWAY_DAILY_BUDGET_USD:-}
       DAILY_TOKEN_LIMIT: ${GATEWAY_DAILY_TOKEN_LIMIT:-}
       DAILY_CALL_LIMIT: ${GATEWAY_DAILY_CALL_LIMIT:-50}
-    volumes: [alice_gateway_data:/data]
+      MAX_OUTPUT_TOKENS: ${GATEWAY_MAX_OUTPUT_TOKENS:-1200}
+      MODEL_MAX_OUTPUT_TOKENS: ${GATEWAY_MODEL_MAX_OUTPUT_TOKENS:-393216}
+    volumes: [alice_gateway_data:/data, alice_gateway_internal:/internal]
 
   alice-openrouter:
     <<: *bot
@@ -168,7 +181,9 @@ services:
       DEV_JOB_TIMEOUT_MIN: ${DEV_JOB_TIMEOUT_MIN:-30}
       DAILY_TOKEN_LIMIT: ${ROUTER_DAILY_TOKEN_LIMIT:-}
       DAILY_CALL_LIMIT: ${ROUTER_DAILY_CALL_LIMIT:-50}
-    volumes: [alice_router_data:/data]
+      MAX_OUTPUT_TOKENS: ${ROUTER_MAX_OUTPUT_TOKENS:-1200}
+      MODEL_MAX_OUTPUT_TOKENS: ${ROUTER_MODEL_MAX_OUTPUT_TOKENS:-131072}
+    volumes: [alice_router_data:/data, alice_router_internal:/internal]
 
   # Held until the OpenAI HTTP 429 cause is known. Start with: docker compose --profile held up alice-gpt
   alice-gpt:
@@ -183,11 +198,55 @@ services:
       PROVIDER: openai
       ROLE_FILE: /app/roles/openai.md
       MODEL: gpt-6-luna
+      INTERNAL_DIR: ""
       SLACK_APP_ID: ${GPT_SLACK_APP_ID:-ALOCAL}
       BOT_USER_ID: ${GPT_BOT_USER_ID:-UBOTLOCAL}
     volumes: [alice_gpt_data:/data]
 
+  # Alice orchestrator: scheduler, batches, alerts, unified limits (../orchestrator).
+  # Mock by default. Start with: docker compose --profile alice up -d alice-orchestrator
+  alice-orchestrator:
+    <<: *bot
+    image: alice-orchestrator:${TAG:-local}
+    build:
+      context: ..
+      dockerfile: orchestrator/Dockerfile
+    container_name: alice-orchestrator
+    profiles: [alice]
+    ports: ["127.0.0.1:8816:8816"]
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "8816"
+      DATA_DIR: /data
+      BOT_NAME: Alice
+      SOCKET_MODE: "true"
+      ALLOW_LIVE_SOCKET: ${ALICE_ALLOW_LIVE_SOCKET:-false}
+      SLACK_POST: ${ALICE_SLACK_POST:-false}
+      ORCH_MOCK: ${ALICE_ORCH_MOCK:-true}
+      SLACK_TEAM_ID: ${SLACK_TEAM_ID:-TLOCAL}
+      SLACK_APP_ID: ${ALICE_SLACK_APP_ID:-ALOCAL}
+      BOT_USER_ID: ${ALICE_BOT_USER_ID:-UBOTLOCAL}
+      ALLOWED_CHANNEL_IDS: ${ALLOWED_CHANNEL_IDS:-CLOCAL}
+      ALLOWED_USER_IDS: ${ALLOWED_USER_IDS:-ULOCAL}
+      ADMIN_USER_IDS: ${ADMIN_USER_IDS:-}
+      ALERT_CHANNEL_ID: ${ALICE_ALERT_CHANNEL_ID:-}
+      ALERT_STEP_USD: ${ALICE_ALERT_STEP_USD:-10}
+      BOTS: claude=http://alice-claude:8811,grok=http://alice-grok:8812,gateway=http://alice-opengateway:8813,router=http://alice-openrouter:8814
+      BOT_TOKEN_DIR: /internal
+      MAX_SLACK_CHARS: ${MAX_SLACK_CHARS:-2800}
+    volumes:
+      - alice_orchestrator_data:/data
+      - alice_claude_internal:/internal/claude:ro
+      - alice_grok_internal:/internal/grok:ro
+      - alice_gateway_internal:/internal/gateway:ro
+      - alice_router_internal:/internal/router:ro
+
 volumes:
+  alice_orchestrator_data: {}
+  alice_claude_internal: {}
+  alice_grok_internal: {}
+  alice_gateway_internal: {}
+  alice_router_internal: {}
   alice_claude_data: {}
   alice_grok_data: {}
   alice_gateway_data: {}

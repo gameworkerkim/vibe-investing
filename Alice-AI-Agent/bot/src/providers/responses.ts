@@ -44,7 +44,7 @@ export function responsesAdapter(id: ProviderId, secretId: SecretId, extraBody: 
       model: request.model,
       store: false,
       stream: false,
-      max_output_tokens: request.maxOutputTokens,
+      ...(request.outputUnlimited ? {} : { max_output_tokens: request.maxOutputTokens }),
       instructions: request.instructions,
       input: conversationMessages(request),
       tools: [],

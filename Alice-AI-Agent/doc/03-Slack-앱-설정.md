@@ -1,6 +1,6 @@
-# D3 — Slack 앱 5개 생성 안내 (2026-12-27)
+# 03. Slack 앱 설정
 
-> **문서 상태: 절차 (갱신 2026-12-28).** 활성 봇 4개의 앱은 생성·연결이 끝났다. 다섯 번째(Alice-PM 자리)는 앱이 없으며, Alice로 어떤 앱을 쓸지는 [02](02-개발로드맵-D1-D10.md) §5에서 정한다.
+> **문서 상태: 절차 (갱신 2026-12-28).** 봇 4개의 앱은 생성·연결이 끝났다. Alice는 이미 만들어 둔 `Alice AI Agent`(App ID `A0D0EKA39DJ`)를 쓴다. 권한이 §1 매니페스트와 같은지 확인하고 [05](05-운영-가이드.md) §2대로 연결한다. 아래의 Alice-PM 항목은 만들지 않는다.
 
 목적: Alice 봇 5개(Claude·Grok·Gateway·Router·PM/GPT 보류)에 각각 Slack 앱 하나를 만들고, 봇 컨테이너가 필요로 하는 **ID(비밀 아님)** 와 **토큰(비밀)** 을 어디에 어떻게 넣는지 정리한다.
 이 문서는 절차 안내다. 앱 생성·설치·토큰 발급은 모두 **사용자가 직접** Slack 화면에서 수행한다(영구 자격증명 생성 = 승인 필요 작업). 봇은 이 단계에서 Slack에 연결하지 않는다.
@@ -138,8 +138,8 @@ TTY 대안(에코 없음): `docker compose exec alice-claude node --experimental
 
 ## 8. 검증 결과 (D5–D7)
 
-- **확인됨:** 다른 봇이 쓴 메시지의 `@멘션`도 `app_mention` 이벤트로 온다. Router → Claude 위임을 실연결로 검증했다(doc/01 "위임(handoff) 테스트").
-- **확인됨:** 같은 매니페스트로 앱 4개를 만들고 설치했다(doc/01 "D3 앱 생성 완료").
+- **확인됨:** 다른 봇이 쓴 메시지의 `@멘션`도 `app_mention` 이벤트로 온다. Router → Claude 위임을 실연결로 검증했다(Legacy/01 "위임(handoff) 테스트").
+- **확인됨:** 같은 매니페스트로 앱 4개를 만들고 설치했다(Legacy/01 "D3 앱 생성 완료").
 - 참고: https://docs.slack.dev/reference/app-manifest/ , https://docs.slack.dev/apis/events-api/using-socket-mode/ , https://docs.slack.dev/reference/scopes/connections.write/
 
 ## 9. OWASP 대조 점검표

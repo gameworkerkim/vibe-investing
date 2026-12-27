@@ -12,9 +12,9 @@ Node 24 + `node:sqlite`, 런타임 npm 의존성 0개, 컨테이너는 비루트
 | 봇 | Claude · Grok · Gateway(OpenGateway) · Router(OpenRouter) 4개 운영 중. GPT는 보류(`profiles: held`) |
 | 연결 | Slack Socket Mode(아웃바운드 wss)만. 공유기 포트 개방·공개 호스트명 없음 ([doc/06](../doc/06-네트워크-접속-정책.md)) |
 | 모델 | claude-sonnet-5-6 · grok-4.7 · deepseek-v4.1-flash-santa · kimi-k3.2-flash, 봇별 일일 예산 하드캡 |
-| 테스트 | 110건. SDK가 없으면 109 통과·1 건너뜀(2026-12-28 Node 24.24에서 재확인, Docker 밖). 이전 기록은 Docker에서 110/110 (`--network none`, read-only, non-root) |
+| 테스트 | 117건: 116 통과·1 건너뜀(SDK 없음). 2026-12-28 Node 24.24, Docker 밖 |
 | 보안 | 소스 전체 독립 리뷰(2026-12-27): High 0, Medium 2·Low 7 전부 수정. 커밋·푸시 보안 게이트 적용 |
-| 로드맵 | D1–D7 완료, D8(터널 외부 노출) 정책상 중단·코드 유지, D9 운영 진행 중 — [doc/02](../doc/02-개발로드맵-D1-D10.md) |
+| 로드맵 | D1–D7 완료, D8(터널 외부 노출) 정책상 중단·코드 유지, D9 운영 진행 중 — [doc/02](../doc/02-목표와-로드맵.md) |
 
 ## 아키텍처
 
@@ -64,7 +64,7 @@ docker compose down    # 중지. 볼륨(키·DB)은 남는다. `down -v`는 키�
 docker build -q -t alice-bot-test -f Dockerfile.test . && docker run --rm --network none --read-only --tmpfs /tmp:exec,uid=1000,gid=1000 --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp alice-bot-test
 ```
 
-`@slack/socket-mode` 실SDK 테스트 1건은 `node_modules/@slack/socket-mode`가 있을 때만 실행되고 없으면 skip된다(`npm install`로 받거나 벤더 복사). 나머지 109건은 의존성 없이 돈다. 타입체크는 `npm run typecheck`(호스트 Node 필요).
+`@slack/socket-mode` 실SDK 테스트 1건은 `node_modules/@slack/socket-mode`가 있을 때만 실행되고 없으면 skip된다(`npm install`로 받거나 벤더 복사). 나머지 116건은 의존성 없이 돈다. 타입체크는 `npm run typecheck`(호스트 Node 필요).
 
 ## 구조
 
@@ -77,6 +77,7 @@ docker build -q -t alice-bot-test -f Dockerfile.test . && docker run --rm --netw
 | `src/engine.ts`, `runtime.ts`, `store.ts`, `budget.ts`, `db.ts` | 큐·리스·재시도·DLQ·스레드 락, 예산 원자 예약/정산, 속도제한, 정리 작업 |
 | `src/providers/` | `claude`(Messages) · `openai`/`grok`(Responses) · `opengateway`/`openrouter`(chat/completions, `allow_fallbacks:false`) · `account.ts` 키 유효성/잔액 |
 | `src/commands.ts`, `src/prices.ts` | Slack 명령, `!price` 공개 가격표 조회·할인 알림 |
+| `src/internal.ts`, `src/limits.ts` | Alice 오케스트레이터용 내부 API(사용량 조회, 한도 낮추기, 작업 1건 실행)와 하루 예산 조정. 봇별 서비스 토큰 |
 | `src/dev.ts`, `../runner/` | `!dev` 개발 작업 위임 큐·러너 API(로컬 전용)와 호스트 러너 ([doc/07](../doc/07-Slack-코딩-에이전트-위임-설계.md)) |
 | `src/slack-post.ts`, `src/text.ts` | 답글 게시(이스케이프, `link_names:false`, 마감 15초), 출처 기반 handoff 멘션 |
 | `src/secrets.ts`, `src/security.ts` | AES-256-GCM 비밀 저장(0600), 지문; Host/Origin 검사, CSRF 이중 제출 |
@@ -116,7 +117,7 @@ docker build -q -t alice-bot-test -f Dockerfile.test . && docker run --rm --netw
 - **키**: 8개 비밀의 저장 여부·형식·HMAC 지문 8자. 값은 다시 표시하지 않는다. 저장소는 `DATA_DIR/runtime.secrets.enc`(AES-256-GCM) + 데이터 키 `runtime.secrets.key`(둘 다 0600, `SECRETS_KEY_FILE`로 키 위치 변경 가능). TTY 대안 `npm run secret -- <SECRET_ID>`.
 - **잔액·사용량**: 로컬 장부 `usage_daily`. "공급자 확인"은 `ALLOW_LIVE_KEY_CHECK=true`일 때만 공급자에 GET 1회(OpenRouter만 잔액, 나머지는 키 유효성).
 - **역할**: 버전 저장, 다음 작업부터 적용.
-- **백업**: "백업 만들기" → `BACKUP_DIR/<봇-UTC시각>/`에 SQLite 온라인 복사본 + `runtime.secrets.enc` + `manifest.json`(크기·SHA-256). **데이터 키는 포함하지 않는다.** `BACKUP_KEEP`(7)개만 보관. 복원 절차는 [doc/05 §3](../doc/05-D9-운영-계획.md).
+- **백업**: "백업 만들기" → `BACKUP_DIR/<봇-UTC시각>/`에 SQLite 온라인 복사본 + `runtime.secrets.enc` + `manifest.json`(크기·SHA-256). **데이터 키는 포함하지 않는다.** `BACKUP_KEEP`(7)개만 보관. 복원 절차는 [doc/05 §3](../doc/05-운영-가이드.md).
 - **상태**: 소켓·인그레스·큐·예산 JSON.
 - 응답 헤더: CSP `default-src 'none'; script-src 'self'`, `frame-ancestors 'none'`, nosniff, no-store, COOP/CORP. 변경 요청은 CSRF 토큰(헤더+쿠키) 필수.
 
@@ -147,6 +148,8 @@ docker build -q -t alice-bot-test -f Dockerfile.test . && docker run --rm --netw
 | 예산 | `INPUT_USD_PER_1M` `OUTPUT_USD_PER_1M` `DAILY_BUDGET_USD` `DAILY_TOKEN_LIMIT` `DAILY_CALL_LIMIT` `MAX_OUTPUT_TOKENS` `USER_PER_MINUTE_LIMIT` | — / 50 / 1200 / 5 | 실호출 전 전부 필요 |
 | 위임 | `HANDOFF_TARGETS` `HANDOFF_ACCEPT_BOT_IDS` | 비움 | alias=봇 사용자 ID / 받아들일 bot_id |
 | 가격 | `PRICE_LOOKUP` `PRICE_CACHE_MIN` `PRICE_ALERT_MIN_DISCOUNT` `PRICE_ALERT_INPUT_USD_PER_1M` `PRICE_ALERT_OUTPUT_USD_PER_1M` | true / 60 / 30 / 1 / 4 | `!price` 동작·알림 기준 |
+| 길이·시간 | `MAX_INPUT_CHARS` `MAX_OUTPUT_TOKENS` `MODEL_MAX_OUTPUT_TOKENS` `MAX_SLACK_CHARS` `PROVIDER_TIMEOUT_MS` | 3000 / 1200 / — / 2800 / 60000 | `MAX_OUTPUT_TOKENS=unlimited`면 우리 상한을 보내지 않는다. 이때 모델 최대 출력은 필수 |
+| 내부 API | `INTERNAL_DIR` `INTERNAL_MAX_INPUT_CHARS` | 비움 / 100000 | 비우면 경로가 없다. compose는 `/internal` |
 | 백업 | `BACKUP_DIR` `BACKUP_KEEP` | `DATA_DIR/backups` / 7 | 백업 위치·보관 개수 |
 | 개발 위임 | `DEV_QUEUE` `DEV_REPOS` `DEV_AGENTS` `DEV_DAILY_JOBS` `DEV_MAX_RUNNING` `DEV_JOB_TIMEOUT_MIN` | false / (없음) / echo / 100 / 10 / 30 | `!dev` 큐 소유 봇, 허용 저장소(`별칭=https://github.com/…`), 허용 에이전트, 상한. 러너 토큰은 `DATA_DIR/runner.token`(봇이 생성, 0600) |
 | 원격 | `ACCESS_PORT` `ACCESS_TEAM_DOMAIN` `ACCESS_AUD` `ACCESS_ALLOWED_EMAILS` | 비움 | 전부 있어야 원격 리스너. 현재 미사용 |
@@ -154,11 +157,11 @@ docker build -q -t alice-bot-test -f Dockerfile.test . && docker run --rm --netw
 
 ## 운영 메모
 
-- **백업**: 주 1회 + 역할 변경 직후 대시보드에서 생성. 백업 볼륨 분리와 키 파일 분리는 승인 후 적용 예정 — [doc/05](../doc/05-D9-운영-계획.md).
+- **백업**: 주 1회 + 역할 변경 직후 대시보드에서 생성. 백업 볼륨 분리와 키 파일 분리는 승인 후 적용 예정 — [doc/05](../doc/05-운영-가이드.md).
 - **로그**: `docker logs <컨테이너>`. JSON 한 줄, ID·사유·토큰 수만 기록되고 메시지 본문·비밀은 없다.
 - **재기동**: `docker compose build -q && docker compose up -d` — 볼륨은 유지, 스위치는 `.env` 그대로.
 - **네트워크**: 인바운드 0 원칙과 공유기·macOS 점검표는 [doc/06](../doc/06-네트워크-접속-정책.md).
 
 ## 문서
 
-[`../doc/`](../doc/README.md): 01 기획 · 02 로드맵 D1–D10 · 03 Slack 앱 생성 안내(OWASP 대조표) · 04 D8 터널·Access(보류) · 05 D9 운영(백업·로그·예산·게이트) · 06 네트워크 접속 정책 · 07 코딩 에이전트 위임 · 08 구조 기준 · 09 상세 명세 · 10 모델 위임 정책 · 11 S0 확인표.
+[`../doc/`](../doc/README.md)에서 읽는 순서를 본다.

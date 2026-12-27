@@ -82,6 +82,7 @@ export function buildProviderRequest(
     question,
     noPriorContext,
     maxOutputTokens: config.maxOutputTokens,
+    outputUnlimited: config.outputUnlimited,
   };
 }
 
