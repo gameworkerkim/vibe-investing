@@ -1,4 +1,4 @@
-# Alice AI Agent — iMac에서 돌아가는 멀티 LLM Slack 에이전트
+# Alice AI Agent — 홈PC에서 돌아가는 멀티 LLM Slack 에이전트
 
 집 iMac 한 대에서 Slack 봇 4개를 운영한다. 봇 하나가 LLM 공급자 하나(Anthropic · xAI · OpenGateway · OpenRouter)를 맡고, 각자 컨테이너·SQLite·예산·역할을 따로 가진다. Slack에서 봇을 멘션하면 그 봇만 답하고, 봇 사이 위임은 명시적 명령으로만 일어난다. 외부에서 들어오는 연결은 없다(Slack Socket Mode, 아웃바운드만).
 
