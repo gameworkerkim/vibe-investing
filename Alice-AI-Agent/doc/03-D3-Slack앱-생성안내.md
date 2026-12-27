@@ -1,5 +1,7 @@
 # D3 — Slack 앱 5개 생성 안내 (2026-12-27)
 
+> **문서 상태: 절차 (갱신 2026-12-28).** 활성 봇 4개의 앱은 생성·연결이 끝났다. 다섯 번째(Alice-PM 자리)는 앱이 없으며, Alice로 어떤 앱을 쓸지는 [02](02-개발로드맵-D1-D10.md) §5에서 정한다.
+
 목적: Alice 봇 5개(Claude·Grok·Gateway·Router·PM/GPT 보류)에 각각 Slack 앱 하나를 만들고, 봇 컨테이너가 필요로 하는 **ID(비밀 아님)** 와 **토큰(비밀)** 을 어디에 어떻게 넣는지 정리한다.
 이 문서는 절차 안내다. 앱 생성·설치·토큰 발급은 모두 **사용자가 직접** Slack 화면에서 수행한다(영구 자격증명 생성 = 승인 필요 작업). 봇은 이 단계에서 Slack에 연결하지 않는다.
 
@@ -62,12 +64,13 @@ settings:
    - **App-Level Tokens** → Generate Token and Scopes → 이름 `socket` → scope `connections:write` 추가 → Generate → `xapp-…` 복사 → 대시보드 `SLACK_APP_TOKEN`.
 3. **Install App** (또는 OAuth & Permissions → Install to Workspace) → 권한 화면에서 Allow → `Bot User OAuth Token` `xoxb-…` 복사 → 대시보드 `SLACK_BOT_TOKEN`.
    - 설치는 워크스페이스에 영구 권한을 만드는 행위다. 워크스페이스 관리자가 앱 설치 승인을 요구하면 그 절차를 따른다.
-4. **Bot User ID(멤버 ID)**: Slack 앱에서 해당 봇을 멘션하거나 Apps 목록에서 열기 → 프로필 → `⋯` → **Copy member ID** → `U…` → `.env`의 `*_BOT_USER_ID`와 `HANDOFF_TARGETS`.
+4. **Bot User ID(`U…`)와 Bot ID(`B…`)**: 봇이 직접 조회한 값을 쓴다. Slack 프로필의 "Copy member ID"는 쓰지 않는다. D5에서 실제 ID와 다른 값이 복사됐다.
+   - 토큰 저장(4절) 후 그 봇만 `*_ALLOW_LIVE_SOCKET=true`로 재기동한다(D5 승인 단계).
+   - iMac에서 `http://127.0.0.1:<봇 포트>/api/admin/slack/identity`를 연다. 토큰 없이 ID만 돌려준다.
+   - `botUserId` → `*_BOT_USER_ID`와 `HANDOFF_TARGETS`, `botId` → 다른 봇들의 `HANDOFF_ACCEPT_BOT_IDS`.
+   - 재기동 후 다시 열어 `matches: true`를 확인한다. `live_socket_blocked`가 나오면 소켓 스위치가 닫힌 상태다.
 5. **채널 초대**: 작업 채널에서 `/invite @Alice-Claude`. 초대되지 않은 채널에서는 `chat:write`로 답글을 쓸 수 없다(의도된 제한).
-6. **Bot ID(`B…`)**: 매니페스트 화면에는 없다. 두 방법 중 하나.
-   - D5 첫 실연결 때 대시보드 상태의 소켓 로그에서 읽는다(미구현, D5에서 `auth.test` 조회 버튼을 붙일 예정). 또는
-   - Slack에서 그 봇이 쓴 메시지를 `⋯ → Copy link`로 열어 보지 말고, **다른 봇 컨테이너**가 수신한 이벤트의 `bot_id`를 확인한다(D5 로그).
-   - D3 단계에서는 비워 두어도 된다: `HANDOFF_ACCEPT_BOT_IDS`가 비어 있으면 봇 발신 handoff를 받지 않을 뿐 다른 기능은 정상이다.
+6. `HANDOFF_ACCEPT_BOT_IDS`는 비워 두어도 된다. 봇 발신 handoff를 받지 않을 뿐 다른 기능은 정상이다.
 
 ## 3. 공통 ID 찾기
 
@@ -107,7 +110,9 @@ TTY 대안(에코 없음): `docker compose exec alice-claude node --experimental
 | `ADMIN_USER_IDS` | `U…` | `!role set` `!stop` `!start` 허용자. 비우면 변경 명령 전부 거절 |
 | `CLAUDE_SLACK_APP_ID` / `CLAUDE_BOT_USER_ID` | `A…` / `U…` | 봇별 5쌍 (GROK_, GATEWAY_, ROUTER_, GPT_) |
 | `HANDOFF_TARGETS` | `claude=U…,grok=U…,gateway=U…,router=U…,gpt=U…` | 모든 봇이 같은 값. `!handoff` 멘션용 |
-| `HANDOFF_ACCEPT_BOT_IDS` | `B…,B…` | 다른 봇의 Bot ID. D5에서 채움 |
+| `HANDOFF_ACCEPT_BOT_IDS` | `B…,B…` | 다른 봇의 Bot ID. 2절 4번의 `identity` 조회로 채움 |
+
+실연결 스위치(`*_ALLOW_LIVE_SOCKET`, `*_SLACK_POST`, `*_PROVIDER_MOCK`, `*_ALLOW_LIVE_PROVIDER`), 단가(`*_INPUT_USD_PER_1M`, `*_OUTPUT_USD_PER_1M`), 한도(`*_DAILY_BUDGET_USD`, `*_DAILY_TOKEN_LIMIT`, `*_DAILY_CALL_LIMIT`), `DEV_*`는 [`bot/compose.env.example`](../bot/compose.env.example)이 기준이다. 여는 순서는 6절을 따른다.
 
 `.env`는 `.gitignore`에 있다. ID는 비밀이 아니지만 레포에 커밋할 이유도 없다.
 
@@ -116,8 +121,8 @@ TTY 대안(에코 없음): `docker compose exec alice-claude node --experimental
 1. (사용자) 앱 5개 생성·설치·토큰 발급 — 위 2절. 각 설치는 승인 행위.
 2. (사용자) `bot/.env` 채우기 — 5절.
 3. **D4** compose up, 모의 모드(`ALLOW_LIVE_SOCKET=false`, `PROVIDER_MOCK=true`). Slack·공급자 연결 없음.
-4. (사용자) 대시보드로 키 15개 + 공급자 키 4개 입력 — 4절.
-5. **D5** 봇 1개(권장: Alice-Router, 가장 저렴)만 `ALLOW_LIVE_SOCKET=true`로 소켓 연결 → `!status` 멘션 테스트(모델 호출 없음) → `SLACK_POST=true`로 답글 확인 → Bot ID 수집.
+4. (사용자) 대시보드로 활성 봇 4개의 키 16개 입력(Slack 3종 × 4 + 공급자 키 1개 × 4) — 4절. Alice를 연결할 때 Slack 3종이 추가된다.
+5. **D5** 봇 1개(권장: Alice-Router, 가장 저렴)만 `ALLOW_LIVE_SOCKET=true`로 소켓 연결 → `!status` 멘션 테스트(모델 호출 없음) → `SLACK_POST=true`로 답글 확인. Bot User ID·Bot ID는 소켓을 연 뒤 `identity`로 확인한다.
 6. **D6** 단가 입력 후 `PROVIDER_MOCK=false` + `ALLOW_LIVE_PROVIDER=true`로 실모델 1회.
 7. 나머지 봇 반복. GPT는 429 원인 확인 전까지 보류.
 
@@ -131,15 +136,15 @@ TTY 대안(에코 없음): `docker compose exec alice-claude node --experimental
 | Alice-Router | | | ☐ | ☐ | ☐ | ☐ | ☐ |
 | Alice-PM (보류) | | | ☐ | ☐ | ☐ | ☐ | ☐ |
 
-## 8. 미확인 사항 (D5에서 검증)
+## 8. 검증 결과 (D5–D7)
 
-- 다른 봇이 쓴 메시지의 `@멘션`이 `app_mention` 이벤트로 오는지. Slack은 봇 메시지 멘션도 이벤트를 보내는 것으로 알려져 있으나 실연결로 확인해야 한다. 안 오면 `!handoff`는 "사용자가 직접 전달" 모드로만 동작한다.
-- 매니페스트가 Slack 쪽 검증을 그대로 통과하는지(필드명은 공식 app-manifest 참조 기준).
+- **확인됨:** 다른 봇이 쓴 메시지의 `@멘션`도 `app_mention` 이벤트로 온다. Router → Claude 위임을 실연결로 검증했다(doc/01 "위임(handoff) 테스트").
+- **확인됨:** 같은 매니페스트로 앱 4개를 만들고 설치했다(doc/01 "D3 앱 생성 완료").
 - 참고: https://docs.slack.dev/reference/app-manifest/ , https://docs.slack.dev/apis/events-api/using-socket-mode/ , https://docs.slack.dev/reference/scopes/connections.write/
 
 ## 9. OWASP 대조 점검표
 
-기준: OWASP Top 10 (2021), ASVS 4.0.3, Secrets Management Cheat Sheet, Secure Headers Project. 대상: `bot/` 패키지 + 이 절차.
+기준: OWASP Top 10 (2021), ASVS 4.0.3, Secrets Management Cheat Sheet, Secure Headers Project. 대상: `bot/` 패키지 + 이 절차. 이후 판(ASVS 5.0 등)과는 **대조하지 않았다**. 항목 번호가 다르므로 아래 번호를 그대로 옮기지 않는다.
 상태: ✅ 구현·테스트됨 / 🟡 부분 / ⏳ 뒤 단계 / ➖ 해당 없음(운영 절차)
 
 | 항목 | 기준 | 적용 | 상태 |

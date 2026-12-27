@@ -12,7 +12,7 @@ Node 24 + `node:sqlite`, 런타임 npm 의존성 0개, 컨테이너는 비루트
 | 봇 | Claude · Grok · Gateway(OpenGateway) · Router(OpenRouter) 4개 운영 중. GPT는 보류(`profiles: held`) |
 | 연결 | Slack Socket Mode(아웃바운드 wss)만. 공유기 포트 개방·공개 호스트명 없음 ([doc/06](../doc/06-네트워크-접속-정책.md)) |
 | 모델 | claude-sonnet-5-6 · grok-4.7 · deepseek-v4.1-flash-santa · kimi-k3.2-flash, 봇별 일일 예산 하드캡 |
-| 테스트 | 110/110 (Docker, `--network none`, read-only, non-root) |
+| 테스트 | 110건. SDK가 없으면 109 통과·1 건너뜀(2026-12-28 Node 24.24에서 재확인, Docker 밖). 이전 기록은 Docker에서 110/110 (`--network none`, read-only, non-root) |
 | 보안 | 소스 전체 독립 리뷰(2026-12-27): High 0, Medium 2·Low 7 전부 수정. 커밋·푸시 보안 게이트 적용 |
 | 로드맵 | D1–D7 완료, D8(터널 외부 노출) 정책상 중단·코드 유지, D9 운영 진행 중 — [doc/02](../doc/02-개발로드맵-D1-D10.md) |
 
@@ -64,7 +64,7 @@ docker compose down    # 중지. 볼륨(키·DB)은 남는다. `down -v`는 키�
 docker build -q -t alice-bot-test -f Dockerfile.test . && docker run --rm --network none --read-only --tmpfs /tmp:exec,uid=1000,gid=1000 --cap-drop ALL --security-opt no-new-privileges -e HOME=/tmp alice-bot-test
 ```
 
-`@slack/socket-mode` 실SDK 테스트 1건은 `node_modules/@slack/socket-mode`가 있을 때만 실행되고 없으면 skip된다(`npm install`로 받거나 벤더 복사). 나머지 103건은 의존성 없이 돈다. 타입체크는 `npm run typecheck`(호스트 Node 필요).
+`@slack/socket-mode` 실SDK 테스트 1건은 `node_modules/@slack/socket-mode`가 있을 때만 실행되고 없으면 skip된다(`npm install`로 받거나 벤더 복사). 나머지 109건은 의존성 없이 돈다. 타입체크는 `npm run typecheck`(호스트 Node 필요).
 
 ## 구조
 
@@ -161,4 +161,4 @@ docker build -q -t alice-bot-test -f Dockerfile.test . && docker run --rm --netw
 
 ## 문서
 
-[`../doc/`](../doc/README.md): 01 기획 · 02 로드맵 D1–D10 · 03 Slack 앱 생성 안내(OWASP 대조표) · 04 D8 터널·Access(보류) · 05 D9 운영(백업·로그·예산·게이트) · 06 네트워크 접속 정책.
+[`../doc/`](../doc/README.md): 01 기획 · 02 로드맵 D1–D10 · 03 Slack 앱 생성 안내(OWASP 대조표) · 04 D8 터널·Access(보류) · 05 D9 운영(백업·로그·예산·게이트) · 06 네트워크 접속 정책 · 07 코딩 에이전트 위임 · 08 구조 기준 · 09 상세 명세 · 10 모델 위임 정책 · 11 S0 확인표.
