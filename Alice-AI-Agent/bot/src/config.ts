@@ -63,6 +63,12 @@ export type LocalConfig = {
   accessTeamDomain: string;
   accessAud: string;
   accessAllowedEmails: Set<string>;
+  // `!price`: keyless catalog lookup on command only.
+  priceLookup: boolean;
+  priceCacheMin: number;
+  priceAlertMinDiscount: number;
+  priceAlertInputUsdPer1M: number;
+  priceAlertOutputUsdPer1M: number;
   inputUsdPer1M: number | null;
   outputUsdPer1M: number | null;
   dailyBudgetUsd: number | null;
@@ -209,6 +215,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): LocalConfig {
     accessTeamDomain: parseTeamDomain(env.ACCESS_TEAM_DOMAIN),
     accessAud: parseAud(env.ACCESS_AUD),
     accessAllowedEmails: new Set([...parseList(env.ACCESS_ALLOWED_EMAILS || "")].map((e) => e.toLowerCase())),
+    priceLookup: flag(env.PRICE_LOOKUP, true),
+    priceCacheMin: parsePositiveInt(env.PRICE_CACHE_MIN, 60),
+    priceAlertMinDiscount: parsePositiveInt(env.PRICE_ALERT_MIN_DISCOUNT, 30),
+    priceAlertInputUsdPer1M: parseOptionalNumber(env.PRICE_ALERT_INPUT_USD_PER_1M) ?? 1,
+    priceAlertOutputUsdPer1M: parseOptionalNumber(env.PRICE_ALERT_OUTPUT_USD_PER_1M) ?? 4,
     inputUsdPer1M: parseOptionalNumber(first(env.INPUT_USD_PER_1M, env.OPENAI_INPUT_USD_PER_1M)),
     outputUsdPer1M: parseOptionalNumber(first(env.OUTPUT_USD_PER_1M, env.OPENAI_OUTPUT_USD_PER_1M)),
     dailyBudgetUsd: parseOptionalNumber(env.DAILY_BUDGET_USD),

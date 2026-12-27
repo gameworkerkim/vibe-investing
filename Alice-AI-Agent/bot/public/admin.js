@@ -25,7 +25,7 @@ function renderKeys(status) {
     const del = k.present ? `<button type="button" data-del="${k.id}">삭제</button>` : "";
     return `<tr class="${cls}"><td>${k.id}</td><td>${PURPOSE[k.id] || ""}</td><td>${saved}</td><td>${fmt}</td><td>${fp}</td><td>${del}</td></tr>`;
   });
-  $("keys").querySelector("tbody").innerHTML = rows.join("");
+  $("keys").querySelector("tbody").innerHTML = rows.join(""); // security-ok: ids/fingerprints are server-enumerated constants, no user input
   // Remote (Access) session: the server never serves key routes here; hide the UI too.
   for (const el of document.querySelectorAll(".local-only")) el.hidden = status.remote === true;
   $("remoteBadge").hidden = status.remote !== true;
@@ -47,7 +47,7 @@ async function refresh() {
   $("status").textContent = JSON.stringify(status, null, 2);
   const usage = await (await fetch("/api/admin/usage", { credentials: "same-origin" })).json();
   const body = (usage.days || []).map((d) => `<tr><td>${d.date_kst}</td><td>${d.calls}</td><td>${d.tokens}</td><td>${Number(d.reserved_usd).toFixed(4)}</td><td>${Number(d.actual_usd).toFixed(4)}</td></tr>`);
-  $("usage").querySelector("tbody").innerHTML = body.length ? body.join("") : '<tr><td colspan="5" class="muted">기록 없음</td></tr>';
+  $("usage").querySelector("tbody").innerHTML = body.length ? body.join("") : '<tr><td colspan="5" class="muted">기록 없음</td></tr>'; // security-ok: numeric/date fields from the local ledger
 }
 async function post(path, body) {
   const res = await fetch(path, {

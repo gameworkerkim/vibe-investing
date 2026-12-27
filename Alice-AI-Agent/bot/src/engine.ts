@@ -28,8 +28,10 @@ import {
   msgUsage,
 } from "./messages.ts";
 import { buildProviderRequest, callProvider, getAdapter, isModelCallError } from "./providers/index.ts";
+import { clampRetryAfterSec } from "./providers/types.ts";
 import { buildInstructions, type ActiveRole } from "./role.ts";
 import { isStartCommand, parseCommand, runCommand } from "./commands.ts";
+import { priceCommand, sharedPriceCache, type PriceCache } from "./prices.ts";
 import { getSecret, type SecretStore } from "./secrets.ts";
 import { postThreadReply } from "./slack-post.ts";
 import { isSetupQuestion, looksLikeSecret } from "./setup.ts";
@@ -54,14 +56,24 @@ export type RuntimeState = {
   botEnabled: boolean;
   secrets: SecretStore;
   role: ActiveRole;
+  // Test seam for `!price`; the shared process cache otherwise.
+  priceCache?: PriceCache;
 };
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+// Only a reply produced by the `!handoff` command may carry a live leading
+// mention. Jobs authored by another bot never parse as commands (events.ts
+// refuses them), so model output and bot-relayed text can never re-mention a
+// bot: the relay chain is user -> bot A -> bot B and stops there.
+export function isHandoffRelay(job: Pick<QueueJob, "question">): boolean {
+  return parseCommand(job.question)?.name === "handoff";
+}
+
 function backoffMs(config: LocalConfig, attempt: number, retryAfterSec?: number): number {
-  if (retryAfterSec && retryAfterSec > 0) return retryAfterSec * 1000;
+  if (retryAfterSec && retryAfterSec > 0) return clampRetryAfterSec(retryAfterSec) * 1000;
   return config.retryBaseMs * 2 ** attempt;
 }
 
@@ -185,6 +197,7 @@ async function postAndClassify(
     channelId: job.channelId,
     rootTs: job.rootTs,
     text,
+    allowLeadingMention: isHandoffRelay(job),
   });
   if (posted.kind === "sent") {
     saveTurn(state.db, job, text, Date.now(), state.config.contextTtlMs);
@@ -313,6 +326,9 @@ export async function processJob(
         reply = usageMessage;
       } else if (looksLikeSecret(job.question)) {
         reply = MSG_SECRET_IN_CHAT;
+      } else if (parseCommand(job.question)?.name === "price") {
+        const command = parseCommand(job.question)!;
+        reply = await priceCommand(state.config, command.name === "price" ? command.family : "all", state.priceCache ?? sharedPriceCache(), Date.now());
       } else if (parseCommand(job.question)) {
         reply = runCommand(state, job, parseCommand(job.question)!, Date.now());
       } else if (isSetupQuestion(job.question)) {
@@ -334,7 +350,7 @@ export async function processJob(
             );
             return {
               outcome: "retry",
-              delaySeconds: generated.retryAfterSec && generated.retryAfterSec > 0 ? generated.retryAfterSec : 2,
+              delaySeconds: generated.retryAfterSec && generated.retryAfterSec > 0 ? clampRetryAfterSec(generated.retryAfterSec) : 2,
               countAttempt: true,
             };
           }

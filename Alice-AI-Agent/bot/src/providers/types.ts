@@ -53,10 +53,20 @@ export function usageFrom(input: unknown, output: unknown): { inputTokens: numbe
   };
 }
 
+// A provider, or anything between us and it, may send an absurd Retry-After.
+// The bot's single worker sleeps or requeues on this value, so it is capped:
+// an unclamped header could park the whole bot for hours.
+export const MAX_RETRY_AFTER_SEC = 60;
+
+export function clampRetryAfterSec(seconds: number): number {
+  if (Number.isNaN(seconds) || seconds <= 0) return 1;
+  return Math.min(MAX_RETRY_AFTER_SEC, Math.max(1, Math.ceil(seconds)));
+}
+
 export function retryAfterSeconds(header: string | null): number | undefined {
   if (!header) return undefined;
   const parsed = Number(header);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+  return Number.isFinite(parsed) && parsed > 0 ? clampRetryAfterSec(parsed) : undefined;
 }
 
 export function classifyByStatus(

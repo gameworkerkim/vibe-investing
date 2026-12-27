@@ -43,7 +43,7 @@ K-Verified iMac 후보 런타임 + p0 commit-before-ack 인그레스 + 5개 공�
 - 관리자는 `ADMIN_USER_IDS`. 비어 있으면 변경 명령 전부 거절(닫힘 기본).
 - 명령은 공급자·모델·예산·허용 목록을 바꿀 수 없다.
 - **handoff 전달**: `HANDOFF_TARGETS=grok=U…,router=U…`가 있으면 답글 첫 줄이 `<@대상봇> [handoff A → B, from <@사용자>]`가 되어 대상 봇의 멘션이 된다. 없으면 사용자가 직접 보낼 텍스트만 돌려준다.
-- **handoff 수신**: 받는 봇은 `HANDOFF_ACCEPT_BOT_IDS`에 있는 bot_id의 메시지만 잡으로 받고, 봇이 보낸 메시지의 명령(`!…`)은 항상 무시한다. 따라서 봇끼리 명령을 주고받는 루프는 생기지 않는다. 두 변수 모두 D3에서 Slack 앱 ID가 나온 뒤 채운다.
+- **handoff 수신**: 받는 봇은 `HANDOFF_ACCEPT_BOT_IDS`에 있는 bot_id의 메시지만 잡으로 받고, 봇이 보낸 메시지의 명령(`!…`)은 항상 무시한다. 따라서 봇끼리 명령을 주고받는 루프는 생기지 않는다. 살아 있는 선두 멘션은 `!handoff` 명령이 만든 답글에만 허용되고(출처 기준, 텍스트 모양 기준이 아님), 모델이 생성한 답글과 봇이 보낸 메시지에 대한 답글은 멘션이 항상 이스케이프된다. 따라서 모델 출력이 다른 봇을 다시 부르는 릴레이 루프도 생기지 않는다. 공급자·Slack의 `Retry-After`는 60초로 상한을 둔다. 두 변수 모두 D3에서 Slack 앱 ID가 나온 뒤 채운다.
 
 ## 키 설정 대시보드 (`/admin`, 127.0.0.1 전용)
 
@@ -92,3 +92,8 @@ docker compose down
 `config.example.env` 참조. 스위치 기본값: `PROVIDER_MOCK=true`, `ALLOW_LIVE_PROVIDER=false`, `BOT_ENABLED=false`,
 `ALLOW_LIVE_SOCKET=false`, `SLACK_POST=false`, `ALLOW_LIVE_KEY_CHECK=false`.
 실호출 조건: `PROVIDER_MOCK=false` **그리고** `ALLOW_LIVE_PROVIDER=true` **그리고** 단가·예산·`MAX_OUTPUT_TOKENS` 모두 설정.
+
+
+## `!price` — 공개 가격표 조회·할인 알림
+
+`@봇 !price [claude|gpt|deepseek|qwen|kimi]` (또는 `!가격`). OpenRouter·OpenGateway의 공개 모델 목록(키 불필요)에서 계열별 최저가와 할인(정가 대비 `PRICE_ALERT_MIN_DISCOUNT`% 이상, claude/gpt가 `PRICE_ALERT_*_USD_PER_1M` 이하)을 🔔로 알립니다. 명령 때만 조회하고 `PRICE_CACHE_MIN`분 캐시합니다. `PRICE_LOOKUP=false`로 끕니다.

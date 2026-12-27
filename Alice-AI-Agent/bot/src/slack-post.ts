@@ -1,4 +1,5 @@
 import type { LocalConfig } from "./config.ts";
+import { clampRetryAfterSec } from "./providers/types.ts";
 import { toSafeSlackText } from "./text.ts";
 import type { ErrorClass } from "./types.ts";
 
@@ -31,13 +32,17 @@ function classifySlackError(error: string | undefined): ErrorClass {
 }
 
 // Replies are posted as escaped text so model output can never ping anyone.
-// The one exception is a handoff relay: a reply that starts with a mention of a
-// bot listed in HANDOFF_TARGETS keeps that single mention live, so the other
-// bot receives an app_mention. Everything after it is still escaped.
+// The one exception is a handoff relay: when the caller says the reply came
+// from a `!handoff` command (allowLeadingMention), a leading mention of a bot
+// listed in HANDOFF_TARGETS keeps that single mention live, so the other bot
+// receives an app_mention. Everything after it is still escaped. The decision
+// is made from the job's provenance, never from the text itself: otherwise a
+// model reply that merely starts with "<@bot>" would relay to another bot and
+// two bots could drive each other until their daily caps.
 const LEADING_MENTION = /^<@([UWB][A-Z0-9]{2,31})>(?=\s|$)/;
 
-export function renderSlackText(text: string, config: LocalConfig): string {
-  const lead = text.match(LEADING_MENTION);
+export function renderSlackText(text: string, config: LocalConfig, allowLeadingMention = false): string {
+  const lead = allowLeadingMention ? text.match(LEADING_MENTION) : null;
   if (lead) {
     const id = lead[1];
     const allowed = [...config.handoffTargets.values()].includes(id);
@@ -55,6 +60,8 @@ export async function postThreadReply(options: {
   channelId: string;
   rootTs: string;
   text: string;
+  /** True only for a reply produced by the `!handoff` command (see renderSlackText). */
+  allowLeadingMention?: boolean;
 }): Promise<SlackPostResult> {
   if (!options.config.slackPost) {
     return { kind: "rejected", errorClass: "config" };
@@ -64,7 +71,7 @@ export async function postThreadReply(options: {
   }
 
   slackPostCount += 1;
-  const safeText = renderSlackText(options.text, options.config);
+  const safeText = renderSlackText(options.text, options.config, options.allowLeadingMention === true);
   let response: Response;
   try {
     response = await fetch(`${options.config.slackApiBase}/chat.postMessage`, {
@@ -92,7 +99,7 @@ export async function postThreadReply(options: {
     return {
       kind: "rejected",
       errorClass: "rate_limit",
-      retryAfterSec: Number.isFinite(retryAfter) ? retryAfter : 1,
+      retryAfterSec: clampRetryAfterSec(retryAfter),
     };
   }
 

@@ -3,6 +3,7 @@ import { rmSync } from "node:fs";
 import { describe, test } from "node:test";
 import { DEFAULT_API_BASE, PROVIDER_IDS, hardCapEstablished, liveCallsAllowed } from "../src/config.ts";
 import { ANTHROPIC_VERSION } from "../src/providers/claude.ts";
+import { MAX_RETRY_AFTER_SEC, clampRetryAfterSec, retryAfterSeconds } from "../src/providers/types.ts";
 import {
   buildProviderRequest,
   callProvider,
@@ -204,6 +205,11 @@ describe("callProvider gates", () => {
       callProvider({ config, apiKey: "k", request, fetchImpl: async () => new Response("{}", { status: 429, headers: { "retry-after": "3" } }) }),
       (e: unknown) => isModelCallError(e) && e.errorClass === "rate_limit" && e.retryAfterSec === 3 && e.dispatched === true,
     );
+    // an absurd Retry-After is clamped so the single worker never sleeps for hours
+    await assert.rejects(
+      callProvider({ config, apiKey: "k", request, fetchImpl: async () => new Response("{}", { status: 429, headers: { "retry-after": "86400" } }) }),
+      (e: unknown) => isModelCallError(e) && e.errorClass === "rate_limit" && e.retryAfterSec === MAX_RETRY_AFTER_SEC,
+    );
     // network failure after dispatch is transient and dispatched (not refundable)
     await assert.rejects(
       callProvider({ config, apiKey: "k", request, fetchImpl: async () => { throw new TypeError("fetch failed"); } }),
@@ -233,5 +239,21 @@ describe("callProvider gates", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("Retry-After clamp", () => {
+  test("header values are parsed, rounded up and capped", () => {
+    assert.equal(MAX_RETRY_AFTER_SEC, 60);
+    assert.equal(retryAfterSeconds("7"), 7);
+    assert.equal(retryAfterSeconds("0.2"), 1);
+    assert.equal(retryAfterSeconds("86400"), 60);
+    assert.equal(retryAfterSeconds("1e9"), 60);
+    assert.equal(retryAfterSeconds("Wed, 21 Oct 2026 07:28:00 GMT"), undefined);
+    assert.equal(retryAfterSeconds("-5"), undefined);
+    assert.equal(retryAfterSeconds(null), undefined);
+    assert.equal(clampRetryAfterSec(Number.NaN), 1);
+    assert.equal(clampRetryAfterSec(Number.POSITIVE_INFINITY), 60);
+    assert.equal(clampRetryAfterSec(59.1), 60);
   });
 });

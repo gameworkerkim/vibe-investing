@@ -4,6 +4,7 @@
 // every mutating command is refused (fail closed). Commands never reach the
 // provider and never change provider, model, budget or allowlists.
 import { usageSnapshot } from "./budget.ts";
+import { parseFamilyArg, type Family } from "./prices.ts";
 import { PROVIDER_IDS, hardCapEstablished, liveCallsAllowed, type LocalConfig, type ProviderId } from "./config.ts";
 import { setBotEnabled } from "./bot-flag.ts";
 import type { RuntimeState } from "./engine.ts";
@@ -21,6 +22,7 @@ export type Command =
   | { name: "handoff"; target: string; text: string }
   | { name: "stop" }
   | { name: "start" }
+  | { name: "price"; family: Family | "all" }
   | { name: "unknown"; word: string };
 
 export const MAX_HANDOFF_CHARS = 2000;
@@ -98,6 +100,13 @@ export function parseCommand(question: string): Command | null {
     case "start":
     case "시작":
       return { name: "start" };
+    case "price":
+    case "prices":
+    case "가격": {
+      const family = parseFamilyArg(rest[0]);
+      if (family === null) return { name: "unknown", word: `${word} ${rest[0]}` };
+      return { name: "price", family };
+    }
     default:
       return { name: "unknown", word };
   }
@@ -111,6 +120,7 @@ export function helpText(config: LocalConfig): string {
     "!role set <본문> — 역할 새 버전 저장 (관리자)",
     "!handoff <claude|grok|gateway|router|gpt> <지시> — 다른 봇에게 넘길 멘션 작성",
     "!stop / !start — 이 봇 일시 중지 / 재개 (관리자)",
+    "!price [claude|gpt|deepseek|qwen|kimi] — OpenRouter·OpenGateway 공개 가격표에서 저가·할인 모델 조회 (키·비용 없음)",
     "명령은 모델을 호출하지 않으며 공급자·모델·예산·허용 목록은 바꾸지 못합니다.",
   ].join("\n");
 }
@@ -206,6 +216,10 @@ export function runCommand(state: RuntimeState, job: QueueJob, command: Command,
       if (state.botEnabled) return `${config.botName}은(는) 이미 동작 중입니다.`;
       setBotEnabled(state, true);
       return `${config.botName}을(를) 재개했습니다.`;
+    }
+    case "price": {
+      // Async (network); the engine runs priceCommand before reaching here.
+      return "가격 조회는 비동기로 처리됩니다.";
     }
     case "unknown":
       return `알 수 없는 명령 "!${command.word}".\n${helpText(config)}`;

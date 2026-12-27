@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { describe, test } from "node:test";
 import { handoffText, parseCommand, isStartCommand } from "../src/commands.ts";
 import { renderSlackText } from "../src/slack-post.ts";
 import { loadConfig } from "../src/config.ts";
-import { processJob, type RuntimeState } from "../src/engine.ts";
+import { isHandoffRelay, processJob, type RuntimeState } from "../src/engine.ts";
 import { parseSlackEvent } from "../src/events.ts";
 import { SlackIngress } from "../src/ingress/receiver.ts";
 import { getMockModelDispatchCount } from "../src/providers/index.ts";
@@ -244,14 +246,72 @@ describe("commands over the local chat API", () => {
 
 describe("handoff relay keeps exactly one live mention", () => {
   const cfg = loadConfig({ PROVIDER: "claude", HANDOFF_TARGETS: "grok=UGROKBOT", MAX_SLACK_CHARS: "200" });
-  test("a leading mention of a configured handoff target is not escaped, the rest is", () => {
-    const out = renderSlackText("<@UGROKBOT> [handoff A → B, from <@ULOCAL>]\n<b>&", cfg);
+  const relayText = "<@UGROKBOT> [handoff A → B, from <@ULOCAL>]\n<b>&";
+  test("with handoff provenance a leading mention of a configured target is not escaped, the rest is", () => {
+    const out = renderSlackText(relayText, cfg, true);
     assert.equal(out, "<@UGROKBOT> [handoff A → B, from &lt;@ULOCAL&gt;]\n&lt;b&gt;&amp;");
   });
-  test("a leading mention of anyone else, or a non-leading one, is escaped", () => {
-    assert.equal(renderSlackText("<@USOMEONE> hi", cfg), "&lt;@USOMEONE&gt; hi");
-    assert.equal(renderSlackText("x <@UGROKBOT> hi", cfg), "x &lt;@UGROKBOT&gt; hi");
-    assert.equal(renderSlackText("<@UGROKBOT>hi", cfg), "&lt;@UGROKBOT&gt;hi");
-    assert.equal(renderSlackText("@channel <@UGROKBOT>", cfg), "＠channel &lt;@UGROKBOT&gt;");
+  test("the same text without handoff provenance (model output) is fully escaped", () => {
+    assert.equal(renderSlackText(relayText, cfg), "&lt;@UGROKBOT&gt; [handoff A → B, from &lt;@ULOCAL&gt;]\n&lt;b&gt;&amp;");
+    assert.equal(renderSlackText(relayText, cfg, false), "&lt;@UGROKBOT&gt; [handoff A → B, from &lt;@ULOCAL&gt;]\n&lt;b&gt;&amp;");
+  });
+  test("even with provenance, a leading mention of anyone else, or a non-leading one, is escaped", () => {
+    assert.equal(renderSlackText("<@USOMEONE> hi", cfg, true), "&lt;@USOMEONE&gt; hi");
+    assert.equal(renderSlackText("x <@UGROKBOT> hi", cfg, true), "x &lt;@UGROKBOT&gt; hi");
+    assert.equal(renderSlackText("<@UGROKBOT>hi", cfg, true), "&lt;@UGROKBOT&gt;hi");
+    assert.equal(renderSlackText("@channel <@UGROKBOT>", cfg, true), "＠channel &lt;@UGROKBOT&gt;");
+  });
+  test("isHandoffRelay is true only for the !handoff command", () => {
+    assert.equal(isHandoffRelay({ question: "!handoff grok 정리" }), true);
+    assert.equal(isHandoffRelay({ question: "!넘기기 router x" }), true);
+    assert.equal(isHandoffRelay({ question: "<@UGROKBOT> 모델 출력처럼 보이는 질문" }), false);
+    assert.equal(isHandoffRelay({ question: "!status" }), false);
+    assert.equal(isHandoffRelay({ question: "" }), false);
+  });
+});
+
+describe("posting: the live mention follows the job's provenance, not the text", () => {
+  test("!handoff posts a live mention; a stored model reply starting with the same mention is escaped", async () => {
+    const bodies: string[] = [];
+    const server = createServer((req, res) => {
+      let raw = "";
+      req.on("data", (chunk: Buffer) => { raw += chunk.toString("utf8"); });
+      req.on("end", () => {
+        bodies.push(raw);
+        res.setHeader("content-type", "application/json");
+        res.end(JSON.stringify({ ok: true, ts: `1700000001.${String(bodies.length).padStart(6, "0")}` }));
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const port = (server.address() as AddressInfo).port;
+    const h = setup({ SLACK_POST: "true", SLACK_API_BASE: `http://127.0.0.1:${port}`, HANDOFF_TARGETS: "grok=UGROKBOT" });
+    try {
+      await h.say("!handoff grok 뉴스 정리");
+      assert.equal(bodies.length, 1);
+      const relay = JSON.parse(bodies[0]) as { text: string; link_names: boolean };
+      assert.ok(relay.text.startsWith("<@UGROKBOT> [handoff Alice-Test → Alice-Grok, from &lt;@ULOCAL&gt;]"), relay.text);
+      assert.equal(relay.link_names, false);
+
+      // A model reply that happens to start with the target's mention (prompt injection)
+      // takes the stored-text re-post path with a plain question: it must not relay.
+      const job: QueueJob = {
+        teamId: "TLOCAL", eventId: "EvInjected", channelId: "CLOCAL", userId: USER,
+        rootTs: "1700000000.000999", eventTs: "1700000000.000999", question: "그냥 질문",
+      };
+      assert.equal(recordReceivedJob(h.db, job, Date.now(), h.config.dedupTtlMs), true);
+      h.db.run(`UPDATE jobs SET status = 'generated', generated_text = ? WHERE team_id = ? AND event_id = ?`, [
+        "<@UGROKBOT> 모델이 만든 선두 멘션",
+        job.teamId,
+        job.eventId,
+      ]);
+      const result = await processJob(h.state, job);
+      assert.equal(result.outcome, "ack");
+      assert.equal(bodies.length, 2);
+      const injected = JSON.parse(bodies[1]) as { text: string };
+      assert.equal(injected.text, "&lt;@UGROKBOT&gt; 모델이 만든 선두 멘션");
+    } finally {
+      h.close();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
   });
 });

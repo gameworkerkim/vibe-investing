@@ -9,7 +9,7 @@ async function ensureCsrf() {
 }
 
 function render(turns) {
-  log.innerHTML = "";
+  log.innerHTML = ""; // security-ok: clears the node; turns are added with textContent
   for (const turn of turns) {
     const wrap = document.createElement("div");
     wrap.className = "turn";
