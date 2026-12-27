@@ -211,7 +211,7 @@ SDK 결정 근거: SLACK-SOCKET-DRAFT의 소스 조사대로 Bolt는 리스너 �
 3. `~/.cloudflared/config.yml` (비밀값 없음):
    ```yaml
    tunnel: <UUID>
-   credentials-file: /Users/denniskim/.cloudflared/<UUID>.json
+   credentials-file: ~/.cloudflared/<UUID>.json
    ingress:
      - hostname: admin.alice.vibequant.cc
        path: ^/claude(/|$)

@@ -85,6 +85,7 @@ The agent connects Futu MCP and Hy4 preview to WorkBuddy, pulls quotes for a Hon
 | [VibeQuant](./VibeQuant/) | Quant engine for comparing investment judgments across models, plus the website source · early development |
 | [LAON VaultGuard](./LAON_VaultGuard/) | Detect exposed API keys and credentials in Git repositories |
 | [TokenForge](./TokenForge/) | Estimate token usage before and after rewriting a coding prompt |
+| [Alice AI Agent](./Alice-AI-Agent/) | Four isolated Slack bots, one per LLM provider, on a single iMac · hard budget caps · bot-to-bot handoff · zero inbound ports |
 | [AI Investor](./AIInvestor/) | Multilingual Telegram bot that explains stocks from different investment perspectives |
 
 <details>

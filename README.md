@@ -85,6 +85,7 @@ WorkBuddy에 Futu MCP와 Hy4 preview를 연결해 홍콩·미국 관심 종목�
 | [VibeQuant](./VibeQuant/) | 여러 모델의 투자 판단을 비교하는 퀀트 엔진과 웹사이트 소스 · 초기 개발 단계 |
 | [LAON VaultGuard](./LAON_VaultGuard/) | Git 저장소에서 API 키와 인증 정보 노출 탐지 |
 | [TokenForge](./TokenForge/) | 코딩 프롬프트를 바꾸기 전후의 토큰 사용량 추정 |
+| [Alice AI Agent](./Alice-AI-Agent/) | iMac 한 대에서 LLM 공급자별 Slack 봇 4개를 격리 운영 · 예산 하드캡 · 봇 간 위임 · 인바운드 0 |
 | [AI Investor](./AIInvestor/) | 서로 다른 투자 관점으로 종목을 해설하는 다국어 텔레그램 봇 |
 
 <details>

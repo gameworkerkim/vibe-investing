@@ -85,6 +85,7 @@ WorkBuddy に Futu MCP と Hy4 preview を接続し、香港・米国のウォ�
 | [VibeQuant](./VibeQuant/) | 複数モデルの投資判断を比較するクオンツ・エンジンとウェブサイトのソース · 初期開発段階 |
 | [LAON VaultGuard](./LAON_VaultGuard/) | Git リポジトリ内の API キーや認証情報の漏えいを検出 |
 | [TokenForge](./TokenForge/) | コーディング・プロンプトの書き換え前後でトークン使用量を推定 |
+| [Alice AI Agent](./Alice-AI-Agent/) | 1 台の iMac で LLM プロバイダごとに分離した Slack ボット 4 体を運用 · 予算ハードキャップ · ボット間ハンドオフ · 受信ポートなし |
 | [AI Investor](./AIInvestor/) | 異なる投資観点で銘柄を解説する多言語 Telegram ボット |
 
 <details>

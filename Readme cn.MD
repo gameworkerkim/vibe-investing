@@ -85,6 +85,7 @@
 | [VibeQuant](./VibeQuant/) | 比较多个模型投资判断的量化引擎及网站源码 · 早期开发阶段 |
 | [LAON VaultGuard](./LAON_VaultGuard/) | 检测 Git 仓库中泄露的 API 密钥和凭证 |
 | [TokenForge](./TokenForge/) | 估算改写编码提示词前后的 token 用量 |
+| [Alice AI Agent](./Alice-AI-Agent/) | 在一台 iMac 上隔离运行 4 个 Slack 机器人（每个对应一家 LLM 提供商）· 预算硬上限 · 机器人间移交 · 零入站端口 |
 | [AI Investor](./AIInvestor/) | 从不同投资视角解读个股的多语言 Telegram 机器人 |
 
 <details>

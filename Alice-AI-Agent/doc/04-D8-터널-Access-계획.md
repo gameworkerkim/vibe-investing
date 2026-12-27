@@ -10,7 +10,7 @@
 |---|---|
 | cloudflared | `/opt/homebrew/bin/cloudflared` 2026.12.2 |
 | 로그인 상태 | `~/.cloudflared` 없음 → `cloudflared tunnel login` 미실행, cert.pem 없음 |
-| **실행 중인 터널** | **있음.** launchd 시스템 데몬 `com.cloudflare.cloudflared`(root)가 `tunnel run --token-file /Library/Application Support/com.cloudflare.cloudflared/token`로 2026-12-26 19:36 KST부터 실행 중. 터널 ID `500e77b0-4960-44b1-a59b-776bd06bb1f3`, QUIC 4연결(icn) |
+| **실행 중인 터널** | **있음.** launchd 시스템 데몬 `com.cloudflare.cloudflared`(root)가 `tunnel run --token-file /Library/Application Support/com.cloudflare.cloudflared/token`로 2026-12-26 19:36 KST부터 실행 중. 터널 ID `<터널 ID>`, QUIC 4연결(icn) |
 | 그 터널의 설정 | **원격 관리형**(대시보드 토큰 방식). 로컬 config.yml 없음. 로그에 "No ingress rules were defined … 503 for all incoming HTTP requests" → 현재 공개 호스트명 0개, 아무것도 노출되지 않음 |
 | 봇 서버 쪽 | `server.ts`: `cf-access-jwt-assertion`/`cf-connecting-ip`/`cf-ray` 중 하나라도 있으면 `/health`·`/slack/events` 외 전부 403 `tunnel_blocked`. Access JWT 검증 코드 **없음** |
 | 기존 서비스 | K-Verified PM portable 127.0.0.1:8790(보존 대상). 이 터널이 K-Verified용으로 만들어졌는지는 iMac에서 확인 불가(대시보드에서 확인 필요) |
@@ -22,7 +22,7 @@
 | 항목 | 결과 |
 |---|---|
 | 계정 | Cloudflare One 계정 1개(사용자 본인 계정). 같은 계정 Domains에 **vibequant.cc 활성** |
-| 터널 | `500e77b0…` 이름 **Dennis-Hub**, 정상, 활성 복제본 1, cloudflared 2026.12.2 darwin_arm64, 호스트 Dennisui-Mac.local(이 iMac) |
+| 터널 | `<터널 ID>` 이름 **<터널명>**, 정상, 활성 복제본 1, cloudflared 2026.12.2 darwin_arm64, 호스트 <iMac 호스트명>(이 iMac) |
 | 경로 | 통합 경로 탭·개요 모두 **구성된 경로 0개**(새 UI는 Public Hostname과 Private Network를 한 탭으로 합침 → 둘 다 없음). 로컬에도 config.yml 없음(§1) |
 | Access 앱 | 없음(첫 앱 추가 안내만 표시) |
 | 생성 | 감사 로그: 사용자 본인 계정, 대시보드 작업, **2026-12-26 19:27:46 KST**. iMac 데몬 첫 기동은 19:36 KST → 생성 후 9분 뒤 커넥터 설치, 서로 다른 이벤트라 시각 차이는 자연스러움 |
@@ -36,7 +36,7 @@
 
 | # | 결정 | 제안 | 이유 |
 |---|---|---|---|
-| 1 | 터널 | **기존 터널 500e77b0 재사용.** 대시보드에서 Public Hostname만 추가 | 새 자격증명 0개, 데몬 변경 0, 롤백은 호스트명 삭제로 끝 |
+| 1 | 터널 | **기존 터널 <터널 ID> 재사용.** 대시보드에서 Public Hostname만 추가 | 새 자격증명 0개, 데몬 변경 0, 롤백은 호스트명 삭제로 끝 |
 | 2 | 호스트명 | 봇별 서브도메인 `claude.alice.vibequant.cc`, `grok.…`, `gateway.…`, `router.…` | 경로 분기는 앱에 BASE_PATH가 필요하고 CSP/정적 경로가 꼬임. 서브도메인은 코드 변경 없음 |
 | 3 | 노출 범위 | `/admin` 읽기 + 봇 on/off + 긴급중지만. `/api/admin/keys*`, `/api/admin/keys/check`, `/api/chat*`, `/api/admin/role` POST, `/api/admin/slack/identity`는 터널 경유 시 **항상 403** | 키 입력·모델 호출·역할 변경은 iMac 앞에서만 |
 | 4 | Access 정책 | 앱 4개(또는 와일드카드 `*.alice.vibequant.cc` 1개), Allow: Emails = 사용자 1명, One-time PIN, 세션 24h, 국가 제한 KR(선택) | 사용자 1명 전용 |
@@ -44,7 +44,7 @@
 | 6 | Events API 폴백 | **이번에 안 함.** `slack.alice.vibequant.cc` 호스트명을 만들지 않음 | Socket Mode 4/4 정상. 공격면만 늘어남 |
 | 7 | 8790 등 | 터널 호스트명에 8790·8791·18795·18796 절대 추가 안 함 | 기존 서비스 보존 |
 
-대시보드 작업 전 확인할 것: 터널 500e77b0이 **어느 Cloudflare 계정·존**에 속하는지(vibequant.cc 존이어야 서브도메인 CNAME이 자동 생성됨). 다른 용도의 터널이면 호스트명을 섞지 않고 신규 터널(아래 대안)을 쓴다.
+대시보드 작업 전 확인할 것: 터널 <터널 ID>이 **어느 Cloudflare 계정·존**에 속하는지(vibequant.cc 존이어야 서브도메인 CNAME이 자동 생성됨). 다른 용도의 터널이면 호스트명을 섞지 않고 신규 터널(아래 대안)을 쓴다.
 
 ## 2.1 계획 변경 (2026-12-27, 코드 단계 전 검토)
 
@@ -97,14 +97,14 @@
 | 순서 | 누가 | 작업 | 승인 |
 |---|---|---|---|
 | 0 | Claude | ✅ 2026-12-27 §3 코드 + 테스트 구현, 이미지 재빌드, env 비운 채 4봇 재기동. 상태 `access.listener=false`, 1881x 연결 거부, 로컬 회귀(위조 CF 403·keys 200·위조 Host 403) 확인 | 완료 |
-| 1 | 사용자 | Zero Trust 대시보드 → Networks → Tunnels에서 `500e77b0…`의 계정·존·용도 확인 | ✋ 결과 공유(ID만) |
+| 1 | 사용자 | Zero Trust 대시보드 → Networks → Tunnels에서 `<터널 ID>`의 계정·존·용도 확인 | ✋ 결과 공유(ID만) |
 | 2 | 사용자 | Access → Applications → Self-hosted 4개(또는 와일드카드 1개): 도메인 `claude.alice.vibequant.cc` 등, 세션 24h, 정책 Allow Emails=본인, 로그인 방법 One-time PIN. 각 앱의 **AUD 태그**를 복사 | ✋ AUD는 비밀 아님, `.env`에 기록 |
 | 3 | Claude | `.env`에 `ACCESS_TEAM_DOMAIN`, `ACCESS_ALLOWED_EMAILS`, 봇별 `*_ACCESS_PORT=1881x`·`*_ACCESS_AUD` 설정, 4봇 재기동, 1881x에서 토큰 없이 403·로컬 881x 불변 확인 | 재기동 확인 |
-| 4 | 사용자 | 터널 `500e77b0…` → Public Hostname 추가: `claude.alice.vibequant.cc → http://127.0.0.1:18811`, grok→**18812**, gateway→**18813**, router→**18814**. **881x는 절대 넣지 않음.** HTTP Host Header 비움, No TLS Verify 불필요 | ✋ 외부 노출 시작 지점 |
+| 4 | 사용자 | 터널 `<터널 ID>` → Public Hostname 추가: `claude.alice.vibequant.cc → http://127.0.0.1:18811`, grok→**18812**, gateway→**18813**, router→**18814**. **881x는 절대 넣지 않음.** HTTP Host Header 비움, No TLS Verify 불필요 | ✋ 외부 노출 시작 지점 |
 | 5 | Claude+사용자 | 검증: (a) 외부(폰 LTE)에서 `https://claude.alice.vibequant.cc/admin` → Access 로그인 → 상태 표시 (b) `/api/admin/keys` → 403 (c) `/api/chat` → 403 (d) Access 로그에 기록 (e) 로컬 8811은 그대로 | — |
 | 6 | 사용자 | 필요 없을 때 Public Hostname 4개 삭제 = 즉시 롤백 | — |
 
-대안(터널 500e77b0이 다른 용도일 때): 대시보드에서 새 터널 `alice-imac` 생성 → 토큰을 **사용자가** `/Library/Application Support/com.cloudflare.cloudflared/alice-token`(600, root)에 저장 → 두 번째 launchd plist `com.cloudflare.cloudflared.alice`로 실행. 이 경우 지속 자격증명 1개가 디스크에 추가되므로 별도 승인.
+대안(터널 <터널 ID>이 다른 용도일 때): 대시보드에서 새 터널 `alice-imac` 생성 → 토큰을 **사용자가** `/Library/Application Support/com.cloudflare.cloudflared/alice-token`(600, root)에 저장 → 두 번째 launchd plist `com.cloudflare.cloudflared.alice`로 실행. 이 경우 지속 자격증명 1개가 디스크에 추가되므로 별도 승인.
 
 ## 5. 하지 않는 것 / 위험
 
