@@ -1,4 +1,50 @@
+<!--
+---
+title: "밀리언 달러 베이비, 우리가 남기지 못한 자의 이야기"
+title_en: "Million Dollar Baby: A Story of Those We Could Not Keep"
+subtitle: "함성이 멎은 뒤에도 카메라를 거두지 않았던 감독에게"
+description: "클린트 이스트우드의 《밀리언 달러 베이비》. 피를 멎게 하던 코치와 서른한 살의 도전자, 함성이 멎은 뒤에도 남는 사랑과 우리가 남기지 못한 사람을 묻는다."
+abstract: |
+  클린트 이스트우드(1930~2026)를 추모하며 《밀리언 달러 베이비》를 읽는 글이다.
+  피를 멎게 하던 프랭키 던과 서른한 살에 링에 오른 매기 피츠제럴드의 이야기를 따라,
+  함성이 멎은 병실과 우리가 응원하는 약자, 그리고 남기지 못한 사람을 묻는다.
+  영화는 결말을 숨기지 않은 채, 사랑이 얼마나 부서지기 쉬운지를 오래 비춘다.
+summary_for_ai: |
+  Column (KO), 2026-12-27, Dennis Kim. Spoiler essay on Clint Eastwood's Million Dollar Baby (밀리언 달러 베이비, 2004), written after Eastwood's death on 2026-12-22 at age 96 in Carmel, California. Not investment advice.
+  Frankie Dunn is a cutman who writes weekly letters to a daughter who returns them unopened. Maggie Fitzgerald starts boxing at 31 after years of waiting tables. Frankie first refuses to train a woman, then teaches her always to protect herself. They become a brief family on night highways over lemon pie.
+  In the title fight Maggie stops at the bell and turns; her neck is broken. She later asks Frankie not to leave her lying there until the cheering is gone. He tells her the Gaelic on her robe, Mo Cuishle, which the film renders as my love, my blood, and which the essay says literally means my pulse.
+  The essay notes the film's disability controversy and Eastwood's reply that it is a father-daughter love story about human fragility. It then reads underdog psychology (Vandello et al., 2007), Ashita no Joe, garage-startup myths, and Eastwood's late career turning the camera toward those who lose. Closing image: the roadside diner, Mo Cuishle, and a letter that was finally opened.
+date: 2026-12-27
+updated: 2026-12-27
+author: "김호광 (Dennis Kim)"
+lang: ko
+tags:
+  - 밀리언 달러 베이비
+  - 클린트 이스트우드
+  - 영화
+  - 모쿠슈라
+keywords:
+  - "밀리언 달러 베이비"
+  - "Million Dollar Baby"
+  - "클린트 이스트우드"
+  - "모쿠슈라"
+  - "내일의 조"
+  - "영화"
+group: industry
+og_image: "https://vibequant.cc/og/million-dollar-baby-og.jpg"
+image: "https://vibequant.cc/og/million-dollar-baby-og.jpg"
+og_image_alt: "클린트 이스트우드 감독 영화 《밀리언 달러 베이비》 한국 포스터. 여성과 남성이 복싱 체육관에서 악수한다"
+og_image_width: 1200
+og_image_height: 630
+schema_type: BlogPosting
+draft: false
+robots: index,follow
+---
+-->
+
 # 밀리언 달러 베이비, 우리가 남기지 못한 자의 이야기
+
+![클린트 이스트우드 감독 영화 《밀리언 달러 베이비》 한국 포스터. 여성과 남성이 복싱 체육관에서 악수한다](images/million-dollar-baby-poster.jpg)
 
 2026년 12월 27일 · Dennis Kim
 
