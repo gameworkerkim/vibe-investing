@@ -7,6 +7,7 @@ import { usageSnapshot } from "./budget.ts";
 import { parseFamilyArg, type Family } from "./prices.ts";
 import { PROVIDER_IDS, hardCapEstablished, liveCallsAllowed, type LocalConfig, type ProviderId } from "./config.ts";
 import { setBotEnabled } from "./bot-flag.ts";
+import { devCommand } from "./dev.ts";
 import type { RuntimeState } from "./engine.ts";
 import { logEvent } from "./log.ts";
 import { MAX_ROLE_CHARS, setRole } from "./role.ts";
@@ -23,6 +24,7 @@ export type Command =
   | { name: "stop" }
   | { name: "start" }
   | { name: "price"; family: Family | "all" }
+  | { name: "dev"; args: string }
   | { name: "unknown"; word: string };
 
 export const MAX_HANDOFF_CHARS = 2000;
@@ -75,6 +77,9 @@ export function parseCommand(question: string): Command | null {
     case "status":
     case "상태":
       return { name: "status" };
+    case "dev":
+    case "개발":
+      return { name: "dev", args: remainder };
     case "help":
     case "도움말":
     case "":
@@ -121,6 +126,7 @@ export function helpText(config: LocalConfig): string {
     "!handoff <claude|grok|gateway|router|gpt> <지시> — 다른 봇에게 넘길 멘션 작성",
     "!stop / !start — 이 봇 일시 중지 / 재개 (관리자)",
     "!price [claude|gpt|deepseek|qwen|kimi] — OpenRouter·OpenGateway 공개 가격표에서 저가·할인 모델 조회 (키·비용 없음)",
+    ...(config.devQueue ? ["!dev — iMac 코딩 에이전트에 개발 작업 위임 (관리자, !dev help)"] : []),
     "명령은 모델을 호출하지 않으며 공급자·모델·예산·허용 목록은 바꾸지 못합니다.",
   ].join("\n");
 }
@@ -190,6 +196,8 @@ export function runCommand(state: RuntimeState, job: QueueJob, command: Command,
   switch (command.name) {
     case "status":
       return statusText(state, nowMs);
+    case "dev":
+      return devCommand(state, job, command.args, nowMs);
     case "help":
       return helpText(config);
     case "role":

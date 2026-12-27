@@ -495,6 +495,7 @@ export function jobCounts(db: LocalDb): Record<string, number> {
 export function cleanupExpired(db: LocalDb, nowMs: number): void {
   db.transaction(() => {
     db.run(`DELETE FROM turns WHERE expires_at <= ?`, [nowMs]);
+    db.run(`DELETE FROM dev_jobs WHERE status NOT IN ('queued', 'running') AND created_at <= ?`, [nowMs - 30 * 24 * 60 * 60 * 1000]);
     db.run(`UPDATE jobs SET question = '', generated_text = NULL WHERE created_at <= ?`, [
       nowMs - 24 * 60 * 60 * 1000,
     ]);

@@ -136,3 +136,28 @@ CREATE TABLE IF NOT EXISTS handoffs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_handoffs_thread ON handoffs (team_id, channel_id, root_ts);
+
+-- D12/P2: development jobs delegated from Slack (!dev) to the host runner.
+-- The bot only stores and reports; the runner (host process) pulls and executes.
+CREATE TABLE IF NOT EXISTS dev_jobs (
+  id TEXT PRIMARY KEY,
+  team_id TEXT NOT NULL,
+  channel_id TEXT NOT NULL,
+  root_ts TEXT NOT NULL,
+  requested_by TEXT NOT NULL,
+  agent TEXT NOT NULL,
+  repo_alias TEXT NOT NULL,
+  repo_url TEXT NOT NULL,
+  instruction TEXT NOT NULL,
+  status TEXT NOT NULL,
+  date_kst TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  claimed_at INTEGER,
+  finished_at INTEGER,
+  runner_id TEXT,
+  result_json TEXT,
+  posted_ts TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_dev_jobs_status ON dev_jobs (status, created_at);
+CREATE INDEX IF NOT EXISTS idx_dev_jobs_date ON dev_jobs (date_kst);

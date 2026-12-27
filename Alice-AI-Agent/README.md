@@ -8,7 +8,7 @@
 
 | 경로 | 내용 |
 |---|---|
-| [`bot/`](bot/README.md) | 봇 코드(Node 24 + `node:sqlite`, 의존성 0), compose, 테스트 104건, 관리 대시보드. **실행 방법은 여기** |
+| [`bot/`](bot/README.md) | 봇 코드(Node 24 + `node:sqlite`, 의존성 0), compose, 테스트 110건, 관리 대시보드. **실행 방법은 여기** |
 | [`doc/`](doc/README.md) | 기획·로드맵·Slack 앱 생성 안내·터널/Access 계획·운영 계획·네트워크 접속 정책 |
 | `*-prep/`, `*-rehearsal/`, `*-diagnostic/`, `*-prototype/` | 통합 전 후보 런타임과 리허설 기록(정리 예정, D10). 커밋 대상 아님 |
 

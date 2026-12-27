@@ -20,7 +20,7 @@
 | toss-dashboard | `toss-dashboard/` | TS (Next.js 15 + Drizzle) | `npm install && npm run dev` | 없음 |
 | VibeQuant | `VibeQuant/` | Python (라이브러리) | `pip install -e .` | `PYTHONPATH=. python3 -m pytest tests/` (17 tests) |
 | TokenForge | `TokenForge/` | TS (Cloudflare Pages Functions) | `npm install && npm run dev` | `npm test` (vitest, 25 tests) |
-| Alice AI Agent | `Alice-AI-Agent/bot/` | TS (Node 24, `node:sqlite`, 의존성 0, Docker) | `cp compose.env.example .env && docker compose up -d --build` | Docker: `docker build -f Dockerfile.test` 후 실행 (node:test, 104 tests) |
+| Alice AI Agent | `Alice-AI-Agent/bot/` | TS (Node 24, `node:sqlite`, 의존성 0, Docker) | `cp compose.env.example .env && docker compose up -d --build` | Docker: `docker build -f Dockerfile.test` 후 실행 (node:test, 110 tests) |
 
 **중요**: 각 프로젝트는 루트가 아닌 **자기 폴더에서** 실행. 루트에 통합 빌드/테스트 없음.
 

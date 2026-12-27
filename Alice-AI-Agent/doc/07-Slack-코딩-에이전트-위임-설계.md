@@ -89,7 +89,7 @@ iMac 호스트 (사용자 계정, launchd agent "alice-runner")
 | 단계 | 내용 | 비용·위험 |
 |---|---|---|
 | P1 | 이 설계안 검토, §9 결정 | 없음 |
-| P2 | 봇: `dev_jobs` 테이블·`!dev` 명령·`/api/dev/*`(로컬 전용)·러너 토큰. 러너: 큐만 당기고 "echo" 에이전트로 결과 보고. 테스트 | 모델 호출 0, 파일 변경 0 |
+| P2 ✅ 2026-12-27 | 봇: `dev_jobs` 테이블·`!dev` 명령·`/api/dev/*`(로컬 전용)·러너 토큰. 러너: 큐만 당기고 "echo" 에이전트로 결과 보고. 테스트 | 모델 호출 0, 파일 변경 0 |
 | P3 | Claude Code를 **읽기 전용/계획 모드**로 연결. 결과는 요약만 | 모델 비용, 파일 변경 0 |
 | P4 | 쓰기 모드 + worktree 브랜치 커밋, `!dev push` 승인 흐름 | 파일 변경 있음, 푸시는 승인 후 |
 | P5 | opencode·Codex 추가, `!dev plan`(분담 제안) | 비용 증가 |
@@ -108,6 +108,35 @@ iMac 호스트 (사용자 계정, launchd agent "alice-runner")
 5. 상한: 하루 작업 수, 벽시계, 비용.
 6. P6 시점: 러너 전용 macOS 계정을 P2 전에 만들지, 뒤에 만들지.
 
+## 9-1. 결정 (2026-12-27, 사용자)
+
+| # | 항목 | 결정 | 설계 반영 |
+|---|---|---|---|
+| 1 | 허용 저장소 | `gameworkerkim/vibe-investing`, `gameworkerkim/CYBER-THREAT-INTELLIGENCE-REPORT` | `DEV_REPOS=vibe=https://github.com/gameworkerkim/vibe-investing,cti=https://github.com/gameworkerkim/CYBER-THREAT-INTELLIGENCE-REPORT` (별칭=URL). 목록 밖은 접수 거절 |
+| 2 | CLI 확인 시점 | P2 끝난 뒤, P3 전에 | P2는 `echo` 에이전트만. P3 착수 전 사용자 셸에서 `which claude opencode codex` + 버전·로그인 확인 |
+| 3 | 승인 모델 | **파일 삭제·데이터베이스 삭제를 제외하고 즉시 실행.** 삭제는 Slack에서 하지 않는다. 삭제 대상은 "삭제 예정" 폴더로 이전하고, 매주 일요일 그 폴더 내용을 Slack으로 알린다 | 관리자 `!dev`는 큐에 들어가면 바로 실행(approve 단계 없음). 러너·에이전트 설정에서 `rm`/`DROP`/`git rm`류 금지, 대신 `~/alice-work/_trash/<job-id>/`로 이동. 일요일 09:00 KST launchd 작업이 `_trash` 목록을 봇 API로 보내 Slack에 게시(P4에서 구현, 삭제 정책과 함께) |
+| 4 | 푸시·PR | `!dev push <id>` 시 브랜치 푸시 + PR 자동 생성 | 러너 계정의 gh 로그인 사용(2026-12-27 설정됨). PR 본문에 작업 ID·에이전트·지시 요약·변경 파일·테스트 결과. 이 레포 보안 게이트를 통과해야 푸시됨 |
+| 5 | 상한 | 하루 100건, 동시 10건 | `DEV_DAILY_JOBS=100`, `DEV_MAX_RUNNING=10`. 벽시계는 언급 없어 기본 30분(`DEV_JOB_TIMEOUT_MIN=30`), 로그 20MB 유지. 모두 env로 조정 |
+| 6 | 러너 전용 계정 | 보류, 현재 계정 유지 | 러너는 사용자 계정 권한으로 실행. §6의 "OS 경계 없음" 위험을 수용한 상태이며, D11(별도 기기) 때 재검토 |
+
+결정 5·6 메모: 동시 10건은 코딩 CLI 10개가 동시에 모델을 호출할 수 있다는 뜻이라 비용 상한은 에이전트별 CLI 설정(P3)에서 별도로 건다. 현재 계정 유지는 위험 수용이므로, 에이전트에 넘기는 권한(허용 도구·쓰기 범위)을 그만큼 더 좁게 잡는다.
+
+## 9-2. P2 구현 메모 (2026-12-27)
+
+구현 위치: `bot/src/dev.ts`(저장소·명령·결과 게시), `bot/src/server.ts`(`/api/dev/*`), `bot/schema.sql`(`dev_jobs`), `runner/alice-runner.py`(호스트 러너, echo 에이전트), `bot/tests/dev.test.ts`(6 테스트).
+
+| 요소 | 동작 |
+|---|---|
+| 접수 | `!dev <agent> <repo> <지시>` — 관리자, `DEV_QUEUE=true`인 봇(Router)만. 저장소 별칭은 `DEV_REPOS` 목록 밖이면 거절, 에이전트는 `DEV_AGENTS` 밖이면 거절, 삭제 어휘(`rm -rf`, `drop table`, "삭제해", "지워" 등)는 접수 자체를 거절(결정 3), 4000자 상한, 하루 `DEV_DAILY_JOBS`(100) 상한(거절된 요청은 세지 않음) |
+| 러너 API | 로컬 리스너 전용(원격 라우트 표에 없음 + 코드에서 재거부). 인증은 `x-alice-runner-token`(봇이 `DATA_DIR/runner.token` 0600으로 생성, 64hex, 타이밍 안전 비교). CSRF 쿠키 대신 토큰. `GET /api/dev/status`, `POST /api/dev/claim`(가장 오래된 대기 1건 → running, 동시 `DEV_MAX_RUNNING` 초과 시 null), `GET /api/dev/jobs/<id>`, `POST /api/dev/jobs/<id>/result`(64KB 상한, 형태 검증·절단, 러너 ID 불일치·이미 끝난 작업은 409) |
+| 시간 초과 | running이 `DEV_JOB_TIMEOUT_MIN`(30)을 넘기면 claim/status 때 `timeout`으로 바뀌고 늦게 온 결과는 무시 |
+| 보고 | 결과가 오면 접수된 Slack 스레드에 요약·브랜치·변경 파일·테스트 결과를 게시(`SLACK_POST` 켜진 봇만). 30일 지난 종료 작업은 정리 |
+| 러너 | `python3 -I runner/alice-runner.py`. `--bot`은 `http://127.0.0.1:`만, 토큰 파일 0600 아니면 기동 거부, 응답 256KB·15초 상한, 삭제 코드 없음. echo 에이전트는 clone·파일 변경·모델 호출 없이 지시를 되돌려 보냄(지시가 `fail`로 시작하면 실패 경로) |
+
+드릴(2026-12-27): 임시 컨테이너(별도 tmpfs 볼륨, 포트 8899)에 Router와 같은 설정으로 띄워 `!dev` 접수·거절·status·러너 claim/result·cancel·로그를 확인. 운영 Router에 적용(`.env`에 `ROUTER_DEV_QUEUE=true`·`DEV_REPOS`, 재기동, 토큰을 `~/.alice-runner/`로 복사, 러너 상주)은 사용자 승인 후.
+
 ## 10. 변경 이력
 
 - 2026-12-27: 초안. 사용자 요구 접수 직후 작성, 코드 변경 없음.
+- 2026-12-27: §9 여섯 가지 결정 수신(§9-1). P2 착수.
+- 2026-12-27: P2 구현·테스트(110/110)·격리 드릴 완료(§9-2). 운영 적용은 승인 대기.

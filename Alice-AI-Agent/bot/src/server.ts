@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { bindHostAllowed, loadConfig, type LocalConfig } from "./config.ts";
 import { AccessVerifier, accessConfigured, remoteRouteAllowed } from "./access.ts";
 import { createBackup, listBackups } from "./backup.ts";
+import { DEV_RESULT_MAX_BYTES, claimNextDevJob, devCounts, ensureRunnerToken, finishDevJob, getDevJob, normaliseResult, postDevResult, publicJob, runnerAuthorized, runnerIdFrom } from "./dev.ts";
 import { parseSlackPayload } from "./events.ts";
 import { SlackIngress } from "./ingress/receiver.ts";
 import { openIngress, type SdkClientLike } from "./ingress/sdk-transport.ts";
@@ -143,6 +144,9 @@ export async function startServer(config: LocalConfig = loadConfig(), deps: Serv
   }
   const verifier = config.accessPort !== null ? new AccessVerifier(config, { fetchImpl: deps.accessFetch, now: deps.accessNow }) : null;
   const csrfTokens = { local: createCsrfToken(), remote: createCsrfToken() };
+  // D12/P2: the host runner's shared secret, created once in DATA_DIR (0600).
+  // Only the bot that owns the dev queue has one.
+  const runnerToken = config.devQueue ? ensureRunnerToken(config.dataDir) : null;
 
   const handler = (mode: "local" | "remote") => async (req: IncomingMessage, res: ServerResponse) => {
     const csrfToken = csrfTokens[mode];
@@ -319,6 +323,72 @@ export async function startServer(config: LocalConfig = loadConfig(), deps: Serv
         } catch {
           if (!acked) send(res, 503, "unavailable", "text/plain; charset=utf-8");
         }
+        return;
+      }
+
+      if (url.pathname === "/api/dev" || url.pathname.startsWith("/api/dev/")) {
+        // D12/P2 runner API. Local listener only: never in the remote route
+        // table, and refused here again. The runner is not a browser, so it
+        // authenticates with the runner token instead of the CSRF cookie.
+        if (mode === "remote" || !config.devQueue || runnerToken === null) {
+          send(res, 404, { ok: false, error: "not_found" });
+          return;
+        }
+        if (!runnerAuthorized(req, runnerToken)) {
+          logEvent("dev_runner_denied", { status: url.pathname });
+          send(res, 401, { ok: false, error: "runner_auth" });
+          return;
+        }
+        const runnerId = runnerIdFrom(req);
+        const now = Date.now();
+        if (req.method === "GET" && url.pathname === "/api/dev/status") {
+          send(res, 200, { ok: true, runner: runnerId, counts: devCounts(runtime.db, now), limits: { daily: config.devDailyJobs, running: config.devMaxRunning, timeoutMin: config.devJobTimeoutMin }, agents: [...config.devAgents], repos: Object.fromEntries(config.devRepos) });
+          return;
+        }
+        if (req.method === "POST" && url.pathname === "/api/dev/claim") {
+          await readBody(req, config.maxBodyBytes);
+          const job = claimNextDevJob(runtime.db, config, runnerId, now);
+          send(res, 200, { ok: true, job: job ? publicJob(job) : null });
+          return;
+        }
+        const jobMatch = /^\/api\/dev\/jobs\/(dev-\d{8}-[a-f0-9]{4})(\/result)?$/.exec(url.pathname);
+        if (jobMatch && req.method === "GET" && !jobMatch[2]) {
+          const job = getDevJob(runtime.db, jobMatch[1]!);
+          if (!job) {
+            send(res, 404, { ok: false, error: "not_found" });
+            return;
+          }
+          send(res, 200, { ok: true, job: publicJob(job) });
+          return;
+        }
+        if (jobMatch && req.method === "POST" && jobMatch[2]) {
+          let parsed: unknown;
+          try {
+            parsed = JSON.parse(await readBody(req, DEV_RESULT_MAX_BYTES));
+          } catch {
+            send(res, 400, { ok: false, error: "bad_json" });
+            return;
+          }
+          const result = normaliseResult(parsed);
+          if (!result) {
+            send(res, 400, { ok: false, error: "bad_result" });
+            return;
+          }
+          const outcome = finishDevJob(runtime.db, jobMatch[1]!, runnerId, result, now);
+          if (outcome !== "done" && outcome !== "failed") {
+            send(res, outcome === "not_found" ? 404 : 409, { ok: false, error: outcome });
+            return;
+          }
+          const row = getDevJob(runtime.db, jobMatch[1]!)!;
+          try {
+            await postDevResult({ config, db: runtime.db, secrets: runtime.secrets }, row);
+          } catch {
+            logEvent("dev_result_posted", { status: `${row.id}:error` });
+          }
+          send(res, 200, { ok: true, job: publicJob(getDevJob(runtime.db, row.id)!) });
+          return;
+        }
+        send(res, 404, { ok: false, error: "not_found" });
         return;
       }
 

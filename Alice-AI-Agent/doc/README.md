@@ -8,7 +8,7 @@
 | [04-D8-터널-Access-계획.md](04-D8-터널-Access-계획.md) | D8 계획: 기존 cloudflared 터널 현황, 서브도메인·노출 범위·Access 정책 결정, 앱 측 JWT 검증 설계, 단계별 승인 지점 |
 | [05-D9-운영-계획.md](05-D9-운영-계획.md) | D9 운영: 백업·로그·예산·절전, `!price` 가격·할인 알림 명령, 커밋·푸시 보안 게이트, D9 코드 항목 |
 | [06-네트워크-접속-정책.md](06-네트워크-접속-정책.md) | 네트워크 접속 정책: 인바운드 0·Socket Mode만, 공유기·macOS 점검표, 원격 접속은 장치 등록 사설망+SSH, D8 외부 노출 추진 안 함, 봇 서버 분리 과제 |
-| [07-Slack-코딩-에이전트-위임-설계.md](07-Slack-코딩-에이전트-위임-설계.md) | 설계안(승인 전): Slack `!dev`로 iMac의 Claude Code·opencode·Codex에 작업 위임·분담. 호스트 러너(pull), worktree 격리, 관리자 전용, 푸시는 승인 후, 단계 P1–P6, 결정 사항 |
+| [07-Slack-코딩-에이전트-위임-설계.md](07-Slack-코딩-에이전트-위임-설계.md) | 설계·구현 기록: Slack `!dev`로 iMac의 Claude Code·opencode·Codex에 작업 위임·분담. P2(큐·명령·echo 러너) 구현됨, 결정 사항 §9-1. 호스트 러너(pull), worktree 격리, 관리자 전용, 푸시는 승인 후, 단계 P1–P6, 결정 사항 |
 
 원칙: 이 폴더에는 **ID·절차·설계만** 적는다. 토큰·API 키·서명 비밀은 어떤 문서에도 적지 않는다.
 프로젝트 개요는 [`../README.md`](../README.md), 코드와 실행 안내는 [`../bot/README.md`](../bot/README.md).

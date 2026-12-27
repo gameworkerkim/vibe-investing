@@ -12,7 +12,7 @@ Node 24 + `node:sqlite`, 런타임 npm 의존성 0개, 컨테이너는 비루트
 | 봇 | Claude · Grok · Gateway(OpenGateway) · Router(OpenRouter) 4개 운영 중. GPT는 보류(`profiles: held`) |
 | 연결 | Slack Socket Mode(아웃바운드 wss)만. 공유기 포트 개방·공개 호스트명 없음 ([doc/06](../doc/06-네트워크-접속-정책.md)) |
 | 모델 | claude-sonnet-5-6 · grok-4.7 · deepseek-v4.1-flash-santa · kimi-k3.2-flash, 봇별 일일 예산 하드캡 |
-| 테스트 | 104/104 (Docker, `--network none`, read-only, non-root) |
+| 테스트 | 110/110 (Docker, `--network none`, read-only, non-root) |
 | 보안 | 소스 전체 독립 리뷰(2026-12-27): High 0, Medium 2·Low 7 전부 수정. 커밋·푸시 보안 게이트 적용 |
 | 로드맵 | D1–D7 완료, D8(터널 외부 노출) 정책상 중단·코드 유지, D9 운영 진행 중 — [doc/02](../doc/02-개발로드맵-D1-D10.md) |
 
@@ -77,6 +77,7 @@ docker build -q -t alice-bot-test -f Dockerfile.test . && docker run --rm --netw
 | `src/engine.ts`, `runtime.ts`, `store.ts`, `budget.ts`, `db.ts` | 큐·리스·재시도·DLQ·스레드 락, 예산 원자 예약/정산, 속도제한, 정리 작업 |
 | `src/providers/` | `claude`(Messages) · `openai`/`grok`(Responses) · `opengateway`/`openrouter`(chat/completions, `allow_fallbacks:false`) · `account.ts` 키 유효성/잔액 |
 | `src/commands.ts`, `src/prices.ts` | Slack 명령, `!price` 공개 가격표 조회·할인 알림 |
+| `src/dev.ts`, `../runner/` | `!dev` 개발 작업 위임 큐·러너 API(로컬 전용)와 호스트 러너 ([doc/07](../doc/07-Slack-코딩-에이전트-위임-설계.md)) |
 | `src/slack-post.ts`, `src/text.ts` | 답글 게시(이스케이프, `link_names:false`, 마감 15초), 출처 기반 handoff 멘션 |
 | `src/secrets.ts`, `src/security.ts` | AES-256-GCM 비밀 저장(0600), 지문; Host/Origin 검사, CSRF 이중 제출 |
 | `src/backup.ts` | 로컬 전용 온라인 SQLite 백업(키 파일 제외), 보관 개수 정리 |
@@ -84,7 +85,7 @@ docker build -q -t alice-bot-test -f Dockerfile.test . && docker run --rm --netw
 | `src/role.ts`, `roles/*.md` | 공통 한국어 전문 + 공급자별 역할. DB `role_versions`가 파일보다 우선 |
 | `public/` | 관리(`admin.html/js`)·채팅 페이지. 인라인 스크립트 없음, 동적 텍스트는 `textContent` |
 | `schema.sql` | SQLite 스키마 (jobs, queue_jobs, turns, usage_daily, role_versions, handoffs …) |
-| `tests/` | node:test 104건. fixtures는 OpenRouter/OpenGateway 실카탈로그 발췌 |
+| `tests/` | node:test 110건. fixtures는 OpenRouter/OpenGateway 실카탈로그 발췌 |
 
 ## Slack 명령
 
@@ -97,6 +98,7 @@ docker build -q -t alice-bot-test -f Dockerfile.test . && docker run --rm --netw
 | `!role set <본문>` | 관리자 | 새 역할 버전 저장, 다음 요청부터 적용(8000자 이하) |
 | `!handoff <대상> <지시>` (`!넘기기`) | 허용 사용자 | `handoffs` 기록 후 대상 봇을 멘션하는 답글 작성. 대상: claude, grok, gateway, router, gpt |
 | `!price [claude\|gpt\|deepseek\|qwen\|kimi]` (`!가격`) | 허용 사용자 | OpenRouter·OpenGateway 공개 가격표에서 계열별 최저가와 🔔 할인·저가 알림. 키·비용 없음, 명령 때만 조회, 소스별 60분 캐시 |
+| `!dev <echo> <저장소> <지시>` / `!dev status|log|cancel` (`!개발`) | 관리자, Router만 | iMac 호스트 러너에 개발 작업 위임. 허용 저장소·에이전트·하루 100건·동시 10건·30분 상한, 삭제 지시는 거절. P2는 echo 에이전트만(파일·모델 호출 없음); 결과는 같은 스레드에 게시 |
 | `!stop` / `!start` (`!중지`/`!시작`) | 관리자 | 봇 중지/재개. 중지 중엔 멘션이 저장 없이 무시되고 관리자의 `!start`만 통과 |
 | `!help` | 허용 사용자 | 명령 목록 |
 
@@ -120,6 +122,10 @@ docker build -q -t alice-bot-test -f Dockerfile.test . && docker run --rm --netw
 
 원격 리스너(1881x)는 `ACCESS_PORT`·`ACCESS_TEAM_DOMAIN`·`ACCESS_AUD`·`ACCESS_ALLOWED_EMAILS`가 **모두** 있을 때만 뜨고, 하나라도 빠지면 기동을 거부한다. 거기서는 상태 보기·봇 켜기·긴급 중지만 가능하고 키·채팅·역할 쓰기 경로는 존재하지 않는다. 현재 정책([doc/06](../doc/06-네트워크-접속-정책.md))상 외부 노출은 하지 않으므로 전부 비어 있다.
 
+## 개발 작업 위임 (`!dev`, P2)
+
+관리자가 Router에 `!dev echo vibe <지시>`를 보내면 `dev_jobs`에 저장되고, iMac의 호스트 러너(`../runner/alice-runner.py`)가 `127.0.0.1:8814`의 `/api/dev/*`에서 작업을 당겨가(인바운드 0) 실행한 뒤 결과를 돌려주면 봇이 접수 스레드에 게시한다. `/api/dev/*`는 로컬 리스너 전용이며 CSRF 대신 러너 토큰(`x-alice-runner-token`)으로 인증한다. P2는 echo 에이전트만 있어 저장소를 clone하지도, 파일을 바꾸지도, 모델을 부르지도 않는다. 실제 CLI 연결(P3), 푸시·PR(P4), 분담 계획(P5)은 [doc/07](../doc/07-Slack-코딩-에이전트-위임-설계.md) §9-1 결정에 따라 진행한다.
+
 ## 보안 설계 요약
 
 - **비밀**: 저장소·문서·Slack·로그 어디에도 토큰을 적지 않는다. 대시보드로만 입력, 암호화 저장, 지문만 표시. 커밋·푸시는 레포 루트 `.githooks/`의 보안 게이트(비밀 패턴·금지 파일·위험 코드)가 막는다.
@@ -142,6 +148,7 @@ docker build -q -t alice-bot-test -f Dockerfile.test . && docker run --rm --netw
 | 위임 | `HANDOFF_TARGETS` `HANDOFF_ACCEPT_BOT_IDS` | 비움 | alias=봇 사용자 ID / 받아들일 bot_id |
 | 가격 | `PRICE_LOOKUP` `PRICE_CACHE_MIN` `PRICE_ALERT_MIN_DISCOUNT` `PRICE_ALERT_INPUT_USD_PER_1M` `PRICE_ALERT_OUTPUT_USD_PER_1M` | true / 60 / 30 / 1 / 4 | `!price` 동작·알림 기준 |
 | 백업 | `BACKUP_DIR` `BACKUP_KEEP` | `DATA_DIR/backups` / 7 | 백업 위치·보관 개수 |
+| 개발 위임 | `DEV_QUEUE` `DEV_REPOS` `DEV_AGENTS` `DEV_DAILY_JOBS` `DEV_MAX_RUNNING` `DEV_JOB_TIMEOUT_MIN` | false / (없음) / echo / 100 / 10 / 30 | `!dev` 큐 소유 봇, 허용 저장소(`별칭=https://github.com/…`), 허용 에이전트, 상한. 러너 토큰은 `DATA_DIR/runner.token`(봇이 생성, 0600) |
 | 원격 | `ACCESS_PORT` `ACCESS_TEAM_DOMAIN` `ACCESS_AUD` `ACCESS_ALLOWED_EMAILS` | 비움 | 전부 있어야 원격 리스너. 현재 미사용 |
 | 저장 | `DATA_DIR` `SECRETS_KEY_FILE` `HOST` `PORT` | `/data` / 볼륨 안 / `0.0.0.0`(컨테이너 안) / 881x | |
 

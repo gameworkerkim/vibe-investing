@@ -90,7 +90,45 @@ export type LocalConfig = {
   retryBaseMs: number;
   providerTimeoutMs: number;
   providerMaxResponseBytes: number;
+  // D12/P2 `!dev`: only the bot with DEV_QUEUE=true accepts delegation.
+  devQueue: boolean;
+  devRepos: Map<string, string>;
+  devAgents: Set<string>;
+  devDailyJobs: number;
+  devMaxRunning: number;
+  devJobTimeoutMin: number;
 };
+
+// "vibe=https://github.com/owner/repo,cti=https://github.com/owner/other" -> Map.
+// Only https://github.com/<owner>/<repo> is accepted; alias [a-z0-9-]{1,32}.
+function parseDevRepos(value: string | undefined): Map<string, string> {
+  const map = new Map<string, string>();
+  if (!value) return map;
+  for (const pair of value.split(",")) {
+    const trimmed = pair.trim();
+    if (!trimmed) continue;
+    const index = trimmed.indexOf("=");
+    const alias = index > 0 ? trimmed.slice(0, index).trim().toLowerCase() : "";
+    const url = index > 0 ? trimmed.slice(index + 1).trim().replace(/\.git$/, "") : "";
+    if (!/^[a-z0-9-]{1,32}$/.test(alias) || !/^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(url)) {
+      throw new Error("invalid_dev_repos");
+    }
+    map.set(alias, url);
+  }
+  return map;
+}
+
+function parseDevAgents(value: string | undefined): Set<string> {
+  const allowed = new Set(["echo", "claude", "opencode", "codex"]);
+  const set = new Set<string>();
+  for (const item of (value ?? "echo").split(",")) {
+    const name = item.trim().toLowerCase();
+    if (!name) continue;
+    if (!allowed.has(name)) throw new Error("invalid_dev_agents");
+    set.add(name);
+  }
+  return set;
+}
 
 // "grok=U123,claude=U456" -> Map. Keys lower-cased; malformed pairs rejected.
 function parsePairs(value: string | undefined): Map<string, string> {
@@ -244,6 +282,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): LocalConfig {
     retryBaseMs: 200,
     providerTimeoutMs: parsePositiveInt(env.PROVIDER_TIMEOUT_MS, 60 * 1000),
     providerMaxResponseBytes: parsePositiveInt(env.PROVIDER_MAX_RESPONSE_BYTES, 8 * 1024 * 1024),
+    devQueue: env.DEV_QUEUE === "true",
+    devRepos: parseDevRepos(env.DEV_REPOS),
+    devAgents: parseDevAgents(env.DEV_AGENTS),
+    devDailyJobs: parsePositiveInt(env.DEV_DAILY_JOBS, 100),
+    devMaxRunning: parsePositiveInt(env.DEV_MAX_RUNNING, 10),
+    devJobTimeoutMin: parsePositiveInt(env.DEV_JOB_TIMEOUT_MIN, 30),
   };
 }
 
