@@ -24,6 +24,8 @@ export type LocalConfig = {
   host: string;
   port: number;
   dataDir: string;
+  backupDir: string;
+  backupKeep: number;
   botName: string;
   provider: ProviderId;
   roleName: string;
@@ -177,6 +179,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): LocalConfig {
     host,
     port: env.PORT === "0" ? 0 : parsePositiveInt(env.PORT, 8811),
     dataDir: env.DATA_DIR?.trim() || "./data",
+    // D9: timestamped SQLite + secrets.enc copies; the data key is never included.
+    backupDir: env.BACKUP_DIR?.trim() || `${env.DATA_DIR?.trim() || "./data"}/backups`,
+    backupKeep: parsePositiveInt(env.BACKUP_KEEP, 7),
     botName: env.BOT_NAME?.trim() || `Alice-${provider}`,
     provider,
     roleName: env.ROLE_NAME?.trim() || DEFAULT_ROLE_NAME[provider],

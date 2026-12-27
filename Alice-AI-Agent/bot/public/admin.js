@@ -40,10 +40,43 @@ function renderKeys(status) {
   $("summary").textContent = `${status.botName} · 공급자 ${status.provider} · 모델 ${status.model || "(없음)"} · 봇 ${status.botEnabled ? "켜짐" : "꺼짐"} · 모의 ${status.providerMock ? "예" : "아니오"} · 실호출 허용 ${status.liveCallsAllowed ? "예" : "아니오"}`;
   $("provider").value = status.provider;
 }
+function cell(text, cls) {
+  const td = document.createElement("td");
+  td.textContent = text;
+  if (cls) td.className = cls;
+  return td;
+}
+function renderBackups(data) {
+  const tbody = $("backups").querySelector("tbody");
+  tbody.replaceChildren();
+  const list = data.backups || [];
+  if (list.length === 0) {
+    const tr = document.createElement("tr");
+    tr.appendChild(cell(`백업 없음 (폴더 ${data.dir || "?"}, 보관 ${data.keep ?? "?"}개)`, "muted")).colSpan = 5;
+    tbody.appendChild(tr);
+    return;
+  }
+  for (const b of list) {
+    const tr = document.createElement("tr");
+    const bytes = (b.files || []).reduce((sum, f) => sum + (Number(f.bytes) || 0), 0);
+    tr.appendChild(cell(b.id));
+    tr.appendChild(cell(String(b.createdAt).replace("T", " ").replace(/\.\d+Z$/, "Z")));
+    tr.appendChild(cell((b.files || []).map((f) => f.name).join(", ")));
+    tr.appendChild(cell(`${(bytes / 1024).toFixed(1)} KB`));
+    tr.appendChild(cell((b.files || []).map((f) => String(f.sha256).slice(0, 12)).join(" / "), "muted"));
+    tbody.appendChild(tr);
+  }
+}
+async function refreshBackups(status) {
+  if (status.remote === true) return;
+  const res = await fetch("/api/admin/backups", { credentials: "same-origin" });
+  if (res.ok) renderBackups(await res.json());
+}
 async function refresh() {
   const res = await fetch("/api/admin/status", { credentials: "same-origin" });
   const status = await res.json();
   renderKeys(status);
+  await refreshBackups(status);
   $("status").textContent = JSON.stringify(status, null, 2);
   const usage = await (await fetch("/api/admin/usage", { credentials: "same-origin" })).json();
   const body = (usage.days || []).map((d) => `<tr><td>${d.date_kst}</td><td>${d.calls}</td><td>${d.tokens}</td><td>${Number(d.reserved_usd).toFixed(4)}</td><td>${Number(d.actual_usd).toFixed(4)}</td></tr>`);
@@ -70,6 +103,15 @@ $("save").onclick = async () => {
   const r = await post("/api/admin/keys", { id, value: $("keyValue").value });
   $("msg").className = r.status === 200 ? "ok" : "bad";
   $("msg").textContent = r.status === 200 ? `${id} 저장됨` : `${id} 저장 실패: ${r.data.reason || r.data.error || r.status}`;
+};
+$("backup").onclick = async () => {
+  $("backupMsg").className = "";
+  $("backupMsg").textContent = "백업 중…";
+  const r = await post("/api/admin/backup", {});
+  $("backupMsg").className = r.status === 200 ? "ok" : "bad";
+  $("backupMsg").textContent = r.status === 200
+    ? `${r.data.backup.id} 생성 (${r.data.backup.files.length}개 파일, 키 제외)`
+    : `백업 실패: ${r.data.error || r.status}`;
 };
 $("check").onclick = async () => {
   const provider = $("provider").value;

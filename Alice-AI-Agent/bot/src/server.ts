@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { bindHostAllowed, loadConfig, type LocalConfig } from "./config.ts";
 import { AccessVerifier, accessConfigured, remoteRouteAllowed } from "./access.ts";
+import { createBackup, listBackups } from "./backup.ts";
 import { parseSlackPayload } from "./events.ts";
 import { SlackIngress } from "./ingress/receiver.ts";
 import { openIngress, type SdkClientLike } from "./ingress/sdk-transport.ts";
@@ -264,6 +265,12 @@ export async function startServer(config: LocalConfig = loadConfig(), deps: Serv
         }
         return;
       }
+      if (req.method === "GET" && url.pathname === "/api/admin/backups") {
+        // Local only (not in the remote route table). Manifests carry sizes and
+        // hashes, never file contents.
+        send(res, 200, { ok: true, dir: config.backupDir, keep: config.backupKeep, backups: listBackups(config) });
+        return;
+      }
       if (req.method === "GET" && url.pathname === "/api/admin/usage") {
         // Local ledger only (usage_daily); provider-side balances come from /api/admin/keys/check.
         const days = runtime.db.all<{ date_kst: string; calls: number; tokens: number; reserved_usd: number; actual_usd: number }>(
@@ -390,6 +397,20 @@ export async function startServer(config: LocalConfig = loadConfig(), deps: Serv
         }
         logEvent("secret_deleted", { status: payload.id ?? "" });
         send(res, 200, { ok: true, keys: secretStatus(runtime.secrets) });
+        return;
+      }
+      if (req.method === "POST" && url.pathname === "/api/admin/backup") {
+        // Local only. Online SQLite copy + secrets.enc into BACKUP_DIR/<id>/;
+        // the data key stays out, so the folder alone reveals nothing.
+        await readBody(req, config.maxBodyBytes);
+        try {
+          const manifest = await createBackup(runtime.db, config);
+          send(res, 200, { ok: true, backup: manifest, backups: listBackups(config) });
+        } catch (error) {
+          const busy = error instanceof Error && error.message === "backup_in_progress";
+          logEvent("backup_failed", { status: busy ? "in_progress" : "error" });
+          send(res, busy ? 409 : 500, { ok: false, error: busy ? "backup_in_progress" : "backup_failed" });
+        }
         return;
       }
       if (req.method === "POST" && url.pathname === "/api/admin/keys/check") {

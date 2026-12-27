@@ -153,6 +153,7 @@ describe("Access verifier (unit)", () => {
       ["GET", "/api/admin/keys"], ["POST", "/api/admin/keys"], ["POST", "/api/admin/keys/delete"], ["POST", "/api/admin/keys/check"],
       ["POST", "/api/chat"], ["GET", "/api/chat/history"], ["POST", "/api/admin/role"], ["GET", "/api/admin/slack/identity"],
       ["POST", "/slack/events"], ["GET", "/"], ["GET", "/chat"], ["GET", "/static/chat.js"],
+      ["POST", "/api/admin/backup"], ["GET", "/api/admin/backups"], ["GET", "/api/admin/backup"],
       ["POST", "/api/admin/status"], ["GET", "/api/admin/stop"], ["GET", "/API/ADMIN/STATUS"], ["GET", "/api/admin/status/"],
       ["GET", "/api/admin/%73tatus"], ["GET", "//api/admin/status"], ["GET", "/api/admin\\status"], ["HEAD", "/api/admin/status"],
       [undefined, "/api/admin/status"],
