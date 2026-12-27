@@ -83,19 +83,27 @@ export function createApp(config: OrchConfig, deps: AppDeps = {}): App {
   let lastPoll = -Infinity;
   let lastCleanup = -Infinity;
   let lastBackupDay = listBackups(config.slack)[0]?.createdAt ?? "";
+  /** A fault in one part must not keep the others, above all the alerts, from running. */
+  const guard = async (part: string, run: () => unknown): Promise<void> => {
+    try {
+      await run();
+    } catch (error) {
+      logEvent("pass_failed", { status: part, errorClass: error instanceof Error ? error.name : "unknown" });
+    }
+  };
   const pass = async (poll: boolean) => {
-    answerSlack();
+    await guard("commands", answerSlack);
     if (poll || now() - lastPoll >= config.usagePollMs) {
       lastPoll = now();
-      await monitor.poll(now());
+      await guard("limits", () => monitor.poll(now()));
     }
     const paused = isPaused(db);
-    if (!paused) tickSchedules(db, config, () => usageText(ctx, now()), now());
+    if (!paused) await guard("schedules", () => tickSchedules(db, config, () => usageText(ctx, now()), now()));
     // A declaration says "starting now", so none is written while everything is stopped.
-    if (!paused) runner.gate(now());
+    if (!paused) await guard("tasks", () => runner.gate(now()));
     await deliver(db, send, now);
-    if (!isPaused(db)) runner.gate(now());
-    await Promise.all([runner.step(isPaused(db), now), supervisor.step(now)]);
+    if (!isPaused(db)) await guard("tasks", () => runner.gate(now()));
+    await Promise.all([guard("tasks", () => runner.step(isPaused(db), now)), guard("supervisor", () => supervisor.step(now))]);
     await deliver(db, send, now);
     if (now() - lastCleanup > 3600_000) {
       lastCleanup = now();

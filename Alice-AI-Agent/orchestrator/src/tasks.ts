@@ -62,7 +62,7 @@ export function taskAction(db: LocalDb, id: string, action: TaskAction, actor: s
     // Back through the declaration check; an unchanged, posted one is reused.
     db.run(`UPDATE tasks SET state = 'declaring', note = '', wait_until = 0 WHERE id = ?`, [id]);
     ok = true;
-  } else if (action === "cancel" && open) {
+  } else if (action === "cancel" && (open || task.state === "undeclared")) {
     // An item already sent to a bot cannot be recalled; its result is still collected.
     db.run(`UPDATE task_items SET state = 'canceled', updated_at = ? WHERE task_id = ? AND state = 'queued'`, [now, id]);
     db.run(`UPDATE tasks SET state = 'canceled', note = '', finished_at = ? WHERE id = ?`, [now, id]);

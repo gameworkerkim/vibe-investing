@@ -19,7 +19,8 @@ import { SCHEDULE_ACTIONS, createSchedule, getSchedule, listSchedules, scheduleA
 import { TASK_ACTIONS, createTask, getTask, listTasks, taskAction, type TaskAction } from "./tasks.ts";
 import { formatKst } from "./time.ts";
 
-const TIMEOUT_MS = 180_000;
+/** The supervisor copies batch items into its answer, so long messages need longer. */
+const timeoutMs = (text: string) => 180_000 + text.length * 15;
 const COOLDOWN_MS = 5 * 60_000;
 const MAX_ACTIONS = 5;
 export const MAX_TEXT = 30_000;
@@ -49,7 +50,9 @@ const BOT_USE: Record<string, string> = {
 // Stopping must work even when no model does. The whole message has to be the
 // order: "전체 중지된 작업 보여 줘" is a question, not a stop.
 const END = "(\\s*(해|하자|시켜|해라|하세요|해요))?(\\s*(줘|주세요|줘요))?[\\s.!~]*$";
-const STOP_ALL = new RegExp(`^(지금\\s*)?(당장\\s*)?(전부|모두|모든\\s*(작업|일)(을)?|전체|다)\\s*(다\\s*)?(멈춰|멈춰라|멈추세요|중지|중단|정지|스톱)${END}`);
+const STOP = "(멈춰|멈춰라|멈추세요|중지|중단|정지|스톱|그만)";
+const STOP_ALL = new RegExp(`^(지금\\s*)?(당장\\s*)?(전부|모두|모든\\s*(작업|일)(을)?|전체|긴급|다)\\s*(다\\s*)?${STOP}${END}|^stop\\s+(all|everything)[\\s.!]*$`, "i");
+const STOP_BARE = new RegExp(`^(지금\\s*|당장\\s*)*(${STOP}${END}|stop[\\s.!]*$)`, "i");
 const RESUME_ALL = new RegExp(`^(전체|모두|전부|다시)?\\s*(재개|시작)${END}`);
 
 /** Runs inside the caller's transaction. Returns an immediate reply, or null when a model has to read the message. */
@@ -60,6 +63,7 @@ export function receiveText(ctx: Ctx, job: QueueJob, text: string, now: number):
     setPaused(db, true, job.userId, now);
     return "전체 정지했습니다. 새 예약과 배치 호출이 나가지 않습니다. 재개하려면 '재개해' 또는 !resume";
   }
+  if (admin && STOP_BARE.test(text)) return "무엇을 멈출까요? 모두 멈추려면 '전부 멈춰', 하나만 멈추려면 !stop <작업 ID>";
   if (isPaused(db)) {
     if (admin && RESUME_ALL.test(text)) {
       setPaused(db, false, job.userId, now);
@@ -215,7 +219,11 @@ export function applyPlan(ctx: Ctx, row: Pick<IntentRow, "user_id" | "channel_id
       case "batch_add": {
         const items = a.type === "ask" ? [a.prompt] : a.items;
         const id = createTask(db, config, { title: a.title, bot: a.bot, instruction: a.type === "ask" ? "" : a.instruction, items, channelId: row.channel_id, threadTs: row.root_ts, source: "nl", requestedBy: actor }, now);
-        return `${id} ${a.title}: ${a.bot}에 맡깁니다(${items.length}건). 착수 선언을 올린 뒤 시작합니다.`;
+        // The model retypes the items. Say so when they are not the user's own words.
+        const flat = (s: string) => s.replace(/\s+/g, "");
+        const said = flat(row.text);
+        const changed = a.type === "batch_add" ? items.filter((i) => !said.includes(flat(i))).length : 0;
+        return `${id} ${a.title}: ${a.bot}에 맡깁니다(${items.length}건). 착수 선언을 올린 뒤 시작합니다.${changed ? ` 항목 ${changed}건은 보내신 글과 다릅니다. 대시보드에서 확인하고, 틀렸으면 !stop ${id}` : ""}`;
       }
       case "stop_all":
         setPaused(db, true, actor, now);
@@ -261,7 +269,13 @@ export class Supervisor {
   /** Advances every waiting request by one step. */
   async step(clock: () => number): Promise<void> {
     const { db } = this.ctx;
-    if (isPaused(db)) return;
+    if (isPaused(db)) {
+      // Resuming hours later must not carry out what was asked before the stop.
+      for (const row of db.all<IntentRow>(`SELECT * FROM intents WHERE state IN ('queued', 'sent')`)) {
+        db.transaction(() => this.finish(row, "전체 정지 때문에 이 요청을 처리하지 않았습니다. 필요하면 재개한 뒤 다시 보내 주세요.", clock()));
+      }
+      return;
+    }
     const rows = db.all<IntentRow>(`SELECT * FROM intents WHERE state IN ('queued', 'sent') ORDER BY created_at LIMIT 5`);
     await Promise.all(rows.map((row) => (row.state === "queued" ? this.send(row, clock, row.repair ? this.problems.get(row.event_id) ?? "형식에 맞지 않음" : undefined) : this.collect(row, clock))));
   }
@@ -293,12 +307,17 @@ export class Supervisor {
   }
 
   private async collect(row: IntentRow, clock: () => number): Promise<void> {
-    this.handle(row, await this.client.getRun(row.supervisor!, row.run_id!), clock);
+    let reply = await this.client.getRun(row.supervisor!, row.run_id!);
+    // The request never arrived (a crash or a dropped connection). Same id, so it cannot run twice.
+    if (reply.kind === "missing") reply = await this.client.startRun(row.supervisor!, row.run_id!, this.prompt(row, clock(), row.repair ? this.problems.get(row.event_id) ?? "형식에 맞지 않음" : undefined));
+    this.handle(row, reply, clock);
   }
 
   private handle(row: IntentRow, reply: RunReply, clock: () => number): void {
     const now = clock();
-    if ((reply.kind === "running" || reply.kind === "unreachable") && now - row.sent_at! <= TIMEOUT_MS) return;
+    // Stopped from the dashboard while the model was answering: the next pass closes the request.
+    if (isPaused(this.ctx.db)) return;
+    if ((reply.kind === "running" || reply.kind === "unreachable") && now - row.sent_at! <= timeoutMs(row.text)) return;
     if (reply.kind !== "done") {
       const why = reply.kind === "failed" ? reply.errorClass : reply.kind === "rejected" ? reply.error : reply.kind === "running" ? "timeout" : reply.kind;
       return this.giveUp(row, why, now);

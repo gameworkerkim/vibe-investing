@@ -101,28 +101,36 @@ function fire(db: LocalDb, config: OrchConfig, usageText: () => string, s: Sched
 export function tickSchedules(db: LocalDb, config: OrchConfig, usageText: () => string, now: number): void {
   const due = db.all<ScheduleRow>(`SELECT * FROM schedules WHERE state = 'active' AND next_run_at <= ? ORDER BY next_run_at LIMIT 50`, [now]);
   for (const s of due) {
-    db.transaction(() => {
-      const first = s.next_run_at!;
-      // After downtime only the latest missed occurrence matters.
-      let latest = first;
-      let missed = 0;
-      const cron = s.kind === "cron" ? parseCron(s.spec) : null;
-      let next = cron ? nextCron(cron, first) : null;
-      while (cron && next !== null && next <= now && missed < 10_000) {
-        latest = next;
-        missed += 1;
-        next = nextCron(cron, next);
-      }
-      if (cron && next !== null && next <= now) next = nextCron(cron, now);
-      const late = now - latest > config.misfireGraceMs;
-      const run = !late || s.misfire === "run_once";
-      if (run) fire(db, config, usageText, s, latest, now);
-      else db.run(`INSERT INTO schedule_runs (schedule_id, scheduled_at, outcome, created_at) VALUES (?, ?, 'skipped', ?) ON CONFLICT DO NOTHING`, [s.id, latest, now]);
-      if (late || missed > 0) {
-        const n = missed + 1;
-        alert(db, config.alertChannelId, `misfire:${s.id}:${latest}`, "warn", `예약 ${s.id} ${s.name}: ${formatKst(first)}부터 ${n}회를 제때 실행하지 못했습니다. ${run ? "마지막 한 번만 실행합니다." : `건너뛰었습니다. 지금 실행: !schedule run ${s.id}`}`, now);
-      }
-      db.run(`UPDATE schedules SET next_run_at = ?, state = ?, updated_at = ? WHERE id = ?`, [next, next === null ? "finished" : "active", now, s.id]);
-    });
+    try {
+      db.transaction(() => {
+        const first = s.next_run_at!;
+        // After downtime only the latest missed occurrence matters.
+        let latest = first;
+        let missed = 0;
+        const cron = s.kind === "cron" ? parseCron(s.spec) : null;
+        let next = cron ? nextCron(cron, first) : null;
+        while (cron && next !== null && next <= now && missed < 10_000) {
+          latest = next;
+          missed += 1;
+          next = nextCron(cron, next);
+        }
+        if (cron && next !== null && next <= now) next = nextCron(cron, now);
+        const late = now - latest > config.misfireGraceMs;
+        const run = !late || s.misfire === "run_once";
+        if (run) fire(db, config, usageText, s, latest, now);
+        else db.run(`INSERT INTO schedule_runs (schedule_id, scheduled_at, outcome, created_at) VALUES (?, ?, 'skipped', ?) ON CONFLICT DO NOTHING`, [s.id, latest, now]);
+        if (late || missed > 0) {
+          const n = missed + 1;
+          alert(db, config.alertChannelId, `misfire:${s.id}:${latest}`, "warn", `예약 ${s.id} ${s.name}: ${formatKst(first)}부터 ${n}회를 제때 실행하지 못했습니다. ${run ? "마지막 한 번만 실행합니다." : `건너뛰었습니다. 지금 실행: !schedule run ${s.id}`}`, now);
+        }
+        db.run(`UPDATE schedules SET next_run_at = ?, state = ?, updated_at = ? WHERE id = ?`, [next, next === null ? "finished" : "active", now, s.id]);
+      });
+    } catch {
+      // Left active it would fail on every pass and hold up everything behind it.
+      db.transaction(() => {
+        db.run(`UPDATE schedules SET state = 'paused', updated_at = ? WHERE id = ?`, [now, s.id]);
+        alert(db, config.alertChannelId, `sched-error:${s.id}:${s.next_run_at}`, "error", `예약 ${s.id} ${s.name}을(를) 실행하지 못해 일시정지했습니다. 취소하고 다시 만들어 주세요.`, now);
+      });
+    }
   }
 }

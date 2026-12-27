@@ -15,6 +15,7 @@ import { releaseBudgetWaits } from "./tasks.ts";
 
 export type Policy = { version: number; bots: Record<string, number>; totalUsd: number | null };
 const KEY = "limit_policy";
+const IN_FORCE = "limits_in_force";
 const EPS = 0.005;
 
 export function getPolicy(db: LocalDb): Policy {
@@ -107,10 +108,12 @@ export class LimitMonitor {
 
   private async apply(fresh: Map<string, BotStatus>, now: number): Promise<void> {
     const policy = getPolicy(this.db);
+    // Survives a restart, so a bot that is unreachable right after one is still counted.
+    const known = JSON.parse(getSetting(this.db, IN_FORCE) ?? "{}") as Record<string, number>;
     let held = 0;
     for (const alias of this.config.bots.keys()) {
       // Never seen: assume nothing about it, but say so on the dashboard.
-      if (!fresh.has(alias)) held += this.last.get(alias)?.limits.effectiveUsd ?? 0;
+      if (!fresh.has(alias)) held += this.last.get(alias)?.limits.effectiveUsd ?? known[alias] ?? 0;
     }
     const goal = targets(policy, fresh, held);
     const inForce = (s: BotStatus) => Math.max(s.limits.effectiveUsd ?? 0, s.usage.spentUsd);
@@ -130,6 +133,10 @@ export class LimitMonitor {
         logEvent("limit_push_failed", { status: alias });
       }
     }
+    // Written before any raise, with the raised value: a crash in between counts too much, never too little.
+    const next = { ...known };
+    for (const [alias, s] of fresh) next[alias] = Math.max(s.limits.effectiveUsd ?? 0, goal.get(alias) ?? 0);
+    if (JSON.stringify(next) !== JSON.stringify(known)) setSetting(this.db, IN_FORCE, JSON.stringify(next));
     let free = policy.totalUsd === null ? Infinity : policy.totalUsd - held - [...fresh.values()].reduce((sum, s) => sum + inForce(s), 0);
     for (const [alias, usd] of goal) {
       const current = inForce(fresh.get(alias)!);
