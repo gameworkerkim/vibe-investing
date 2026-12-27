@@ -4,6 +4,7 @@ import { describe, test } from "node:test";
 import { DEFAULT_API_BASE, PROVIDER_IDS, hardCapEstablished, liveCallsAllowed } from "../src/config.ts";
 import { ANTHROPIC_VERSION } from "../src/providers/claude.ts";
 import { MAX_RETRY_AFTER_SEC, clampRetryAfterSec, retryAfterSeconds } from "../src/providers/types.ts";
+import { readBoundedText } from "../src/http-util.ts";
 import {
   buildProviderRequest,
   callProvider,
@@ -255,5 +256,25 @@ describe("Retry-After clamp", () => {
     assert.equal(clampRetryAfterSec(Number.NaN), 1);
     assert.equal(clampRetryAfterSec(Number.POSITIVE_INFINITY), 60);
     assert.equal(clampRetryAfterSec(59.1), 60);
+  });
+});
+
+describe("readBoundedText", () => {
+  test("returns the body within the limit and null (stream cancelled) past it", async () => {
+    assert.equal(await readBoundedText(new Response("hello"), 5), "hello");
+    assert.equal(await readBoundedText(new Response("hello!"), 5), null);
+    assert.equal(await readBoundedText(new Response(null), 5), "");
+    // a streamed body that never ends is cut off at the limit instead of buffered forever
+    let pulls = 0;
+    const endless = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulls += 1;
+        controller.enqueue(new Uint8Array(1024));
+      },
+    });
+    assert.equal(await readBoundedText(new Response(endless), 4096), null);
+    assert.ok(pulls <= 8, `stopped after ${pulls} chunks`);
+    // invalid UTF-8 is rejected rather than silently replaced
+    await assert.rejects(readBoundedText(new Response(new Uint8Array([0xff, 0xfe])), 10));
   });
 });

@@ -168,3 +168,24 @@ describe("price catalogs", () => {
     }
   });
 });
+
+describe("price catalog body bound", () => {
+  test("an oversized catalog is dropped before it is buffered; a cached catalog survives", async () => {
+    let big = false;
+    const fetchImpl: typeof fetch = (async (input: string | URL | Request) => {
+      const url = String(input);
+      if (big) return new Response(new ReadableStream<Uint8Array>({ pull(c) { c.enqueue(new Uint8Array(65536)); } }), { status: 200 });
+      return new Response(JSON.stringify(url.includes("openrouter") ? OR : OG), { status: 200, headers: { "content-type": "application/json" } });
+    }) as typeof fetch;
+    let t = 1_000_000;
+    const cache = new PriceCache(fetchImpl, () => t);
+    const first = await cache.get("opengateway", 1000);
+    assert.ok(first && first.models.length > 0);
+    big = true;
+    t += 5000;
+    const again = await cache.get("opengateway", 1000);
+    assert.equal(again, first, "oversized response keeps the stale catalog");
+    const fresh = new PriceCache(fetchImpl, () => t);
+    assert.equal(await fresh.get("openrouter", 1000), null, "oversized with no cache -> null");
+  });
+});

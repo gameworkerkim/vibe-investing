@@ -1,4 +1,5 @@
 import { liveCallsAllowed, type LocalConfig, type ProviderId } from "../config.ts";
+import { readBoundedText } from "../http-util.ts";
 import type { ModelResult } from "../types.ts";
 import { chatCompletionsAdapter, opengatewayAdapter, openrouterAdapter } from "./chat-completions.ts";
 import { claudeAdapter } from "./claude.ts";
@@ -85,21 +86,9 @@ export function buildProviderRequest(
 }
 
 async function readBounded(response: Response, limit: number): Promise<string> {
-  if (!response.body) return "";
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  while (true) {
-    const part = await reader.read();
-    if (part.done) break;
-    size += part.value.byteLength;
-    if (size > limit) {
-      await reader.cancel();
-      throw { retryable: false, errorClass: "invalid", dispatched: true } satisfies ModelCallError;
-    }
-    chunks.push(part.value);
-  }
-  return new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks));
+  const text = await readBoundedText(response, limit);
+  if (text === null) throw { retryable: false, errorClass: "invalid", dispatched: true } satisfies ModelCallError;
+  return text;
 }
 
 export async function callProvider(options: {

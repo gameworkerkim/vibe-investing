@@ -2,6 +2,7 @@
 // candidate's slack-socket.ts so that every events_api envelope is handed to
 // SlackIngress and acknowledged only after the job row is committed.
 import type { LocalConfig } from "../config.ts";
+import { SLACK_API_MAX_BYTES, SLACK_API_TIMEOUT_MS, deadline, readBoundedText } from "../http-util.ts";
 import { logEvent } from "../log.ts";
 import { getSecret, type SecretStore } from "../secrets.ts";
 import { createAdmission } from "./admission.ts";
@@ -98,11 +99,21 @@ async function resolveSocketUrl(runtime: SocketRuntime, deps: SocketDeps): Promi
   const token = getSecret(runtime.secrets, "SLACK_APP_TOKEN");
   if (!token) return null;
   const fetchImpl = deps.fetchImpl ?? fetch;
-  const response = await fetchImpl(`${config.slackApiBase}/apps.connections.open`, {
-    method: "POST",
-    headers: { authorization: `Bearer ${token}` },
-  });
-  const payload = (await response.json()) as { ok?: boolean; url?: string };
+  const timer = deadline(SLACK_API_TIMEOUT_MS);
+  let payload: { ok?: boolean; url?: string };
+  try {
+    const response = await fetchImpl(`${config.slackApiBase}/apps.connections.open`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}` },
+      redirect: "error",
+      signal: timer.signal,
+    });
+    const text = await readBoundedText(response, SLACK_API_MAX_BYTES);
+    if (text === null) return null;
+    payload = JSON.parse(text) as { ok?: boolean; url?: string };
+  } finally {
+    timer.clear();
+  }
   if (!payload.ok || typeof payload.url !== "string" || payload.url.length === 0) return null;
   if (!localApi && !payload.url.startsWith("wss://")) return null;
   if (localApi && !isLoopbackUrl(payload.url.replace(/^ws/, "http"))) return null;

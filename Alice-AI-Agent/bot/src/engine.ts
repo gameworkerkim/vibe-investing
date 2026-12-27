@@ -326,11 +326,20 @@ export async function processJob(
         reply = usageMessage;
       } else if (looksLikeSecret(job.question)) {
         reply = MSG_SECRET_IN_CHAT;
-      } else if (parseCommand(job.question)?.name === "price") {
-        const command = parseCommand(job.question)!;
-        reply = await priceCommand(state.config, command.name === "price" ? command.family : "all", state.priceCache ?? sharedPriceCache(), Date.now());
       } else if (parseCommand(job.question)) {
-        reply = runCommand(state, job, parseCommand(job.question)!, Date.now());
+        const command = parseCommand(job.question)!;
+        // Commands cost no model tokens but each one is a Slack post (and
+        // !handoff spends on the target bot), so they share the per-user
+        // minute limit. The admin safety switches must always get through.
+        const adminSafety =
+          (command.name === "stop" || command.name === "start") && state.config.adminUserIds.has(job.userId);
+        if (!adminSafety && !checkRateLimit(state.db, state.config, job.userId, Date.now())) {
+          reply = MSG_RATE_LIMIT;
+        } else if (command.name === "price") {
+          reply = await priceCommand(state.config, command.family, state.priceCache ?? sharedPriceCache(), Date.now());
+        } else {
+          reply = runCommand(state, job, command, Date.now());
+        }
       } else if (isSetupQuestion(job.question)) {
         reply = MSG_SETUP;
       } else if (job.question.length > state.config.maxInputChars) {

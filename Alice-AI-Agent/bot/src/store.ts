@@ -516,5 +516,10 @@ export function cleanupExpired(db: LocalDb, nowMs: number): void {
     db.run(`DELETE FROM rate_minute WHERE window_start < ?`, [Math.floor(nowMs / 60000) - 120]);
     db.run(`DELETE FROM notices WHERE last_sent_at < ?`, [nowMs - 24 * 60 * 60 * 1000]);
     db.run(`DELETE FROM dlq_events WHERE expires_at <= ?`, [nowMs]);
+    db.run(`DELETE FROM handoffs WHERE created_at <= ?`, [nowMs - HANDOFF_RETENTION_MS]);
   });
 }
+
+// A handoff row only exists to make retries of the same event idempotent and
+// to show recent relays; a week is plenty.
+export const HANDOFF_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;

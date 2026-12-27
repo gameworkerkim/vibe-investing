@@ -6,6 +6,7 @@
 // table is served. Any missing configuration, fetch failure, malformed token,
 // bad signature or claim mismatch is a denial (fail closed).
 import { createPublicKey, verify as cryptoVerify, type KeyObject } from "node:crypto";
+import { readBoundedText } from "./http-util.ts";
 import type { LocalConfig } from "./config.ts";
 
 export type AccessDenyReason =
@@ -30,6 +31,9 @@ type Jwk = { kid?: unknown; kty?: unknown; n?: unknown; e?: unknown; alg?: unkno
 
 const JWKS_TTL_MS = 10 * 60 * 1000;
 const JWKS_MIN_REFETCH_MS = 60 * 1000;
+// Past this age a cached key set is dropped even if refetching keeps failing:
+// a key Cloudflare rotated out a day ago must not keep verifying tokens.
+export const JWKS_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const JWKS_MAX_BYTES = 256 * 1024;
 const CLOCK_SKEW_SEC = 60;
 const KID = /^[A-Za-z0-9_-]{1,128}$/;
@@ -87,8 +91,8 @@ export class AccessVerifier {
     try {
       const response = await this.fetchImpl(this.jwksUrl, { method: "GET", redirect: "error", signal: controller.signal });
       if (response.status !== 200) return;
-      const text = await response.text();
-      if (text.length > JWKS_MAX_BYTES) return;
+      const text = await readBoundedText(response, JWKS_MAX_BYTES);
+      if (text === null) return;
       const body = JSON.parse(text) as { keys?: unknown };
       if (!Array.isArray(body.keys)) return;
       const next = new Map<string, KeyObject>();
@@ -115,6 +119,11 @@ export class AccessVerifier {
   private async keyFor(kid: string): Promise<KeyObject | null> {
     const stale = this.now() - this.fetchedAt > JWKS_TTL_MS;
     if (stale || !this.keys.has(kid)) await this.refresh();
+    if (this.now() - this.fetchedAt > JWKS_MAX_AGE_MS) {
+      // refresh failed for too long: fail closed rather than trust old keys
+      this.keys = new Map();
+      return null;
+    }
     return this.keys.get(kid) ?? null;
   }
 

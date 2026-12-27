@@ -1,4 +1,5 @@
 import type { LocalConfig } from "./config.ts";
+import { SLACK_API_MAX_BYTES, SLACK_API_TIMEOUT_MS, deadline, readBoundedText } from "./http-util.ts";
 import { clampRetryAfterSec } from "./providers/types.ts";
 import { toSafeSlackText } from "./text.ts";
 import type { ErrorClass } from "./types.ts";
@@ -73,6 +74,7 @@ export async function postThreadReply(options: {
   slackPostCount += 1;
   const safeText = renderSlackText(options.text, options.config, options.allowLeadingMention === true);
   let response: Response;
+  const timer = deadline(SLACK_API_TIMEOUT_MS);
   try {
     response = await fetch(`${options.config.slackApiBase}/chat.postMessage`, {
       method: "POST",
@@ -89,12 +91,18 @@ export async function postThreadReply(options: {
         unfurl_media: false,
         link_names: false,
       }),
+      redirect: "error",
+      signal: timer.signal,
     });
   } catch {
+    timer.clear();
+    // Timeout or network failure after dispatch: Slack may or may not have posted.
     return { kind: "unknown" };
   }
 
   if (response.status === 429) {
+    timer.clear();
+    await response.body?.cancel().catch(() => undefined);
     const retryAfter = Number(response.headers.get("retry-after") ?? "1");
     return {
       kind: "rejected",
@@ -105,9 +113,13 @@ export async function postThreadReply(options: {
 
   let payload: { ok?: boolean; ts?: string; error?: string } | null = null;
   try {
-    payload = (await response.json()) as { ok?: boolean; ts?: string; error?: string };
+    const text = await readBoundedText(response, SLACK_API_MAX_BYTES);
+    if (text === null) throw new Error("too_large");
+    payload = JSON.parse(text) as { ok?: boolean; ts?: string; error?: string };
   } catch {
     return response.ok ? { kind: "unknown" } : { kind: "rejected", errorClass: "transient" };
+  } finally {
+    timer.clear();
   }
 
   if (!response.ok && response.status >= 500) {

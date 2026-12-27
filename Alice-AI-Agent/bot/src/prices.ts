@@ -5,6 +5,7 @@
 // paid endpoint, sends a key, or runs on a timer: only the Slack command
 // triggers a fetch, and results are cached per source for PRICE_CACHE_MIN.
 import type { LocalConfig } from "./config.ts";
+import { readBoundedText } from "./http-util.ts";
 import { logEvent } from "./log.ts";
 
 export type PriceSource = "openrouter" | "opengateway";
@@ -124,8 +125,8 @@ export class PriceCache {
         logEvent("price_fetch_failed", { status: `${source}:${response.status}` });
         return cached ?? null;
       }
-      const text = await response.text();
-      if (text.length > MAX_BYTES) {
+      const text = await readBoundedText(response, MAX_BYTES);
+      if (text === null) {
         logEvent("price_fetch_failed", { status: `${source}:too_large` });
         return cached ?? null;
       }

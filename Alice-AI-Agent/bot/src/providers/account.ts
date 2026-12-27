@@ -3,6 +3,7 @@
 // single GET with the key in the Authorization header, never logged, and is
 // only reachable from the loopback admin page when ALLOW_LIVE_KEY_CHECK=true.
 import type { LocalConfig, ProviderId } from "../config.ts";
+import { readBoundedText } from "../http-util.ts";
 import type { ErrorClass } from "../types.ts";
 
 export type AccountCheck =
@@ -98,8 +99,8 @@ export async function checkAccount(options: {
     }
     let payload: unknown = null;
     try {
-      const text = await response.text();
-      if (text.length > 1_000_000) return { ok: false, provider, errorClass: "invalid", httpStatus: response.status };
+      const text = await readBoundedText(response, 1_000_000);
+      if (text === null) return { ok: false, provider, errorClass: "invalid", httpStatus: response.status };
       payload = text ? JSON.parse(text) : null;
     } catch {
       return { ok: false, provider, errorClass: "invalid", httpStatus: response.status };

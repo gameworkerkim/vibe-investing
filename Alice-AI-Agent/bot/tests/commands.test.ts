@@ -14,7 +14,8 @@ import { getMockModelDispatchCount } from "../src/providers/index.ts";
 import { buildInstructions, getActiveRole, loadRoleFile } from "../src/role.ts";
 import { loadSecrets } from "../src/secrets.ts";
 import { startServer } from "../src/server.ts";
-import { getJob, getSetting, recordReceivedJob } from "../src/store.ts";
+import { MSG_RATE_LIMIT } from "../src/messages.ts";
+import { HANDOFF_RETENTION_MS, cleanupExpired, getJob, getSetting, recordReceivedJob } from "../src/store.ts";
 import type { QueueJob } from "../src/types.ts";
 import { jobCount, mention, openTestDb, tempDir, testConfig, writeFakeSecrets } from "./helpers.ts";
 
@@ -32,6 +33,7 @@ function setup(extra: Record<string, string> = {}) {
     ADMIN_USER_IDS: ADMIN,
     ROLE_FILE: rolePath,
     MODEL: "mock-model",
+    USER_PER_MINUTE_LIMIT: "1000",
     ...extra,
   });
   const db = openTestDb(dir);
@@ -120,6 +122,29 @@ describe("commands through the engine", () => {
     }
   });
 
+  test("commands share the per-user minute limit; admin !stop/!start always pass", async () => {
+    const h = setup({ USER_PER_MINUTE_LIMIT: "2" });
+    try {
+      assert.match(await h.say("!status", USER), /Alice-Test/);
+      assert.match(await h.say("!help", USER), /!status/);
+      assert.equal(await h.say("!status", USER), MSG_RATE_LIMIT);
+      assert.equal(await h.say("!price", USER), MSG_RATE_LIMIT);
+      // a different user has their own window
+      assert.match(await h.say("!status", ADMIN), /Alice-Test/);
+      assert.match(await h.say("!help", ADMIN), /!status/);
+      assert.equal(await h.say("!status", ADMIN), MSG_RATE_LIMIT);
+      // the safety switches are exempt for admins even when their window is spent
+      assert.match(await h.say("!stop", ADMIN), /중지했습니다/);
+      assert.equal(h.state.botEnabled, false);
+      assert.match(await h.say("!start", ADMIN), /재개했습니다/);
+      assert.equal(h.state.botEnabled, true);
+      // ...but not for a plain user
+      assert.equal(await h.say("!stop", USER), MSG_RATE_LIMIT);
+    } finally {
+      h.close();
+    }
+  });
+
   test("with no admins configured every mutating command is refused", async () => {
     const h = setup({ ADMIN_USER_IDS: "" });
     try {
@@ -152,6 +177,11 @@ describe("commands through the engine", () => {
       assert.match(await h.say("!handoff gemini x"), /넘길 대상을 알 수 없습니다/);
       assert.match(await h.say("!handoff grok"), /비어 있습니다/);
       assert.equal(h.db.all(`SELECT 1 FROM handoffs`).length, 2);
+      // rows are pruned after the retention window, not before
+      cleanupExpired(h.db, Date.now() + HANDOFF_RETENTION_MS - 1000);
+      assert.equal(h.db.all(`SELECT 1 FROM handoffs`).length, 2);
+      cleanupExpired(h.db, Date.now() + HANDOFF_RETENTION_MS + 1000);
+      assert.equal(h.db.all(`SELECT 1 FROM handoffs`).length, 0);
     } finally {
       h.close();
     }

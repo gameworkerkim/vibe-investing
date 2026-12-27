@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { generateKeyPairSync, sign, type KeyObject } from "node:crypto";
 import { request as httpRequest } from "node:http";
 import { describe, test } from "node:test";
-import { AccessVerifier, remoteRouteAllowed } from "../src/access.ts";
+import { AccessVerifier, remoteRouteAllowed, JWKS_MAX_AGE_MS } from "../src/access.ts";
 import { loadConfig } from "../src/config.ts";
 import { startServer } from "../src/server.ts";
 import { tempDir, testConfig } from "./helpers.ts";
@@ -112,6 +112,25 @@ describe("Access verifier (unit)", () => {
     assert.equal((await v.verify(jwt(privateKey, { alg: "RS256", kid: "k1" }, claims()))).ok, true);
     assert.equal(calls, 1, "fresh cache is reused");
   });
+  test("a cached JWKS older than JWKS_MAX_AGE_MS is dropped when refetching keeps failing", async () => {
+    let t = Date.now();
+    let calls = 0;
+    const onceThenDown: typeof fetch = (async (input: string | URL | Request) => {
+      calls += 1;
+      if (calls > 1) throw new Error("down");
+      return jwksFetch([jwk(publicKey, "k1")])(input);
+    }) as typeof fetch;
+    const v = new AccessVerifier(cfg, { fetchImpl: onceThenDown, now: () => t });
+    assert.equal((await v.verify(jwt(privateKey, { alg: "RS256", kid: "k1" }, claims()))).ok, true);
+    // within the max age a stale set still verifies even though refresh fails
+    t += JWKS_MAX_AGE_MS - 60_000;
+    assert.equal((await v.verify(jwt(privateKey, { alg: "RS256", kid: "k1" }, claims({ exp: Math.floor(t / 1000) + 300, iat: Math.floor(t / 1000), nbf: Math.floor(t / 1000) })))).ok, true);
+    // past it the keys are gone and verification fails closed
+    t += 120_000;
+    const late = await v.verify(jwt(privateKey, { alg: "RS256", kid: "k1" }, claims({ exp: Math.floor(t / 1000) + 300, iat: Math.floor(t / 1000), nbf: Math.floor(t / 1000) })));
+    assert.deepEqual(late, { ok: false, reason: "jwks_unavailable" });
+  });
+
   test("not configured -> denied even with a good token; incomplete env refuses to start", async () => {
     const bare = loadConfig({ PROVIDER: "claude" });
     assert.equal(bare.accessPort, null);
