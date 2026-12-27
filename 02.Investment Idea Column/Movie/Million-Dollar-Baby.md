@@ -23,13 +23,26 @@ tags:
   - 클린트 이스트우드
   - 영화
   - 모쿠슈라
+  - 영화평론
+  - 클린트 이스트우드 추모
+  - 내일의 조
+  - 야부키 조
+  - 언더독 효과
+  - 브랜드 마케팅
+  - 창업과 실패
 keywords:
   - "밀리언 달러 베이비"
   - "Million Dollar Baby"
   - "클린트 이스트우드"
+  - "영화"
   - "모쿠슈라"
   - "내일의 조"
-  - "영화"
+  - "야부키 조"
+  - "언더독 효과"
+  - "브랜드 마케팅"
+  - "창업과 실패"
+  - "영화평론"
+  - "클린트 이스트우드 추모"
 group: industry
 og_image: "https://vibequant.cc/og/million-dollar-baby-og.jpg"
 image: "https://vibequant.cc/og/million-dollar-baby-og.jpg"
@@ -45,10 +58,6 @@ robots: index,follow
 # 밀리언 달러 베이비, 우리가 남기지 못한 자의 이야기
 
 ![클린트 이스트우드 감독 영화 《밀리언 달러 베이비》 한국 포스터. 여성과 남성이 복싱 체육관에서 악수한다](images/million-dollar-baby-poster.jpg)
-
-2026년 12월 27일 · Dennis Kim
-
-*함성이 멎은 뒤에도 카메라를 거두지 않았던 감독에게*
 
 *클린트 이스트우드(1930~2026)를 추모하며*
 
