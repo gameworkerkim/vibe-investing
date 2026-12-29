@@ -268,8 +268,8 @@ export class Service {
   }
   queue(actor: User | null) {
     this.need(actor, 'reviewer', 'admin');
-    return this.db.all(`SELECT s.id,s.article_id,s.claim_id,s.author_id,s.type,s.severity,s.old_text,s.status,s.reviewer_id,s.created_at,a.title,a.lang,
-      (SELECT group_concat(grade,'') FROM evidence e WHERE e.suggestion_id=s.id) grades FROM suggestions s JOIN articles a ON a.id=s.article_id
+    return this.db.all(`SELECT s.id,s.article_id,s.claim_id,s.author_id,s.type,s.severity,s.old_text,s.status,s.reviewer_id,s.created_at,a.title,a.lang,src.name source_name,
+      (SELECT group_concat(grade,'') FROM evidence e WHERE e.suggestion_id=s.id) grades FROM suggestions s JOIN articles a ON a.id=s.article_id JOIN sources src ON src.id=a.source_id
       WHERE s.status IN('submitted','in_review','held','appealed') ORDER BY CASE s.severity WHEN 'critical' THEN 0 WHEN 'major' THEN 1 ELSE 2 END, s.created_at LIMIT 200`)
       .map(({ author_id, ...s }): Row => ({ ...s, type_label: TYPES[s.type].label, flags: this.flags({ ...s, author_id }) }));
   }
@@ -393,9 +393,45 @@ export class Service {
     });
   }
   reports(actor: User | null) { this.need(actor, 'admin'); return this.db.all('SELECT id,target_type,target_id,category,detail,status,resolution,created_at FROM reports ORDER BY status,id DESC LIMIT 100'); }
+  adminSources(actor: User | null) {
+    this.need(actor, 'admin');
+    return this.db.all('SELECT s.*,(SELECT count(*) FROM articles a WHERE a.source_id=s.id) articles FROM sources s ORDER BY s.id DESC');
+  }
+  adminUsers(actor: User | null) {
+    this.need(actor, 'admin');
+    return this.db.all(`SELECT u.id,u.handle,u.role,u.status,u.cohort,u.created_at,
+      (SELECT count(*) FROM suggestions s WHERE s.author_id=u.id) suggestions,
+      (SELECT count(*) FROM suggestions s WHERE s.author_id=u.id AND s.status='approved') approved FROM users u ORDER BY u.id`);
+  }
+  adminSuggestions(actor: User | null) {
+    this.need(actor, 'admin');
+    return this.db.all(`SELECT s.id,s.article_id,s.claim_id,s.type,s.severity,s.old_text,s.proposed_text,s.status,s.created_at,s.decided_at,s.decision_reason,a.title
+      FROM suggestions s JOIN articles a ON a.id=s.article_id WHERE s.status IN('approved','reverted') ORDER BY s.id DESC LIMIT 100`);
+  }
+  adminSettings(actor: User | null) {
+    this.need(actor, 'admin');
+    return { policy: POLICY, badges: BADGES, types: TYPES };
+  }
   resolveReport(actor: User | null, id: number, b: Row) {
     const a = this.need(actor, 'admin'), r = str(b.resolution, '처리 사유', 500);
     return this.db.tx(() => { if (this.row('reports', id).status !== 'open') throw conflict('BAD_STATE', '이미 처리한 신고입니다.'); this.db.run("UPDATE reports SET status='resolved',resolution=? WHERE id=?", r, id); this.audit(a.id, 'report.resolve', `report:${id}`, { resolution: r }); return { ok: true }; });
+  }
+  createInquiry(b: Row) {
+    const company = str(b.company, '회사명', 120), name = str(b.name, '이름', 80), email = str(b.email, '이메일', 200);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw bad('이메일 형식을 확인해 주세요.');
+    const lang = ['ko', 'en', 'zh'].includes(b.lang as string) ? b.lang as string : 'ko';
+    const products = ['k_culture_feed', 'news_grounding', 'multilingual', 'evaluation', 'other'];
+    if (!products.includes(b.product as string)) throw bad('관심 상품을 선택해 주세요.');
+    const message = str(b.message, '문의 내용', 2000);
+    return this.db.tx(() => {
+      const id = this.db.run('INSERT INTO partner_inquiries(company,name,email,lang,product,message,created_at) VALUES(?,?,?,?,?,?,?)', company, name, email, lang, b.product, message, this.now());
+      this.audit(0, 'partner.inquiry', `inquiry:${id}`, { company, lang, product: b.product });
+      return { id };
+    });
+  }
+  listInquiries(actor: User | null) {
+    this.need(actor, 'admin');
+    return this.db.all('SELECT id,company,name,email,lang,product,message,status,created_at FROM partner_inquiries ORDER BY id DESC LIMIT 100');
   }
   dashboard(actor: User | null) {
     this.need(actor, 'admin'); const q = this.queue(actor), start = new Date(Date.parse(this.day() + 'T00:00:00Z') - 9 * 3600_000).toISOString();

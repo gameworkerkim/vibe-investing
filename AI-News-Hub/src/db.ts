@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS point_ledger(id INTEGER PRIMARY KEY, user_id INTEGER 
 CREATE TABLE IF NOT EXISTS notifications(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), message TEXT NOT NULL, created_at TEXT NOT NULL ${ts});
 CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, kind TEXT NOT NULL, user_id INTEGER NOT NULL REFERENCES users(id), article_id INTEGER NOT NULL, cohort TEXT NOT NULL, kst_day TEXT NOT NULL, created_at TEXT NOT NULL ${ts}, UNIQUE(kind,user_id,article_id,kst_day));
 CREATE TABLE IF NOT EXISTS audit_log(id INTEGER PRIMARY KEY, actor_id INTEGER NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL, detail TEXT NOT NULL, prev_hash TEXT NOT NULL, hash TEXT NOT NULL, created_at TEXT NOT NULL ${ts});
+CREATE TABLE IF NOT EXISTS partner_inquiries(id INTEGER PRIMARY KEY, company TEXT NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, lang TEXT NOT NULL CHECK(lang IN('ko','en','zh')), product TEXT NOT NULL, message TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new' CHECK(status IN('new','contacted','closed')), created_at TEXT NOT NULL ${ts});
 ${['point_ledger', 'audit_log', 'article_versions'].flatMap(t => ['UPDATE', 'DELETE'].map(op =>
   `CREATE TRIGGER IF NOT EXISTS ${t}_no_${op.toLowerCase()} BEFORE ${op} ON ${t} BEGIN SELECT RAISE(ABORT,'${t} is append-only'); END;`)).join('\n')}
 `;

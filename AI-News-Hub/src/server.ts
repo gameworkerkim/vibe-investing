@@ -4,7 +4,10 @@ import { Db, type Row } from './db.ts';
 import { AppError, Service, TYPES, type User } from './service.ts';
 
 const pub = new URL('../public/', import.meta.url);
-const STATIC: Record<string, [string, string]> = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'] };
+const STATIC: Record<string, [string, string]> = {
+  '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'],
+  '/partners': ['partners.html', 'text/html'], '/partners.js': ['partners.js', 'text/javascript'], '/partners.css': ['partners.css', 'text/css'],
+};
 async function body(req: IncomingMessage): Promise<Row> {
   if (!/^application\/json\b/.test(req.headers['content-type'] ?? '')) throw new AppError(415, 'JSON_ONLY', 'JSON 형식만 받을 수 있습니다.');
   const parts: Buffer[] = []; let n = 0;
@@ -25,6 +28,12 @@ export function makeServer(s: Service, devLogin: boolean) {
     ['POST', /^\/api\/suggestions\/(\d+)\/appeal$/, (u, i, b) => s.appeal(u, i, b)],
     ['POST', /^\/api\/suggestions\/(\d+)\/evidence$/, (u, i, b) => s.addEvidence(u, i, b)],
     ['POST', /^\/api\/reports$/, (u, _i, b) => s.report(u, b)],
+    ['POST', /^\/api\/partners\/inquiries$/, (_u, _i, b) => s.createInquiry(b)],
+    ['GET', /^\/api\/admin\/sources$/, u => s.adminSources(u)],
+    ['GET', /^\/api\/admin\/users$/, u => s.adminUsers(u)],
+    ['GET', /^\/api\/admin\/suggestions$/, u => s.adminSuggestions(u)],
+    ['GET', /^\/api\/admin\/settings$/, u => s.adminSettings(u)],
+    ['GET', /^\/api\/admin\/inquiries$/, u => s.listInquiries(u)],
     ['GET', /^\/api\/review\/queue$/, u => s.queue(u)],
     ['GET', /^\/api\/review\/suggestions\/(\d+)$/, (u, i) => s.reviewDetail(u, i)],
     ['POST', /^\/api\/review\/suggestions\/(\d+)\/([a-z]+)$/, (u, i, b, x) => s.review(u, i, x, b)],
