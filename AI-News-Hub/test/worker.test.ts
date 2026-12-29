@@ -142,10 +142,18 @@ test('Worker 라우팅: teaser, /LLMLab, /p/admin, /news, redirects, health, hea
   try {
     const root = await s.call('/');
     assert.equal(root.status, 200); const rootHtml = await root.text();
-    assert.match(rootHtml, /AI News Hub/); assert.match(rootHtml, /LLM 사업자 페이지/);
+    assert.match(rootHtml, /AI News Hub/); assert.match(rootHtml, /LLM Lab Page/);
     assert.match(root.headers.get('content-security-policy') ?? '', /default-src 'self'/);
     assert.equal(root.headers.get('cache-control'), 'no-store');
     const lab = await s.call('/LLMLab'); assert.equal(lab.status, 200); assert.match(await lab.text(), /partners\.js/);
+    const terms = await s.call('/terms'); assert.equal(terms.status, 200); const termsHtml = await terms.text();
+    assert.match(termsHtml, /서울중앙지방법원/); assert.match(termsHtml, /10,000,000달러/); assert.match(termsHtml, /50배/);
+    const termsEn = await s.call('/terms/en'); assert.equal(termsEn.status, 200); assert.match(await termsEn.text(), /Seoul Central District Court/);
+    const termsZh = await s.call('/terms/zh'); assert.equal(termsZh.status, 200); assert.match(await termsZh.text(), /首尔中央地方法院/);
+    for (const l of ['ko', 'en', 'zh']) assert.match(rootHtml, new RegExp(`data-lang="${l}"`));
+    for (const f of ['/flag-kr.svg', '/flag-us.svg', '/flag-cn.svg']) { const r = await s.call(f); assert.equal(r.status, 200); assert.match(r.headers.get('content-type') ?? '', /image\/svg\+xml/); }
+    for (const f of ['/teaser.js', '/teaser-i18n.js', '/motion.js', '/terms.css']) assert.equal((await s.call(f)).status, 200);
+    assert.doesNotMatch(rootHtml + termsHtml, /\sstyle=|<script>/);
     const redir = await s.call('/partners?x=1'); assert.equal(redir.status, 308); assert.equal(redir.headers.get('location'), '/LLMLab?x=1');
     const lower = await s.call('/llmlab'); assert.equal(lower.status, 308); assert.equal(lower.headers.get('location'), '/LLMLab');
     const admin = await s.call('/p/admin'); assert.equal(admin.status, 200); assert.equal(admin.headers.get('x-robots-tag'), 'noindex, nofollow'); assert.match(await admin.text(), /app\.js/);

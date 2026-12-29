@@ -1,6 +1,10 @@
 # AI 뉴스 허브
 
-K-pop 팬덤과 한국 문화 팬이 AI 뉴스의 오류를 근거와 함께 수정하고, 검증된 기여에 포인트와 배지를 받는 서비스. 운영 주체는 베타랩스(Betalabs Inc.).
+**뉴스의 다음 독자는 AI입니다. 그래서 먼저 확인합니다.**
+
+뉴스를 문장 단위로 원문과 대조하고, 확인 상태·출처·정정 이력을 붙여 AI에게 전달한다. 원문을 대체하지 않고 출처로 연결하며, 학습은 별도로 동의받고, 제휴 기사의 이용료는 권리자에게 배분하는 것을 원칙으로 한다.
+
+첫 서비스는 K-pop 팬덤과 한국 문화 팬이 AI 뉴스의 오류를 근거와 함께 수정하고, 검증된 기여에 포인트와 배지를 받는 참여형 뉴스 허브다. 운영 주체는 베타랩스(Betalabs Inc.).
 
 - `Doc/`: 사업·제품·개발 기획서
 - `DEPLOYMENT_TASKS.md`: Supabase + Cloudflare 배포 작업·설정 목록 (영문, 다른 LLM/엔지니어 실행용)
@@ -49,7 +53,9 @@ LLM 고객사 페이지는 http://127.0.0.1:8787/partners 이다.
 - `src/draft.ts`: 외부 호출이 없는 모의 AI 초안
 - `public/app.js`, `public/style.css`: 팬 화면과 관리자 콘솔
 - `public/partners.html`, `partners.js`, `partners.css`: LLM 고객사 페이지 (ko/en/zh)
-- `public/teaser.html`, `teaser.css`: Cloudflare 루트 티저 페이지
+- `public/teaser.html`, `teaser.css`, `teaser.js`, `teaser-i18n.js`: Cloudflare 루트 소개 페이지(한국어·영어·중국어)
+- `public/motion.js`, `flag-*.svg`: 소개 페이지와 `/LLMLab`이 함께 쓰는 움직임·언어 선택 코드와 국기
+- `public/terms.html`, `terms-en.html`, `terms-zh.html`, `terms.css`: 데이터 이용약관 초안 `/terms`, `/terms/en`, `/terms/zh`
 - `src/worker.ts`, `worker_api.ts`, `worker_auth.ts`, `worker_domain.ts`, `worker_types.ts`: Cloudflare Worker 진입점·라우팅·Supabase 인증·로그인 로그·팬/관리자 도메인 API·관리자 MFA
 - `migrations/0001_init.sql`, `0002_worker_tx.sql`: D1 스키마와 트랜잭션 가드 / `supabase/migrations/0001_login_logs.sql`: 로그인 로그·RLS
 - `wrangler.jsonc`: Cloudflare Worker·D1·Static Assets 설정 (D1 database_id는 배포 전 실제 값으로 교체)
