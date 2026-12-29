@@ -20,9 +20,18 @@ Review of the planning documents, code and live demo (<https://ainews.vibequant.
 2. **Membership is login only.** There is no sign-up, password reset, consent, age check or withdrawal. Keeping sign-up off is a documented choice, and it should stay off for now (ACC-01 to ACC-06).
 3. **There are no terms for individuals and no takedown process.** The plan's rule against accepting deletion requests conflicts with Korean law as we read it (POL-03, POL-04).
 4. **"Verified" can be reached without verification.** Local tests put an unsupported number and an unverified claim into the feed as `corrected` (DATA-01 to DATA-03).
-5. **The B2B page describes features that do not exist** (PLAN-01). Its prices are final, and the proposal in `Doc/07` is outdated (PLAN-02).
+5. **The B2B page describes features that do not exist:** an API product, MCP, webhooks and daily snapshots (PLAN-01).
 
 No Critical issue and no live secret was found in the project. The base is sound: see [What to keep](#what-to-keep).
+
+## Document authority
+
+By owner decision (2026-12-30):
+
+- **Investment proposals are living drafts that change constantly. They are not a source of truth.** Where one differs from the live site, the live site wins. Such a difference is not a defect by itself, so do not report or fix it.
+- **Investment proposals** here means the investment, partner and customer proposals and pitch decks (`Doc/03` to `Doc/11d`). This review treats the business plans prepared for investment review (`Doc/01` and the marketplace business plans) the same way.
+- **Product planning documents are different.** The MVP plan (`Doc/02`), the fan-service plan and the MVP mock-up describe what is to be built, and findings may rely on them.
+- A finding stands if the site or code is wrong on its own, whatever a proposal says.
 
 ## Instructions for the fixing agent
 
@@ -45,7 +54,7 @@ No Critical issue and no live secret was found in the project. The base is sound
 | 1 | POL-01, POL-02, POL-05 | Publish the privacy policy, complete the form notice and add contact details. The form stays on | Company details, counsel |
 | 2 | SEC-01 | Confirm which addresses serve production; set routing explicitly | Dashboard check |
 | 3 | SEC-02, OPS-04 | Protect the inquiry form and make sure someone receives inquiries | Turnstile keys, mailbox |
-| 4 | PLAN-01, PLAN-03 | Mark features as available or planned; use one status. Leave the prices as they are | Beta or production |
+| 4 | PLAN-01, PLAN-03, PLAN-06 | Mark features as available or planned; use one status; correct the price note and pilot buttons. Leave the prices as they are | Beta or production |
 | 5 | OPS-01 | Establish one working, documented deployment route | Secrets |
 
 ### P1: before publishing real articles or connecting an LLM
@@ -78,7 +87,9 @@ No Critical issue and no live secret was found in the project. The base is sound
 
 ### P4: when convenient
 
-UX-03, UX-04, UX-05, UX-06, SEC-08, OPS-05, POL-10, PLAN-05. Do POL-11 before any promotional message, and PLAN-02 before any proposal is sent.
+UX-03, UX-04, UX-05, UX-06, SEC-08, OPS-05, POL-10, PLAN-05. Do POL-11 before any promotional message.
+
+PLAN-02 is resolved and needs no work.
 
 UX-05 moves up to P1 if search traffic matters, because it changes article URLs.
 
@@ -89,13 +100,8 @@ UX-05 moves up to P1 if search traffic matters, because it changes article URLs.
 | Topic | Decision | What it means for the fixing agent | IDs |
 |---|---|---|---|
 | Inquiry form on `/LLMLab` | Stays on | Do not turn it off. Publish the privacy policy and complete the notice; both findings stay open until then | POL-01, POL-02 |
-| Prices | The live site is final and is the source of truth | Do not change site prices. `Doc/07` is the outdated side | PLAN-02 |
-
-### Deferred
-
-| Topic | Status | What it means for the fixing agent |
-|---|---|---|
-| Whether the planning documents in `Doc/` stay public | They stay where they are for now. Some are commercially sensitive, and the repository is public and has history | Do not move, delete or rewrite the history of these files. Raise it again only if the owner asks |
+| Prices | The live site is final and is the source of truth | Do not change site prices. No edit to `Doc/07` is required | PLAN-02 (resolved), PLAN-06 |
+| Investment proposals in `Doc/` | Living drafts, not a source of truth. The owner accepts their current visibility | Do not report differences from the site, and do not move or delete them | None |
 
 ### Open
 
@@ -128,7 +134,7 @@ UX-05 moves up to P1 if search traffic matters, because it changes article URLs.
 | XP, trust levels, fandom rankings, AI credits | None | None | Missing | PLAN-04 |
 | Payments | None | None | Excluded by the MVP plan | |
 
-**Contradictions:** outdated proposal prices versus the final site prices (PLAN-02), beta versus production (PLAN-03), points versus credits (PLAN-04), planned AWS stack versus Cloudflare (PLAN-05), deletion policy versus law (POL-04), and an MVP plan that excluded consumer screens although a fan site was built.
+**Contradictions:** the site's price note and pilot buttons versus its own terms (PLAN-06), beta versus production (PLAN-03), points versus credits (PLAN-04), planned AWS stack versus Cloudflare (PLAN-05), deletion policy versus law (POL-04), and an MVP plan that excluded consumer screens although a fan site was built.
 
 ## Account lifecycle
 

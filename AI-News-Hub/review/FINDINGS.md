@@ -7,6 +7,8 @@ How to read a finding:
 - **Severity.** *High*: blocks opening sign-up, selling the feed, or lawful collection of personal data. *Medium*: fix before public launch. *Low*: fix when touching the area. No finding is rated Critical.
 - **Basis.** *Verified*: read in code, seen on the live site, or reproduced in a local test. *Inferred*: follows from code plus vendor documentation, not observed on the live service.
 - **Lawyer: yes** means the legal reading needs a Korean (or EU) lawyer. This review is not legal advice.
+- **Status.** All findings are open unless they carry a **Status** line. PLAN-02 is resolved.
+- **Investment proposals** in `Doc/` are living drafts, not a source of truth. See [Document authority](README.md#document-authority).
 - Paths are relative to `AI-News-Hub/`. Line numbers refer to the baseline commit; search for the quoted symbol if they have moved. Files in `Doc/` have decomposed (NFD) Korean names, so use globs.
 - **Details withheld** means the repository is public, so the mechanism was reported to the owner directly.
 
@@ -90,8 +92,8 @@ Index: [ACC](#acc-accounts) · [POL](#pol-policies-and-legal) · [SEC](#sec-secu
 
 ### POL-04 No takedown process, and the plan rejects deletion requests
 - **Severity / basis:** High before publishing real articles. Verified. **Lawyer: yes.**
-- **Evidence:** The fan plan says deletion requests are not accepted and only evidence is judged (`Doc/AI가 틀린 K-POP 정보 신고 서비스 기획.md:275`); the media proposals say the same. Network Act [art. 44-2](https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1029562697) lets a person whose rights are infringed request deletion or a rebuttal, requires prompt action and notice to both sides, allows a temporary block of up to 30 days, and requires the procedure to be in the terms. In code, reporting requires login (`src/worker_api.ts:379-382`; an anonymous report returned 401 locally), `resolveReport` only records text (`src/worker_domain.ts:480-491`), and replaced wording stays public in article history and the feed.
-- **Fix:** Add a public rights-request form (defamation, privacy, copyright) that needs no account. Give admins block, delete, restore and reject actions with a deadline, notices to both sides and an audit trail. Allow old text to be redacted from public history and the feed. Correct the planning documents: editorial independence can be kept while still honouring statutory requests.
+- **Evidence:** The fan plan says deletion requests are not accepted and only evidence is judged (`Doc/AI가 틀린 K-POP 정보 신고 서비스 기획.md:275`). Network Act [art. 44-2](https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1029562697) lets a person whose rights are infringed request deletion or a rebuttal, requires prompt action and notice to both sides, allows a temporary block of up to 30 days, and requires the procedure to be in the terms. In code, reporting requires login (`src/worker_api.ts:379-382`; an anonymous report returned 401 locally), `resolveReport` only records text (`src/worker_domain.ts:480-491`), and replaced wording stays public in article history and the feed.
+- **Fix:** Add a public rights-request form (defamation, privacy, copyright) that needs no account. Give admins block, delete, restore and reject actions with a deadline, notices to both sides and an audit trail. Allow old text to be redacted from public history and the feed. Correct that rule in the fan-service plan: editorial independence can be kept while still honouring statutory requests.
 - **Accept when:** A non-member can file and track a request; a temporary block removes the text from the article, its history and the feed, and expires or is resolved within 30 days; both sides' notices are logged.
 
 ### POL-05 Operator and contact details are incomplete
@@ -256,12 +258,10 @@ Index: [ACC](#acc-accounts) · [POL](#pol-policies-and-legal) · [SEC](#sec-secu
 - **Fix:** Label each feature Available, Pilot or Planned. State performance figures as targets until measured. Build in this order: keys and usage, changes feed, webhooks, then MCP.
 - **Accept when:** Every feature named on the page links to working documentation or is marked Planned, and every figure has a dated measurement or the word "target".
 
-### PLAN-02 The proposals show outdated prices
-- **Severity / basis:** High before sending any proposal. Verified.
-- **Owner decision (2026-12-30):** the prices on the live site are final and are the source of truth. `Doc/07` is outdated.
-- **Evidence:** The outdated `Doc/07_LLM사업자제안서_한국어.docx` lists annual fees of USD 150,000, 300,000 and 500,000 in three bands and an internal feed at USD 2,000 a month for 100,000 calls. The site, which is correct, lists six monthly bands from USD 999.95 to 99,995 (`public/partners.html:121-126`) and an internal feed at USD 999.95 for 200,000 (`:133`). The old annual bands also appear in other files in `Doc/`, including the English and Chinese proposals, `Doc/08` and `Doc/09`. Separately, the page says small services start without a pilot (`:170`), while its buttons ask for a pilot (`:31,43,205-206,242`).
-- **Fix:** Do not change the site's prices. Treat `Doc/07`, and any other proposal with the old bands, as superseded: do not send or quote it. When the owner asks for the documents to be updated, copy the fees, bands, quotas and overage rates from the site. Match the site's buttons to the buying path without changing prices.
-- **Accept when:** Every price in `Doc/07` and any other proposal in use matches `public/partners.html`; the site's prices are unchanged from the baseline; and the buttons for services up to 50 million users no longer ask for a pilot.
+### PLAN-02 Proposal prices differ from the site (resolved)
+- **Status:** Resolved by owner decision, 2026-12-30. No action required. The ID is kept so that references stay valid.
+- **Decision:** Investment proposals, including `Doc/07_LLM사업자제안서_한국어.docx`, are living drafts and not a source of truth. The live site wins where they differ, and its prices are final. A difference between a proposal and the site is not a defect by itself.
+- **For the fixing agent:** Do not edit `Doc/07` or change site prices because of a difference. The site's own wording about prices is covered by PLAN-06.
 
 ### PLAN-03 The site calls itself both production and non-production
 - **Severity / basis:** Medium. Verified.
@@ -280,6 +280,12 @@ Index: [ACC](#acc-accounts) · [POL](#pol-policies-and-legal) · [SEC](#sec-secu
 - **Evidence:** `Doc/02` specifies AWS Seoul, PostgreSQL and FastAPI; the code uses Cloudflare Workers and D1. `readme.md:68` says Cloudflare and real login are not connected, and `readme.md:15-17` gives old routes. `DEPLOYMENT_REVIEW.md:5` says the application is not deployed. The root `AGENTS.md` does not list AI-News-Hub. Three names are in use: AI News Hub, K-Verified and AI 뉴스 허브.
 - **Fix:** Record the architecture decision, correct the current-state documents, add the project to `AGENTS.md`, and define how the names relate.
 - **Accept when:** A new agent can find the right stack, routes and deployment status from `readme.md` alone.
+
+### PLAN-06 The site's own price note and pilot buttons contradict its terms
+- **Severity / basis:** Medium. Verified. This concerns the site only, not the proposals.
+- **Evidence:** The `/LLMLab` note says prices and thresholds come from the proposal and must be confirmed (`public/partners.html:51`; `public/partners.js:13,93,173`), and the landing page calls them proposed prices (`public/teaser.html:111`). The owner has decided that the site's prices are final. Separately, the page says services with up to 50 million users start monthly without a pilot (`public/partners.html:170`), but its main buttons ask for a pilot (`:31,43,205-206,242`).
+- **Fix:** Reword the notes in all three languages so they do not point to a proposal as the basis for prices. Keep any statement that a signed contract governs. Offer a "start monthly" inquiry for small services and a pilot inquiry for larger ones. Do not change any price.
+- **Accept when:** No page names a proposal as the source of prices, each customer size sees the matching inquiry option, and all prices equal the baseline.
 
 ---
 
