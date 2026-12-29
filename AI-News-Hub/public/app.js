@@ -1,12 +1,14 @@
 // 모든 외부 문자열은 textContent로만 넣는다.
 const $ = (t, a = {}, ...k) => { const e = document.createElement(t); for (const [n, v] of Object.entries(a)) { if (n.startsWith('on')) e.addEventListener(n.slice(2), v); else if (n === 'style') e.style.cssText = v; else if (v === true) e.setAttribute(n, ''); else if (v !== false && v != null) e.setAttribute(n, v); } e.append(...k.flat(9).filter(x => x != null && x !== false)); return e; };
-let token = sessionStorage.getItem('t'), me = JSON.parse(sessionStorage.getItem('u') || 'null'), types = {}, sel = null;
+const qrSrc = v => { if (typeof v !== 'string' || !v) return null; const s = v.trim(); if (s.startsWith('data:image/')) return s; if (s.includes('<svg')) return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s); return null; };
+let token = sessionStorage.getItem('t'), me = JSON.parse(sessionStorage.getItem('u') || 'null'), types = {}, sel = null, pendingMfa = null;
 const msg = $('div', { class: 'msg', role: 'status' }); let timer;
 const say = t => { msg.textContent = t; clearTimeout(timer); timer = setTimeout(() => msg.textContent = '', 4500); };
+async function apiAs(p, b, tok) { const r = await fetch(p, { method: b ? 'POST' : 'GET', headers: { ...(b && { 'content-type': 'application/json' }), ...(tok && { authorization: `Bearer ${tok}` }) }, body: b && JSON.stringify(b) }); const j = await r.json(); if (!r.ok) throw new Error(j.error?.message ?? '요청을 처리하지 못했습니다.'); return j; }
 async function api(p, b) { const r = await fetch(p, { method: b ? 'POST' : 'GET', headers: { ...(b && { 'content-type': 'application/json' }), ...(token && { authorization: `Bearer ${token}` }) }, body: b && JSON.stringify(b) }); const j = await r.json(); if (!r.ok) { if (r.status === 401 && token) { setUser(null); } throw new Error(j.error.message); } return j; }
 const act = (fn, done) => async ev => { const b = ev?.currentTarget; if (b) b.disabled = true; try { await fn(); if (done) say(done); await draw(); } catch (e) { say(e.message); if (b) b.disabled = false; } };
 function setUser(x) { token = x?.token ?? null; me = x?.user ?? null; if (x) { sessionStorage.setItem('t', token); sessionStorage.setItem('u', JSON.stringify(me)); } else sessionStorage.clear(); }
-async function logout() { try { if (token) await api('/api/auth/logout', {}); } catch {} setUser(null); say('로그아웃했습니다.'); if (location.pathname.startsWith('/p/admin')) { location.href = '/news#list'; return; } if (location.hash === '#list') draw(); else location.hash = '#list'; }
+async function logout() { try { if (token) await api('/api/auth/logout', {}); } catch {} pendingMfa = null; setUser(null); say('로그아웃했습니다.'); if (location.pathname.startsWith('/p/admin')) { location.href = '/news#list'; return; } if (location.hash === '#list') draw(); else location.hash = '#list'; }
 const time = s => s ? new Date(s).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '없음';
 const tag = (t, c = '') => $('span', { class: `tag ${c}` }, t);
 const SEV = { critical: ['중대', 'red'], major: ['일반', 'amber'], minor: ['경미', ''] }, CS = { unverified: ['미확인', 'amber'], announced: ['발표 확인', 'green'], cross_checked: ['교차 검증', 'green'], corrected: ['정정', 'blue'] };
@@ -54,8 +56,33 @@ const V = {
       card('알림', $('ul', { class: 'hist' }, m.notifications.length ? m.notifications.map(n => $('li', {}, n.message, ' ', $('span', { class: 'sub' }, time(n.created_at)))) : '새 알림이 없습니다.'))];
   },
   async login() {
+    const toDest = r => { const d = r.user.role === 'admin' ? '/p/admin#dash' : r.user.role === 'reviewer' ? '/p/admin#queue' : '/news#list'; location.href = d; };
+    if (pendingMfa) {
+      const m = pendingMfa;
+      const code = $('input', { type: 'text', name: 'code', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 6, pattern: '\\d{6}', required: true, placeholder: '123456' });
+      const msgEl = $('p', { class: 'sub', role: 'status' });
+      const pendingList = m.enrolled ? (m.factors ?? []) : (m.pending ?? []);
+      const factorSel = !m.secret && pendingList.length ? $('select', { name: 'factor_id' }, pendingList.map(f => $('option', { value: f.id, selected: f.id === m.factorId }, f.friendly_name || f.id))) : null;
+      const canSubmit = Boolean(m.enrolled || m.secret || m.pending?.length);
+      const mfaBtn = canSubmit ? $('button', { class: 'btn main', type: 'submit' }, m.secret || !m.enrolled ? '등록 확인' : '인증 확인') : null;
+      const enrollBtn = !m.enrolled && !m.secret ? $('button', { class: 'btn', type: 'button', onclick: async () => { try { const r = await apiAs('/api/auth/mfa/enroll', {}, m.token); m.factorId = r.id; m.secret = r.secret; m.uri = r.uri; m.qr = r.qr_code; m.pending = []; pendingMfa = m; await draw(); } catch (e) { msgEl.textContent = e.message; } } }, m.pending?.length ? '새로 등록' : '인증 앱 등록') : null;
+      const form = $('form', { class: 'card', onsubmit: async ev => { ev.preventDefault(); if (!mfaBtn) return; mfaBtn.disabled = true; try { const factorId = factorSel ? factorSel.value : m.factorId; const r = await apiAs('/api/auth/mfa/verify', { code: code.value, ...(factorId ? { factor_id: factorId } : {}) }, m.token); pendingMfa = null; setUser(r); say('로그인했습니다.'); toDest(r); } catch (e) { msgEl.textContent = e.message; mfaBtn.disabled = false; } } },
+        $('h2', {}, m.enrolled ? '2단계 인증' : m.secret ? '인증 앱 등록' : m.pending?.length ? 'TOTP 등록 미완료' : 'TOTP 첫 등록'),
+        $('p', { class: 'sub' }, m.secret ? 'QR 코드를 스캔하거나 수동 설정 키를 인증 앱에 추가한 뒤 6자리 코드를 입력해 주세요.' : m.enrolled ? '등록한 인증 앱의 6자리 코드를 입력해 주세요.' : m.pending?.length ? '이전에 시작한 TOTP 등록이 완료되지 않았습니다. 인증 앱의 코드를 입력해 완료하거나 새로 등록하세요.' : '아직 등록된 인증 앱이 없습니다. 인증 앱을 먼저 등록해 주세요.'),
+        m.secret && card('QR / 수동 설정',
+          qrSrc(m.qr) ? $('img', { class: 'qr', src: qrSrc(m.qr), alt: 'TOTP QR 코드', width: '220', height: '220' }) : $('p', { class: 'sub' }, 'QR 이미지를 표시할 수 없습니다. 아래 수동 설정 키를 사용해 주세요.'),
+          $('p', { class: 'sub' }, '수동 설정 키'),
+          $('p', {}, $('code', {}, m.secret)),
+          m.uri && [$('p', { class: 'sub', style: 'margin-top:8px' }, 'otpauth URI'), $('p', {}, $('code', {}, m.uri))]),
+        factorSel && field(m.enrolled ? '인증 수단' : '미완료 인증 수단', factorSel),
+        canSubmit && field('인증 코드', code),
+        msgEl,
+        $('div', { class: 'row', style: 'margin-top:14px' }, mfaBtn, $('button', { class: 'btn', type: 'button', onclick: () => { pendingMfa = null; draw(); } }, '취소'), enrollBtn),
+        $('p', { class: 'sub', style: 'margin:10px 0 0' }, m.enrolled ? '등록한 인증 앱의 6자리 코드를 입력해 주세요.' : m.pending?.length && !m.secret ? '인증 앱이 없다면 "새로 등록"을 눌러 다시 시작할 수 있습니다.' : ''));
+      return [$('div', { class: 'head' }, $('div', {}, $('h1', {}, '2단계 인증'), $('p', {}, '관리자 계정 보호를 위해 추가 인증이 필요합니다.'))), $('div', { style: 'max-width:460px' }, form)];
+    }
     const em = $('input', { type: 'email', name: 'email', autocomplete: 'username', required: true, placeholder: 'name@example.com' }), pw = $('input', { type: 'password', name: 'password', autocomplete: 'current-password', required: true }), btn = $('button', { class: 'btn main', type: 'submit' }, '로그인');
-    const form = $('form', { class: 'card', onsubmit: async ev => { ev.preventDefault(); btn.disabled = true; try { const r = await api('/api/auth/login', { email: em.value, password: pw.value }); setUser(r); pw.value = ''; say('로그인했습니다.'); const adminDest = r.user.role === 'admin' ? '#dash' : r.user.role === 'reviewer' ? '#queue' : null; if (adminDest) { if (location.pathname.startsWith('/p/admin')) { if (location.hash === adminDest) draw(); else location.hash = adminDest; } else location.href = '/p/admin' + adminDest; } else if (location.hash === '#list') draw(); else location.hash = '#list'; } catch (e) { say(e.message); btn.disabled = false; } } }, $('h2', {}, '이메일 로그인'), $('p', { class: 'sub' }, '로컬 관리자·기여자 계정으로 로그인합니다. Supabase Auth 연동 후에도 같은 화면에서 세션을 사용합니다.'), field('이메일', em), field('비밀번호', pw), $('div', { class: 'row', style: 'margin-top:14px' }, btn, $('span', { class: 'sub' }, '비밀번호는 저장하지 않으며 세션 토큰은 해시로만 보관합니다.')));
+    const form = $('form', { class: 'card', onsubmit: async ev => { ev.preventDefault(); btn.disabled = true; try { const r = await apiAs('/api/auth/login', { email: em.value, password: pw.value }, token); pw.value = ''; if (r.mfa_required) { pendingMfa = { token: r.token, user: r.user, enrolled: r.mfa_enrolled !== false, factors: r.mfa_factors ?? [], pending: r.mfa_pending_factors ?? [], factorId: r.mfa_factors?.[0]?.id ?? r.mfa_pending_factors?.[0]?.id ?? null, secret: null, uri: null }; await draw(); return; } setUser(r); say('로그인했습니다.'); toDest(r); } catch (e) { say(e.message); btn.disabled = false; } } }, $('h2', {}, '이메일 로그인'), $('p', { class: 'sub' }, 'Supabase Auth 계정으로 로그인합니다. 관리자 계정은 추가로 2단계 인증(TOTP)이 필요합니다.'), field('이메일', em), field('비밀번호', pw), $('div', { class: 'row', style: 'margin-top:14px' }, btn, $('span', { class: 'sub' }, '비밀번호는 저장하지 않으며 세션 토큰은 해시로만 보관합니다.')));
     return [$('div', { class: 'head' }, $('div', {}, $('h1', {}, '로그인'), $('p', {}, '이메일과 비밀번호를 입력해 주세요.'))), $('div', { style: 'max-width:460px' }, form), me && card('현재 로그인', $('p', {}, `${me.handle} (${ROLE[me.role] ?? me.role})`), $('button', { class: 'btn', onclick: logout }, '로그아웃'))];
   },
   async queue(id) {

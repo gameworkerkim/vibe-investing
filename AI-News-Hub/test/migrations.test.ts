@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 
-const migration = readFileSync(new URL('../migrations/0001_init.sql', import.meta.url), 'utf8');
+const migration = readdirSync(new URL('../migrations/', import.meta.url)).filter(f => f.endsWith('.sql')).sort().map(f => readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8')).join('\n');
 const supabaseSql = readFileSync(new URL('../supabase/migrations/0001_login_logs.sql', import.meta.url), 'utf8');
 
 test('D1 마이그레이션: 스키마, 인덱스, 추가 전용 트리거, 로컬 테이블 제외', () => {
@@ -20,6 +20,8 @@ test('D1 마이그레이션: 스키마, 인덱스, 추가 전용 트리거, 로�
   const idx = (db.prepare("SELECT name FROM sqlite_master WHERE type='index'").all() as { name: string }[]).map(r => r.name);
   assert.ok(idx.includes('uq_users_supabase'));
   assert.ok(idx.includes('uq_open_suggestion'));
+  assert.ok(idx.includes('uq_audit_prev'));
+  assert.ok(tables.includes('_tx_assert'));
   db.prepare("INSERT INTO audit_log(actor_id,action,target,detail,prev_hash,hash,created_at) VALUES(0,'t','t','{}','genesis','h','2026-12-29T00:00:00.000Z')").run();
   assert.throws(() => db.prepare("UPDATE audit_log SET action='x'").run(), /append-only/);
   assert.throws(() => db.prepare('DELETE FROM audit_log').run(), /append-only/);

@@ -36,8 +36,10 @@ export interface WorkerEnv {
   LOG_RETENTION_DAYS?: string;
   SUPABASE_URL?: string;
   SUPABASE_ANON_KEY?: string;
+  SUPABASE_PUBLISHABLE_KEY?: string;
   SUPABASE_JWKS_URL?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
+  SUPABASE_SECRET_KEY?: string;
   LOG_IP_HASH_SALT?: string;
   ADMIN_EMAILS?: string;
   TURNSTILE_SECRET_KEY?: string;

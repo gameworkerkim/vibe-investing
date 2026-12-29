@@ -1,8 +1,9 @@
-import { AppError, BADGES, TYPES, bad, forbid, str } from './rules.ts';
+import { AppError, BADGES, TYPES, forbid } from './rules.ts';
 import type { AppUser, ExecutionCtx, JwtPayload, Row, WorkerEnv } from './worker_types.ts';
 import {
-  adminEmails, decodeJwtPayload, isEmail, isUuid, supabaseJwksUrl, supabaseIssuer, supabaseLogout, supabaseToken, verifySupabaseJwt, writeLoginLog,
+  adminEmails, decodeJwtPayload, isEmail, isUuid, supabaseApiHeaders, supabaseJwksUrl, supabaseIssuer, supabaseLogout, supabasePublishableKey, supabaseToken, verifySupabaseJwt, writeLoginLog,
 } from './worker_auth.ts';
+import * as domain from './worker_domain.ts';
 
 export interface ApiDeps { fetchImpl?: typeof fetch; now?: () => number }
 
@@ -67,20 +68,78 @@ async function ensureAppUser(env: WorkerEnv, payload: JwtPayload, deps: ApiDeps)
     await db.prepare('INSERT INTO users(handle,role,cohort,email,supabase_user_id,created_at) VALUES(?,?,?,?,?,?)').bind(handle, role, 'points', email || null, sub, new Date(now()).toISOString()).run();
     user = await loadAppUser(env, sub);
   } else if (allow && user.role !== 'admin' && user.status === 'active') {
-    await db.prepare("UPDATE users SET role='admin' WHERE id=?").bind(user.id).run();
+    await domain.grantAdmin(env, user.id, now());
     user = { ...user, role: 'admin' };
+  } else if (!allow && user.role === 'admin') {
+    await domain.revokeAdmin(env, user.id, now());
+    user = { ...user, role: 'contributor' };
   }
   if (!user) throw new AppError(500, 'USER_MAPPING', '사용자 정보를 준비하지 못했습니다.');
   return user;
 }
-async function requireUser(req: Request, env: WorkerEnv, deps: ApiDeps, roles?: string[]): Promise<{ payload: JwtPayload; user: AppUser }> {
+async function revokeStaleAdmin(env: WorkerEnv, user: AppUser, deps: ApiDeps): Promise<AppUser> {
+  if (user.role === 'admin' && !adminEmails(env).includes((user.email ?? '').toLowerCase())) {
+    await domain.revokeAdmin(env, user.id, (deps.now ?? (() => Date.now()))());
+    return { ...user, role: 'contributor' };
+  }
+  return user;
+}
+async function requireAuthWeak(req: Request, env: WorkerEnv, deps: ApiDeps): Promise<{ payload: JwtPayload; user: AppUser }> {
   const payload = await verifyToken(req, env, deps);
   if (!payload) throw new AppError(401, 'LOGIN_REQUIRED', '로그인이 필요합니다.');
-  const user = await loadAppUser(env, payload.sub);
+  let user = await loadAppUser(env, payload.sub);
   if (!user) throw new AppError(401, 'LOGIN_REQUIRED', '로그인이 필요합니다.');
   if (user.status !== 'active') throw new AppError(403, 'SUSPENDED', '이용이 정지된 계정입니다.');
-  if (roles && !roles.includes(user.role)) throw forbid('이 작업을 할 권한이 없습니다.');
+  user = await revokeStaleAdmin(env, user, deps);
   return { payload, user };
+}
+async function requireUser(req: Request, env: WorkerEnv, deps: ApiDeps, roles?: string[]): Promise<{ payload: JwtPayload; user: AppUser }> {
+  const r = await requireAuthWeak(req, env, deps);
+  if (r.user.role === 'admin' && r.payload.aal !== 'aal2') throw new AppError(403, 'MFA_REQUIRED', '관리자 계정은 2단계 인증이 필요합니다.');
+  if (roles && !roles.includes(r.user.role)) throw forbid('이 작업을 할 권한이 없습니다.');
+  return r;
+}
+async function supabaseAuthedFetch(env: WorkerEnv, path: string, opts: { method?: string; token: string; body?: unknown }, fetchImpl: typeof fetch): Promise<{ status: number; ok: boolean; data: any }> {
+  const base = (env.SUPABASE_URL ?? '').replace(/\/+$/, ''), key = supabasePublishableKey(env);
+  if (!base || !key) throw new AppError(503, 'AUTH_NOT_CONFIGURED', '인증 서비스가 아직 설정되지 않았습니다.');
+  const headers: Record<string, string> = supabaseApiHeaders(key, opts.token);
+  if (opts.body !== undefined) headers['content-type'] = 'application/json';
+  const res = await fetchImpl(`${base}/auth/v1${path}`, { method: opts.method ?? 'GET', headers, body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined });
+  let data: any = null;
+  try { data = await res.json(); } catch { /* empty */ }
+  return { status: res.status, ok: res.ok, data };
+}
+function sanitizeFactor(f: Row): Row {
+  return { id: f.id, friendly_name: f.friendly_name ?? null, factor_type: f.factor_type ?? f.type ?? 'totp', status: f.status ?? null, created_at: f.created_at ?? null };
+}
+const MFA_UNSUPPORTED_MESSAGE = '지원하지 않는 2단계 인증 수단만 등록되어 있습니다. TOTP 인증 앱을 등록하거나 관리자에게 문의해 주세요.';
+function parseUserFactors(data: unknown, expectedUserId: string): Row[] {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new AppError(502, 'MFA_PROVIDER_ERROR', '2단계 인증 정보 형식을 확인할 수 없습니다.');
+  const user = data as Row;
+  if (typeof user.id !== 'string' || !isUuid(user.id) || user.id.toLowerCase() !== expectedUserId.toLowerCase()) throw new AppError(502, 'MFA_PROVIDER_ERROR', '2단계 인증 사용자 정보를 확인할 수 없습니다.');
+  if (!Object.prototype.hasOwnProperty.call(user, 'factors')) return [];
+  const factors = user.factors;
+  if (!Array.isArray(factors)) throw new AppError(502, 'MFA_PROVIDER_ERROR', '2단계 인증 정보 형식을 확인할 수 없습니다.');
+  const out: Row[] = [];
+  for (const raw of factors) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new AppError(502, 'MFA_PROVIDER_ERROR', '2단계 인증 정보 형식을 확인할 수 없습니다.');
+    const f = raw as Row;
+    if (typeof f.id !== 'string' || !f.id || typeof f.factor_type !== 'string' || !f.factor_type || !['verified', 'unverified'].includes(f.status)) throw new AppError(502, 'MFA_PROVIDER_ERROR', '2단계 인증 정보 형식을 확인할 수 없습니다.');
+    if ('friendly_name' in f && f.friendly_name !== null && typeof f.friendly_name !== 'string') throw new AppError(502, 'MFA_PROVIDER_ERROR', '2단계 인증 정보 형식을 확인할 수 없습니다.');
+    out.push(f);
+  }
+  return out;
+}
+function isVerifiedTotp(f: Row): boolean {
+  return f.factor_type === 'totp' && f.status === 'verified';
+}
+function isVerifiedFactor(f: Row): boolean {
+  return f.status === 'verified';
+}
+async function fetchFactors(env: WorkerEnv, token: string, expectedUserId: string, fetchImpl: typeof fetch): Promise<Row[]> {
+  const r = await supabaseAuthedFetch(env, '/user', { token }, fetchImpl);
+  if (!r.ok) throw new AppError(502, 'MFA_PROVIDER_ERROR', '2단계 인증 정보를 불러오지 못했습니다.');
+  return parseUserFactors(r.data, expectedUserId);
 }
 async function appendAudit(env: WorkerEnv, actorId: number, action: string, target: string, detail: unknown, nowMs: number): Promise<void> {
   const prev = (await env.DB.prepare('SELECT hash FROM audit_log ORDER BY id DESC LIMIT 1').first<{ hash: string }>())?.hash ?? 'genesis';
@@ -126,6 +185,10 @@ async function articleData(env: WorkerEnv, id: number, actor: Row | null): Promi
   const s = await env.DB.prepare('SELECT * FROM sources WHERE id=?').bind(a.source_id).first<Row>();
   const claims = (await env.DB.prepare('SELECT id,seq,text,version,status,checked_at FROM claims WHERE article_id=? ORDER BY seq').bind(id).all()).results ?? [];
   const history = (await env.DB.prepare('SELECT version,reason,suggestion_id,claim_id,old_text,new_text,created_at FROM article_versions WHERE article_id=? ORDER BY version DESC').bind(id).all()).results ?? [];
+  if (actor && actor.status === 'active') {
+    const nowMs = Date.now(), nowIso = new Date(nowMs).toISOString(), kstDay = new Date(nowMs + 9 * 3600_000).toISOString().slice(0, 10);
+    try { await env.DB.prepare("INSERT OR IGNORE INTO events(kind,user_id,article_id,cohort,kst_day,created_at) VALUES('view',?,?,?,?,?)").bind(actor.id, id, actor.cohort, kstDay, nowIso).run(); } catch { /* view analytics must not break reading */ }
+  }
   return { id: a.id, title: a.title, lang: a.lang, topic: a.topic, artist: a.artist, status: a.status, version: a.version,
     source: { name: s?.name ?? '', url: a.source_url, published_at: a.source_published_at, related_party: !!s?.related_party, rights: { search: !!s?.allow_search, display: !!s?.allow_display, training: !!s?.allow_training } },
     ai: { model: a.model, generated_at: a.generated_at, notice: 'AI가 요약한 글입니다. 문장마다 확인 상태가 다릅니다.' }, claims, history };
@@ -148,15 +211,35 @@ export async function handleApi(request: Request, env: WorkerEnv, ctx: Execution
       }
       const r = await supabaseToken(env, 'password', { email, password }, fetchImpl);
       const access = r.data.access_token ?? '';
-      const payload = r.ok && access ? decodeJwtPayload(access) : null;
-      if (!r.ok || !access || !payload?.sub) {
-        schedule(ctx, writeLoginLog(env, { event: 'login_failed', email, ip, userAgent, reason: 'invalid_credentials' }, fetchImpl));
+      let payload: JwtPayload | null = null;
+      if (r.ok && access) {
+        try { payload = await verifySupabaseJwt(access, { jwksUrl: supabaseJwksUrl(env), issuer: supabaseIssuer(env), fetchImpl, now: deps.now }); } catch { payload = null; }
+      }
+      if (!r.ok || !access || !payload) {
+        schedule(ctx, writeLoginLog(env, { event: 'login_failed', email, ip, userAgent, reason: r.ok ? 'token_invalid' : 'invalid_credentials' }, fetchImpl));
         throw new AppError(401, 'LOGIN_FAILED', '이메일 또는 비밀번호를 확인해 주세요.');
       }
       const user = await ensureAppUser(env, payload, deps);
       if (user.status !== 'active') {
         schedule(ctx, writeLoginLog(env, { event: 'login_failed', user_id: payload.sub, email, ip, userAgent, reason: 'suspended' }, fetchImpl));
         throw new AppError(403, 'SUSPENDED', '이용이 정지된 계정입니다.');
+      }
+      if (user.role === 'admin' && payload.aal !== 'aal2') {
+        let factors: Row[];
+        try { factors = await fetchFactors(env, access, payload.sub, fetchImpl); } catch {
+          schedule(ctx, writeLoginLog(env, { event: 'login_failed', user_id: payload.sub, email, ip, userAgent, reason: 'mfa_lookup_failed' }, fetchImpl));
+          throw new AppError(502, 'MFA_PROVIDER_ERROR', '2단계 인증 상태를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+        }
+        const verifiedAny = factors.filter(isVerifiedFactor), verifiedTotp = factors.filter(isVerifiedTotp);
+        if (verifiedAny.length > 0 && verifiedTotp.length === 0) {
+          schedule(ctx, writeLoginLog(env, { event: 'login_failed', user_id: payload.sub, email, ip, userAgent, reason: 'mfa_unsupported' }, fetchImpl));
+          throw new AppError(403, 'MFA_UNSUPPORTED_FACTOR', MFA_UNSUPPORTED_MESSAGE);
+        }
+        const mfaEnrolled = verifiedTotp.length > 0;
+        const mfaFactors = verifiedTotp.map(f => ({ id: f.id, friendly_name: f.friendly_name ?? null }));
+        const mfaPending = mfaEnrolled ? [] : factors.filter(f => f.factor_type === 'totp' && f.status === 'unverified').map(f => ({ id: f.id, friendly_name: f.friendly_name ?? null }));
+        schedule(ctx, writeLoginLog(env, { event: 'login_failed', user_id: payload.sub, email, ip, userAgent, reason: 'mfa_required' }, fetchImpl));
+        return json(200, { mfa_required: true, mfa_enrolled: mfaEnrolled, mfa_factors: mfaFactors, mfa_pending_factors: mfaPending, token: access, refresh_token: r.data.refresh_token ?? null, expires_in: r.data.expires_in ?? null, token_type: r.data.token_type ?? 'bearer', user: { id: user.id, handle: user.handle, role: user.role, email: user.email } });
       }
       schedule(ctx, writeLoginLog(env, { event: 'login_success', user_id: payload.sub, email, ip, userAgent }, fetchImpl));
       return json(200, { token: access, refresh_token: r.data.refresh_token ?? null, expires_in: r.data.expires_in ?? null, token_type: r.data.token_type ?? 'bearer', user: { id: user.id, handle: user.handle, role: user.role, email: user.email } });
@@ -179,6 +262,81 @@ export async function handleApi(request: Request, env: WorkerEnv, ctx: Execution
       if (payload?.sub) schedule(ctx, writeLoginLog(env, { event: 'logout', user_id: payload.sub, email: payload.email, ip: clientIp(request), userAgent: request.headers.get('user-agent') }, fetchImpl));
       return json(200, { ok: true });
     }
+    if (path === '/api/auth/mfa/factors' && method === 'GET') {
+      const { payload, user } = await requireAuthWeak(request, env, deps);
+      if (user.role !== 'admin') throw forbid('관리자만 2단계 인증을 설정할 수 있습니다.');
+      const token = bearer(request)!;
+      const list = await fetchFactors(env, token, payload.sub, fetchImpl);
+      if (list.some(isVerifiedFactor) && payload.aal !== 'aal2') throw new AppError(403, 'MFA_MANAGEMENT_REQUIRES_AAL2', '이미 등록된 인증 수단이 있습니다. 변경하려면 2단계 인증이 필요합니다.');
+      return json(200, { factors: list.map(sanitizeFactor) });
+    }
+    if (path === '/api/auth/mfa/enroll' && method === 'POST') {
+      const { payload, user } = await requireAuthWeak(request, env, deps);
+      if (user.role !== 'admin') throw forbid('관리자만 2단계 인증을 설정할 수 있습니다.');
+      const token = bearer(request)!;
+      const existing = await fetchFactors(env, token, payload.sub, fetchImpl);
+      const hasVerified = existing.some(isVerifiedFactor);
+      if (hasVerified && payload.aal !== 'aal2') throw new AppError(403, 'MFA_MANAGEMENT_REQUIRES_AAL2', '이미 등록된 인증 수단이 있습니다. 새 인증 수단 등록은 2단계 인증 후에만 가능합니다.');
+      if (!hasVerified) {
+        for (const pending of existing.filter(f => f.factor_type === 'totp' && f.status === 'unverified')) {
+          const del = await supabaseAuthedFetch(env, `/factors/${encodeURIComponent(pending.id)}`, { method: 'DELETE', token }, fetchImpl);
+          if (!del.ok) throw new AppError(409, 'MFA_ENROLL_FAILED', '기존 미완료 등록을 정리하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+        }
+      }
+      const r = await supabaseAuthedFetch(env, '/factors', { method: 'POST', token, body: { factor_type: 'totp', friendly_name: 'AI News Hub Admin' } }, fetchImpl);
+      if (!r.ok) throw new AppError(409, 'MFA_ENROLL_FAILED', '인증 앱을 등록하지 못했습니다. 이미 등록된 인증 수단이 있는지 확인해 주세요.');
+      const id = r.data?.id, totp = r.data?.totp;
+      if (typeof id !== 'string' || !id || !totp || typeof totp.qr_code !== 'string' || typeof totp.secret !== 'string' || !totp.secret || typeof totp.uri !== 'string' || !totp.uri) throw new AppError(502, 'MFA_PROVIDER_ERROR', '인증 앱 등록 응답을 확인할 수 없습니다.');
+      return json(200, { id, friendly_name: typeof r.data?.friendly_name === 'string' && r.data.friendly_name ? r.data.friendly_name : 'AI News Hub Admin', qr_code: totp.qr_code, secret: totp.secret, uri: totp.uri });
+    }
+    {
+      const dm = /^\/api\/auth\/mfa\/factors\/([A-Za-z0-9_-]+)$/.exec(path);
+      if (dm && method === 'DELETE') {
+        await requireUser(request, env, deps, ['admin']);
+        const token = bearer(request)!;
+        const r = await supabaseAuthedFetch(env, `/factors/${encodeURIComponent(dm[1])}`, { method: 'DELETE', token }, fetchImpl);
+        if (!r.ok) throw new AppError(r.status === 404 ? 404 : 409, 'MFA_DELETE_FAILED', '인증 수단을 삭제하지 못했습니다.');
+        return json(200, { ok: true });
+      }
+    }
+    if (path === '/api/auth/mfa/verify' && method === 'POST') {
+      const { payload, user } = await requireAuthWeak(request, env, deps);
+      if (user.role !== 'admin') throw forbid('관리자만 2단계 인증을 사용할 수 있습니다.');
+      const b = await readJson(request), code = typeof b.code === 'string' ? b.code.replace(/\s+/g, '') : '', token = bearer(request)!;
+      if (!/^\d{6}$/.test(code)) throw new AppError(400, 'INVALID', '6자리 인증 코드를 입력해 주세요.');
+      const list = await fetchFactors(env, token, payload.sub, fetchImpl);
+      const verifiedAny = list.filter(isVerifiedFactor), verified = list.filter(isVerifiedTotp);
+      let factorId = typeof b.factor_id === 'string' ? b.factor_id : '';
+      if (!factorId) {
+        if (!verified.length) {
+          if (verifiedAny.length > 0) throw new AppError(403, 'MFA_UNSUPPORTED_FACTOR', MFA_UNSUPPORTED_MESSAGE);
+          throw new AppError(409, 'MFA_ENROLL_REQUIRED', '먼저 인증 앱을 등록해 주세요.');
+        }
+        factorId = String(verified[0].id);
+      } else {
+        const chosen = list.find((f: Row) => String(f.id) === factorId);
+        if (!chosen) throw new AppError(401, 'MFA_INVALID', '인증 코드를 확인해 주세요.');
+        if (chosen.factor_type !== 'totp') throw new AppError(403, 'MFA_UNSUPPORTED_FACTOR', MFA_UNSUPPORTED_MESSAGE);
+        if (!isVerifiedTotp(chosen) && verifiedAny.length > 0 && payload.aal !== 'aal2') throw new AppError(403, 'MFA_MANAGEMENT_REQUIRES_AAL2', '이미 등록된 인증 수단이 있습니다. 새 인증 수단 확인은 2단계 인증 후에만 가능합니다.');
+      }
+      let challengeId = typeof b.challenge_id === 'string' ? b.challenge_id : '';
+      if (!challengeId) {
+        const ch = await supabaseAuthedFetch(env, `/factors/${encodeURIComponent(factorId)}/challenge`, { method: 'POST', token, body: {} }, fetchImpl);
+        if (!ch.ok || !ch.data?.id) throw new AppError(401, 'MFA_INVALID', '인증 코드를 확인해 주세요.');
+        challengeId = String(ch.data.id);
+      }
+      const vr = await supabaseAuthedFetch(env, `/factors/${encodeURIComponent(factorId)}/verify`, { method: 'POST', token, body: { challenge_id: challengeId, code } }, fetchImpl);
+      if (!vr.ok || typeof vr.data?.access_token !== 'string') {
+        schedule(ctx, writeLoginLog(env, { event: 'login_failed', user_id: payload.sub, email: payload.email, ip: clientIp(request), userAgent: request.headers.get('user-agent'), reason: 'mfa_invalid' }, fetchImpl));
+        throw new AppError(401, 'MFA_INVALID', '인증 코드를 확인해 주세요.');
+      }
+      let newPayload: JwtPayload | null = null;
+      try { newPayload = await verifySupabaseJwt(vr.data.access_token, { jwksUrl: supabaseJwksUrl(env), issuer: supabaseIssuer(env), fetchImpl, now: deps.now }); } catch { newPayload = null; }
+      if (!newPayload || newPayload.aal !== 'aal2' || newPayload.sub !== payload.sub) throw new AppError(401, 'MFA_INVALID', '2단계 인증이 완료되지 않았습니다.');
+      const mapped = await ensureAppUser(env, newPayload, deps);
+      schedule(ctx, writeLoginLog(env, { event: 'login_success', user_id: newPayload.sub, email: newPayload.email ?? payload.email, ip: clientIp(request), userAgent: request.headers.get('user-agent'), reason: 'mfa_verified' }, fetchImpl));
+      return json(200, { token: vr.data.access_token, refresh_token: vr.data.refresh_token ?? null, expires_in: vr.data.expires_in ?? null, token_type: vr.data.token_type ?? 'bearer', user: { id: mapped.id, handle: mapped.handle, role: mapped.role, email: mapped.email } });
+    }
     if (path === '/api/me' && method === 'GET') {
       const { user } = await requireUser(request, env, deps);
       return json(200, await meData(env, user));
@@ -194,31 +352,68 @@ export async function handleApi(request: Request, env: WorkerEnv, ctx: Execution
     const am = /^\/api\/articles\/(\d+)$/.exec(path);
     if (am && method === 'GET') {
       const payload = await verifyToken(request, env, deps);
-      const actor = payload ? await loadAppUser(env, payload.sub) : null;
+      let actor = payload ? await loadAppUser(env, payload.sub) : null;
+      if (actor) actor = await revokeStaleAdmin(env, actor, deps);
+      if (actor && actor.status !== 'active') actor = null;
+      else if (actor && actor.role === 'admin' && payload?.aal !== 'aal2') actor = { ...actor, role: 'contributor' };
       return json(200, await articleData(env, Number(am[1]), actor));
     }
+    let m: RegExpExecArray | null;
+    if ((m = /^\/api\/articles\/(\d+)\/suggestions$/.exec(path)) && method === 'POST') {
+      const { user } = await requireUser(request, env, deps);
+      return json(200, await domain.suggest(env, user, Number(m[1]), await readJson(request), nowMs));
+    }
+    if ((m = /^\/api\/suggestions\/(\d+)\/appeal$/.exec(path)) && method === 'POST') {
+      const { user } = await requireUser(request, env, deps);
+      return json(200, await domain.appeal(env, user, Number(m[1]), await readJson(request), nowMs));
+    }
+    if ((m = /^\/api\/suggestions\/(\d+)\/evidence$/.exec(path)) && method === 'POST') {
+      const { user } = await requireUser(request, env, deps);
+      return json(200, await domain.addEvidence(env, user, Number(m[1]), await readJson(request), nowMs));
+    }
+    if (path === '/api/reports' && method === 'POST') {
+      const { user } = await requireUser(request, env, deps);
+      return json(200, await domain.report(env, user, await readJson(request), nowMs));
+    }
+    if (path === '/api/review/queue' && method === 'GET') {
+      const { user } = await requireUser(request, env, deps, ['reviewer', 'admin']);
+      return json(200, await domain.queueList(env, user, nowMs));
+    }
+    if ((m = /^\/api\/review\/suggestions\/(\d+)$/.exec(path)) && method === 'GET') {
+      const { user } = await requireUser(request, env, deps, ['reviewer', 'admin']);
+      return json(200, await domain.reviewDetail(env, user, Number(m[1]), nowMs));
+    }
+    if ((m = /^\/api\/review\/suggestions\/(\d+)\/([a-z]+)$/.exec(path)) && method === 'POST') {
+      const { user } = await requireUser(request, env, deps, ['reviewer', 'admin']);
+      return json(200, await domain.reviewAction(env, user, Number(m[1]), m[2], await readJson(request), nowMs));
+    }
+    if (path === '/api/admin/sources' && method === 'GET') { await requireUser(request, env, deps, ['admin']); return json(200, await domain.adminSources(env)); }
+    if (path === '/api/admin/sources' && method === 'POST') { const { user } = await requireUser(request, env, deps, ['admin']); return json(200, await domain.addSource(env, user, await readJson(request), nowMs)); }
+    if (path === '/api/admin/articles' && method === 'POST') { const { user } = await requireUser(request, env, deps, ['admin']); return json(200, await domain.addArticle(env, user, await readJson(request), nowMs)); }
+    if ((m = /^\/api\/admin\/articles\/(\d+)\/([a-z]+)$/.exec(path)) && method === 'POST') { const { user } = await requireUser(request, env, deps, ['admin']); return json(200, await domain.articleAction(env, user, Number(m[1]), m[2], await readJson(request), nowMs)); }
+    if ((m = /^\/api\/admin\/suggestions\/(\d+)\/revert$/.exec(path)) && method === 'POST') { const { user } = await requireUser(request, env, deps, ['admin']); return json(200, await domain.revertSuggestion(env, user, Number(m[1]), await readJson(request), nowMs)); }
+    if (path === '/api/admin/dashboard' && method === 'GET') { const { user } = await requireUser(request, env, deps, ['admin']); return json(200, await domain.dashboard(env, user, nowMs)); }
+    if (path === '/api/admin/metrics' && method === 'GET') { await requireUser(request, env, deps, ['admin']); return json(200, await domain.metrics(env)); }
+    if (path === '/api/admin/points' && method === 'GET') { await requireUser(request, env, deps, ['admin']); return json(200, await domain.ledgerList(env)); }
+    if (path === '/api/admin/audit' && method === 'GET') { await requireUser(request, env, deps, ['admin']); return json(200, await domain.auditData(env)); }
+    if (path === '/api/admin/reports' && method === 'GET') { await requireUser(request, env, deps, ['admin']); return json(200, await domain.reportsList(env)); }
+    if (path === '/api/admin/users' && method === 'GET') { await requireUser(request, env, deps, ['admin']); return json(200, await domain.adminUsers(env)); }
+    if (path === '/api/admin/suggestions' && method === 'GET') { await requireUser(request, env, deps, ['admin']); return json(200, await domain.adminSuggestions(env)); }
+    if (path === '/api/admin/settings' && method === 'GET') { await requireUser(request, env, deps, ['admin']); return json(200, domain.adminSettings()); }
+    if (path === '/api/admin/points/adjust' && method === 'POST') { const { user } = await requireUser(request, env, deps, ['admin']); return json(200, await domain.adjustPoints(env, user, await readJson(request), nowMs)); }
+    if (path === '/api/admin/points/confirm-due' && method === 'POST') { const { user } = await requireUser(request, env, deps, ['admin']); await readJson(request); return json(200, await domain.confirmDue(env, user, nowMs)); }
+    if ((m = /^\/api\/admin\/users\/(\d+)\/suspend$/.exec(path)) && method === 'POST') { const { user } = await requireUser(request, env, deps, ['admin']); return json(200, await domain.suspendUser(env, user, Number(m[1]), await readJson(request), nowMs)); }
+    if ((m = /^\/api\/admin\/reports\/(\d+)\/resolve$/.exec(path)) && method === 'POST') { const { user } = await requireUser(request, env, deps, ['admin']); return json(200, await domain.resolveReport(env, user, Number(m[1]), await readJson(request), nowMs)); }
     if (path === '/api/partners/inquiries' && method === 'POST') {
-      const b = await readJson(request);
-      const company = str(b.company, '회사명', 120), name = str(b.name, '이름', 80), email = str(b.email, '이메일', 200).toLowerCase();
-      if (!isEmail(email)) throw bad('이메일 형식을 확인해 주세요.');
-      const lang = ['ko', 'en', 'zh'].includes(b.lang as string) ? b.lang as string : 'ko';
-      const products = ['k_culture_feed', 'news_grounding', 'multilingual', 'evaluation', 'other'];
-      if (!products.includes(b.product as string)) throw bad('관심 상품을 선택해 주세요.');
-      const message = str(b.message, '문의 내용', 2000);
-      const at = new Date(nowMs).toISOString();
-      const r = await env.DB.prepare('INSERT INTO partner_inquiries(company,name,email,lang,product,message,created_at) VALUES(?,?,?,?,?,?,?)').bind(company, name, email, lang, b.product, message, at).run();
-      const id = r.meta?.last_row_id;
-      try { await appendAudit(env, 0, 'partner.inquiry', `inquiry:${id}`, { company, lang, product: b.product }, nowMs); } catch { /* non-blocking */ }
-      return json(200, { id });
+      return json(200, await domain.createInquiry(env, await readJson(request), nowMs));
     }
     if (path === '/api/admin/inquiries' && method === 'GET') {
       await requireUser(request, env, deps, ['admin']);
-      const rows = (await env.DB.prepare('SELECT id,company,name,email,lang,product,message,status,created_at FROM partner_inquiries ORDER BY id DESC LIMIT 100').all()).results ?? [];
-      return json(200, rows);
+      return json(200, await domain.listInquiries(env));
     }
 
     if (path.startsWith('/api/')) {
-      throw new AppError(501, 'NOT_IMPLEMENTED', '이 API는 Cloudflare 이전이 아직 완료되지 않았습니다.');
+      throw new AppError(404, 'NOT_FOUND', '주소를 찾을 수 없습니다.');
     }
     throw new AppError(404, 'NOT_FOUND', '주소를 찾을 수 없습니다.');
   } catch (e) {

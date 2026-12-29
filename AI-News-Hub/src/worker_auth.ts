@@ -1,5 +1,21 @@
 import type { JwtPayload, LoginEvent, WorkerEnv } from './worker_types.ts';
 
+export function isLegacySupabaseJwtKey(key: string): boolean {
+  return typeof key === 'string' && key.startsWith('eyJ') && key.split('.').length === 3;
+}
+export function supabasePublishableKey(env: WorkerEnv): string {
+  return env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY || '';
+}
+export function supabaseSecretKey(env: WorkerEnv): string {
+  return env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY || '';
+}
+export function supabaseApiHeaders(apiKey: string, userToken?: string | null): Record<string, string> {
+  const headers: Record<string, string> = { apikey: apiKey };
+  if (userToken) headers.authorization = `Bearer ${userToken}`;
+  else if (isLegacySupabaseJwtKey(apiKey)) headers.authorization = `Bearer ${apiKey}`;
+  return headers;
+}
+
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
@@ -118,7 +134,7 @@ export interface LoginLogInput {
 }
 export async function writeLoginLog(env: WorkerEnv, input: LoginLogInput, fetchImpl: typeof fetch = fetch): Promise<boolean> {
   try {
-    const base = (env.SUPABASE_URL ?? '').replace(/\/+$/, ''), service = env.SUPABASE_SERVICE_ROLE_KEY, salt = env.LOG_IP_HASH_SALT;
+    const base = (env.SUPABASE_URL ?? '').replace(/\/+$/, ''), service = supabaseSecretKey(env), salt = env.LOG_IP_HASH_SALT;
     if (!base || !service || !salt) return false;
     const email = (input.email ?? '').trim().toLowerCase();
     const payload = {
@@ -132,7 +148,7 @@ export async function writeLoginLog(env: WorkerEnv, input: LoginLogInput, fetchI
     };
     const res = await fetchImpl(`${base}/rest/v1/login_logs`, {
       method: 'POST',
-      headers: { apikey: service, authorization: `Bearer ${service}`, 'content-type': 'application/json', prefer: 'return=minimal' },
+      headers: { ...supabaseApiHeaders(service), 'content-type': 'application/json', prefer: 'return=minimal' },
       body: JSON.stringify(payload),
     });
     return res.ok;
@@ -145,11 +161,11 @@ export interface SupabaseTokenResult {
   data: { access_token?: string; refresh_token?: string; expires_in?: number; token_type?: string; user?: { id?: string; email?: string }; error_description?: string; msg?: string };
 }
 export async function supabaseToken(env: WorkerEnv, grantType: 'password' | 'refresh_token', body: Record<string, unknown>, fetchImpl: typeof fetch = fetch): Promise<SupabaseTokenResult> {
-  const base = (env.SUPABASE_URL ?? '').replace(/\/+$/, ''), anon = env.SUPABASE_ANON_KEY ?? '';
+  const base = (env.SUPABASE_URL ?? '').replace(/\/+$/, ''), anon = supabasePublishableKey(env);
   if (!base || !anon) return { ok: false, status: 503, data: {} };
   try {
     const res = await fetchImpl(`${base}/auth/v1/token?grant_type=${grantType}`, {
-      method: 'POST', headers: { apikey: anon, authorization: `Bearer ${anon}`, 'content-type': 'application/json' }, body: JSON.stringify(body),
+      method: 'POST', headers: { ...supabaseApiHeaders(anon), 'content-type': 'application/json' }, body: JSON.stringify(body),
     });
     let data: SupabaseTokenResult['data'] = {};
     try { data = await res.json() as SupabaseTokenResult['data']; } catch { /* ignore */ }
@@ -158,10 +174,10 @@ export async function supabaseToken(env: WorkerEnv, grantType: 'password' | 'ref
 }
 
 export async function supabaseLogout(env: WorkerEnv, accessToken: string, fetchImpl: typeof fetch = fetch): Promise<boolean> {
-  const base = (env.SUPABASE_URL ?? '').replace(/\/+$/, ''), anon = env.SUPABASE_ANON_KEY ?? '';
+  const base = (env.SUPABASE_URL ?? '').replace(/\/+$/, ''), anon = supabasePublishableKey(env);
   if (!base || !anon) return false;
   try {
-    const res = await fetchImpl(`${base}/auth/v1/logout?scope=local`, { method: 'POST', headers: { apikey: anon, authorization: `Bearer ${accessToken}` } });
+    const res = await fetchImpl(`${base}/auth/v1/logout?scope=local`, { method: 'POST', headers: supabaseApiHeaders(anon, accessToken) });
     return res.ok;
   } catch { return false; }
 }

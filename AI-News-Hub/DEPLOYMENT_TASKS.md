@@ -204,8 +204,8 @@ create policy "login_logs_select_own"
 | Name | Where | Value / example | Notes |
 |---|---|---|---|
 | `SUPABASE_URL` | Cloudflare Worker variable (non-secret) | `https://<PROJECT_REF>.supabase.co` | Public project URL |
-| `SUPABASE_ANON_KEY` | Cloudflare Worker variable (non-secret) | project anon/publishable key | Safe for browser, still do not commit real value; inject at deploy |
-| `SUPABASE_SERVICE_ROLE_KEY` | Cloudflare Worker secret | project service role key | Server only; never expose to browser or logs |
+| `SUPABASE_PUBLISHABLE_KEY` (preferred; fallback `SUPABASE_ANON_KEY`) | Cloudflare Worker variable (non-secret) | project `sb_publishable_...` key | Safe for browser, still do not commit real value; send only in `apikey`, never as `Authorization: Bearer` |
+| `SUPABASE_SECRET_KEY` (preferred; fallback `SUPABASE_SERVICE_ROLE_KEY`) | Cloudflare Worker secret | project `sb_secret_...` key | Server only; send only in `apikey`, never as `Authorization: Bearer`; never expose to browser or logs |
 | `LOG_IP_HASH_SALT` | Cloudflare Worker secret | 32+ random bytes | HMAC salt for login log hashing; rotate carefully |
 | `ADMIN_EMAILS` | Cloudflare Worker secret | comma-separated owner emails | Do not commit real addresses |
 | `SUPABASE_JWKS_URL` | Cloudflare Worker variable | `https://<PROJECT_REF>.supabase.co/auth/v1/.well-known/jwks.json` | Cache after first fetch |
@@ -357,8 +357,10 @@ These are implementation tasks for the engineering LLM. Keep local behavior and 
     - `POST /api/auth/refresh` → Supabase refresh grant; write log on failure; return rotated tokens.
     - `POST /api/auth/logout` → revoke Supabase session/token; write logout log.
     - Every authenticated request: verify Bearer JWT signature against cached JWKS, validate `iss`, `aud`, `exp`, `nbf`, extract `sub`; map `sub` to D1 `users.supabase_user_id`; get role from D1 `users.role`.
-  - First-login provisioning: create or link the D1 user row by Supabase `sub`; assign `admin` only when the email is in `ADMIN_EMAILS`; otherwise default role according to owner policy. Never elevate from `user_metadata`.
-  - In production: `DEV_LOGIN` disabled, local `/api/auth/login` password verification disabled, `local_credentials` not used.
+  - Supabase API keys: send new `sb_publishable_...`/`sb_secret_...` keys only in the `apikey` header; send user access tokens in `Authorization: Bearer`; legacy JWT `anon`/`service_role` keys may keep Bearer compatibility.
+  - MFA factor listing: use `GET /auth/v1/user` and read `factors` (official UserSchema); `GET /auth/v1/factors` is not a listing endpoint. Treat unknown/malformed factor payloads as a provider error (fail closed), never as an empty factor list.
+  - First-login provisioning: create or link the D1 user row by Supabase `sub`; assign `admin` only when the email is in `ADMIN_EMAILS`; otherwise default role according to owner policy. Never elevate from `user_metadata`. `ADMIN_EMAILS` is the authoritative admin allowlist: removal must demote an existing admin to contributor on existing sessions and login, with `admin.revoked` audit; re-adding promotes on login with `admin.granted` audit.
+  - In production: `DEV_LOGIN` disabled, local `/api/auth/login` password verification disabled, `local_credentials` not used. Admin MFA management (factor list/enroll/delete) must require `aal2` whenever a verified factor already exists; initial enrollment may use AAL1 only when no verified factor exists; recovery when the device is lost is via Supabase admin or an AAL2 session, not password-only enrollment.
 - [ ] **APP-04** Login log writer:
   - Write `login_success`, `login_failed`, `logout`, `refresh_failed`, `token_revoked` events to Supabase `public.login_logs` with service role key from Worker.
   - Hash email/IP/user-agent as specified; never log raw tokens or passwords.

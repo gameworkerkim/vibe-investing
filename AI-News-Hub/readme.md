@@ -35,7 +35,9 @@ LLM 고객사 페이지는 http://127.0.0.1:8787/partners 이다.
 ## 시험
 
     npm test
+    npm run test:worker-runtime   # cached wrangler + isolated local D1 + mock auth; no download
     python3 test/browser_e2e.py
+    python3 test/mfa_ui_e2e.py
 
 브라우저 시험에는 Python Playwright와 Chromium이 이미 설치되어 있어야 한다.
 
@@ -48,8 +50,8 @@ LLM 고객사 페이지는 http://127.0.0.1:8787/partners 이다.
 - `public/app.js`, `public/style.css`: 팬 화면과 관리자 콘솔
 - `public/partners.html`, `partners.js`, `partners.css`: LLM 고객사 페이지 (ko/en/zh)
 - `public/teaser.html`, `teaser.css`: Cloudflare 루트 티저 페이지
-- `src/worker.ts`, `worker_api.ts`, `worker_auth.ts`, `worker_types.ts`: Cloudflare Worker 진입점·라우팅·Supabase 인증·로그인 로그
-- `migrations/0001_init.sql`: D1 스키마 / `supabase/migrations/0001_login_logs.sql`: 로그인 로그·RLS
+- `src/worker.ts`, `worker_api.ts`, `worker_auth.ts`, `worker_domain.ts`, `worker_types.ts`: Cloudflare Worker 진입점·라우팅·Supabase 인증·로그인 로그·팬/관리자 도메인 API·관리자 MFA
+- `migrations/0001_init.sql`, `0002_worker_tx.sql`: D1 스키마와 트랜잭션 가드 / `supabase/migrations/0001_login_logs.sql`: 로그인 로그·RLS
 - `wrangler.jsonc`: Cloudflare Worker·D1·Static Assets 설정 (D1 database_id는 배포 전 실제 값으로 교체)
 - LLM 고객사 문의는 `partner_inquiries` 테이블에 저장되고 관리자 구성원·설정 화면에서 확인한다.
 

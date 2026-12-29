@@ -53,13 +53,21 @@
 - [x] LLM 고객사 문의 접수·DB 저장·관리자 화면 확인
 - [x] 검증 문장 공개 읽기 API(`GET /api/v1/claims`)와 고객사 샘플 연동
 - [x] 로컬 이메일·비밀번호 로그인, 로그아웃, 세션 만료
+- [x] Worker+D1 팬/검토자/관리자 도메인 API 이전(DEV-01): 제안·근거·이의·신고·검토·승인/반려/보류·기사 게시/철회/되돌림·포인트·배지·출처·감사·문의·구성원
+- [x] Worker 관리자 MFA 강제(DEV-02): AAL2 요구, TOTP 등록·인증 API, 로그인 UI 2단계 인증
+- [x] 관리자 역할 회수: `ADMIN_EMAILS` 제거 시 기존 세션·재로그인 모두 contributor로 강등, `admin.revoked` 감사 기록
+- [x] MFA 관리 보호: 기존 verified factor가 있으면 AAL1 목록·등록·삭제 차단, 초기 등록은 verified factor 없을 때만 AAL1 허용, AAL2만 등록·삭제 허용
+- [x] Supabase 새 publishable/secret 키는 apikey 헤더에만, 사용자 JWT는 Authorization Bearer로 분리
+- [x] MFA factor 목록은 `GET /auth/v1/user`의 `factors` 배열만 허용하고 알 수 없는 응답은 502로 fail-closed
+- [x] AAL1 관리자가 기존 verified factor를 선택하고 정상 코드로 AAL2 상승하는 UI 회귀 통과
+- [x] Worker 로컬 런타임 회귀(DEV-07): 실제 wrangler dev/로컬 D1에서 마이그레이션·쓰기·동시성·롤백·한도·감사 체인·`_tx_assert` 정리·모의 AAL1/AAL2 검증
 - [x] 비밀번호 scrypt 해시 저장, 타이밍 안전 비교, 연속 실패 잠금(5회/10분)
 - [x] 로그인 실패 시 계정 존재 여부를 드러내지 않는 공통 오류
 - [x] 로그인·로그아웃 감사 로그 기록
 
 ### 2.2 다음 단계 (미구현)
 
-- [ ] Supabase Auth 실제 연동(이메일 로그인, 세션 검증, 역할 매핑)
+- [ ] Supabase Auth 실제 운영 연동 검증(로컬 테스트·Worker 모의 테스트는 완료)
 - [ ] Supabase RLS와 서버 측 권한 이중 검증
 - [ ] Cloudflare Workers/Pages 배포와 D1 이식
 - [ ] Cloudflare KV/R2/Cache 등 무료 티어 활용 범위 확정
@@ -74,7 +82,7 @@
 
 ## 3. TDD 검수 리스트 (자동 테스트)
 
-실행: `npm test` (41개 통과), `python3 test/browser_e2e.py` (17개 항목 통과, 로컬 계정 환경변수 설정 시 로그인 포함)
+실행: `npm test` (53개 통과), `npm run test:worker-runtime` (실제 wrangler dev 로컬 D1·모의 Supabase 123개 검사), `python3 test/mfa_ui_e2e.py`, `python3 test/browser_e2e.py` (로컬 계정 환경변수 설정 시 17개 항목 통과; 미설정 시 15개 통과 + 로그인 1개 SKIP)
 
 ### 3.1 인증·보안 (`test/auth.test.ts`, `test/auth_http.test.ts`)
 
@@ -165,8 +173,30 @@
 | WRK-02 | 공개 읽기 API(확인 문장, 기사 목록/상세)와 문의 저장, 관리자 문의 조회 권한이 동작한다 | Worker 공개 데이터·문의 API: D1 읽기, 문의 저장, 권한 | 통과 |
 | WRK-03 | Supabase 로그인·실패·정지 계정·refresh·logout, 역할 매핑, 로그인 로그 해시 저장이 동작한다 | Worker Supabase 인증: 로그인, 감사 로그 해시, 역할 매핑, 보호 API, refresh, logout | 통과 |
 | WRK-04 | JWT 서명·만료·aud·iss·alg 검증과 로그인 로그 HMAC 해시·실패 격리가 동작한다 | Worker JWT / Worker 로그인 로그 테스트 | 통과 |
-| WRK-05 | D1/Supabase 마이그레이션의 테이블, 인덱스, 추가 전용 트리거, RLS·정책·정리 함수가 존재한다 | D1 마이그레이션 / Supabase 마이그레이션 테스트 | 통과 |
+| WRK-05 | D1/Supabase 마이그레이션의 테이블, 인덱스, 추가 전용 트리거, RLS·정책·정리 함수가 존재한다 (`_tx_assert`, `uq_audit_prev` 포함) | D1 마이그레이션 / Supabase 마이그레이션 테스트 | 통과 |
 | WRK-06 | Worker dry-run 번들이 성공하고 설정된 바인딩·변수를 확인한다 | `npx wrangler@4 deploy --dry-run` (수동 실행) | 통과 |
+
+### 3.6 Worker 도메인·MFA·트랜잭션 (`test/worker.test.ts`)
+
+| ID | 검수 시나리오 | 자동 테스트 | 상태 |
+|---|---|---|---|
+| DOM-01 | 제안→검토→승인→포인트·배지→되돌림→감사 체인, 공개 API 반영과 권한 차단 | Worker 도메인 흐름 | 통과 |
+| DOM-02 | 동시 승인 2건 중 1건만 반영되고 버전·포인트·감사 체인이 1회만 기록됨 | Worker 동시 승인 | 통과 |
+| DOM-03 | 보류·근거 보완·반려·이의 제기·원 결정자 재판정 차단·인용 | Worker 보류·근거 보완·반려·이의 제기 | 통과 |
+| DOM-04 | 본인 제안 결정 차단과 관리자 전용 API 403 | Worker 본인 제안 결정 차단과 관리자 전용 API 권한 | 통과 |
+| DOM-05 | 출처·기사 등록, 게시 체크리스트·문장 상태, 철회, 포인트 조정·확정, 신고 처리, 이용 정지 | Worker 관리자 기능 | 통과 |
+| DOM-06 | 승인 배치 중간 실패 시 D1 배치 전체 롤백, 재시도 성공, `_tx_assert` 잔여 0 | Worker 트랜잭션 롤백 | 통과 |
+| DOM-07 | 반복 성공·강제 롤백·동시 쓰기 후 `_tx_assert` 행이 누적되지 않음 | Worker `_tx_assert` 누적 방지 테스트 | 통과 |
+| RT-01 | 실제 wrangler dev 로컬 D1에서 0001→0002, 쓰기, 동시 승인/동시 쓰기, 롤백, 일일·월간 한도, 감사 체인, 모의 AAL1/AAL2, `_tx_assert` 최종 0 | `npm run test:worker-runtime` | 통과 |
+| MFA-01 | 관리자 비밀번호 로그인은 AAL2 전까지 `mfa_required`, AAL1 토큰의 관리자 API 403 | Worker Supabase 인증과 관리자 MFA | 통과 |
+| MFA-02 | TOTP factor 조회·등록·코드 검증, 잘못된 코드 거부, AAL2 발급 후 관리자 API 허용 | Worker Supabase 인증과 관리자 MFA | 통과 |
+| MIG-02 | `_tx_assert`·감사 prev_hash 유니크 인덱스 마이그레이션 | D1 마이그레이션 테스트 | 통과 |
+| ROLE-01 | `ADMIN_EMAILS` 제거 시 기존 AAL2 세션·재로그인에서 admin 권한 회수, D1 contributor 강등, `admin.revoked` 감사, 재추가 시 `admin.granted` | 관리자 권한 회수 테스트 | 통과 |
+| MFA-03 | verified factor가 없는 관리자는 AAL1로 최초 TOTP 등록·검증 가능 | TOTP 초기 등록 테스트 | 통과 |
+| MFA-04 | verified factor가 있는 관리자의 AAL1 목록·등록·삭제·미검증 factor 검증 차단, AAL2 등록·삭제 허용 | TOTP 초기 등록·관리 보호 테스트 / 런타임 회귀 | 통과 |
+| KEY-01 | 새 publishable/secret 키는 apikey에만 전송, 사용자 JWT는 Authorization Bearer, 레거시 JWT 키 호환 | Worker·Worker auth API 키 테스트 / 런타임 회귀 | 통과 |
+| MFA-05 | factor 조회는 실제 `GET /user`의 `factors` 배열만 허용, 비정상 응답은 502 fail-closed | MFA factor 조회 fail-closed 테스트 | 통과 |
+| MFA-06 | AAL1이 기존 verified factor를 선택해 정상 코드로 AAL2 상승 | Worker 인증 테스트 / 런타임 회귀 / `test/mfa_ui_e2e.py` | 통과 |
 
 ## 4. 보안 체크리스트
 
@@ -231,4 +261,4 @@
 | 역할 | 이름 | 확인일 | 서명 |
 |---|---|---|---|
 | 제품 책임 | Dennis Kim | 2026-12-29 | 로컬 화면·자동 검수 확인 |
-| 개발 | OpenCode | 2026-12-30 | 자동 테스트 41건, 브라우저 17개 항목 통과, Worker dry-run 빌드 통과 |
+| 개발 | OpenCode | 2026-12-30 | 자동 테스트 53건, Worker dry-run 빌드 통과, 로컬 런타임 회귀 123건 통과, MFA UI 회귀 통과, 브라우저 15개 통과 + 로그인 1개 SKIP(무자격증명 실행) |

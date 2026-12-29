@@ -5,7 +5,7 @@
 - Status: configuration baseline exists, **application is not deployed**
 - Reference: `AI-News-Hub/DEPLOYMENT_TASKS.md` (deployment specification); `AI-News-Hub/QA-CHECKLIST.md` (local MVP verification)
 - Recording rule: no passwords, keys, tokens, or personal email addresses are recorded in this document. Access login URLs are redacted.
-- Implementation update (2026-12-30): Worker foundation, Supabase auth/login-log integration, D1/Supabase migrations, and CI workflow added; see `HANDOFF_TASKS.md` for completed items and remaining tasks (full fan/admin D1 API port, MFA enforcement, operator settings).
+- Implementation update (2026-12-30): Worker foundation, Supabase auth/login-log integration, D1/Supabase migrations, full fan/admin D1 domain API port (DEV-01), admin MFA enforcement (DEV-02), and CI workflow added; see `HANDOFF_TASKS.md` for completed items and remaining operator tasks.
 
 ## 1. Executive summary
 
