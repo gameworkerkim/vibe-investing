@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { Db, type Row } from './db.ts';
 import { burnPasswordCheck, hashPassword, verifyPassword } from './auth.ts';
 import { mockDraft, type DraftGenerator } from './draft.ts';
-import { AppError, type User, TYPES, POLICY, BADGES, bad, conflict, forbid, str, link, int } from './rules.ts';
+import { AppError, type User, TYPES, POLICY, BADGES, INQUIRY_STATUSES, PARTNER_LANGS, PARTNER_PRODUCTS, bad, conflict, forbid, idOf, normalizeEmail, plainText, str, link, int } from './rules.ts';
 export { AppError, type User, TYPES, POLICY, BADGES };
 
 const DAY = 86400_000;
@@ -35,7 +35,7 @@ export class Service {
     if (roles.length && !roles.includes(actor.role)) throw forbid('이 작업을 할 권한이 없습니다.');
     return actor;
   }
-  row(table: 'articles' | 'suggestions' | 'claims' | 'sources' | 'users' | 'reports', id: number): Row {
+  row(table: 'articles' | 'suggestions' | 'claims' | 'sources' | 'users' | 'reports' | 'partner_inquiries', id: number): Row {
     const r = this.db.get(`SELECT * FROM ${table} WHERE id=?`, id);
     if (!r) throw new AppError(404, 'NOT_FOUND', '대상을 찾을 수 없습니다.');
     return r;
@@ -424,21 +424,58 @@ export class Service {
     return this.db.tx(() => { if (this.row('reports', id).status !== 'open') throw conflict('BAD_STATE', '이미 처리한 신고입니다.'); this.db.run("UPDATE reports SET status='resolved',resolution=? WHERE id=?", r, id); this.audit(a.id, 'report.resolve', `report:${id}`, { resolution: r }); return { ok: true }; });
   }
   createInquiry(b: Row) {
-    const company = str(b.company, '회사명', 120), name = str(b.name, '이름', 80), email = str(b.email, '이메일', 200);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw bad('이메일 형식을 확인해 주세요.');
-    const lang = ['ko', 'en', 'zh'].includes(b.lang as string) ? b.lang as string : 'ko';
-    const products = ['k_culture_feed', 'news_grounding', 'multilingual', 'evaluation', 'other'];
-    if (!products.includes(b.product as string)) throw bad('관심 상품을 선택해 주세요.');
-    const message = str(b.message, '문의 내용', 2000);
+    const company = plainText(b.company, '회사명', 120), name = plainText(b.name, '이름', 80), email = normalizeEmail(b.email);
+    if (b.lang !== undefined && b.lang !== null && typeof b.lang !== 'string') throw bad('언어를 확인해 주세요.');
+    const lang = PARTNER_LANGS.includes(b.lang as any) ? b.lang as string : 'ko';
+    if (typeof b.product !== 'string' || !PARTNER_PRODUCTS.includes(b.product as any)) throw bad('관심 상품을 선택해 주세요.');
+    const message = plainText(b.message, '문의 내용', 2000, { multiline: true });
     return this.db.tx(() => {
       const id = this.db.run('INSERT INTO partner_inquiries(company,name,email,lang,product,message,created_at) VALUES(?,?,?,?,?,?,?)', company, name, email, lang, b.product, message, this.now());
       this.audit(0, 'partner.inquiry', `inquiry:${id}`, { company, lang, product: b.product });
       return { id };
     });
   }
-  listInquiries(actor: User | null) {
+  listInquiries(actor: User | null, q: Row = {}) {
     this.need(actor, 'admin');
-    return this.db.all('SELECT id,company,name,email,lang,product,message,status,created_at FROM partner_inquiries ORDER BY id DESC LIMIT 100');
+    const w: string[] = [], p: string[] = [];
+    if (q.status !== undefined && q.status !== '') {
+      if (!INQUIRY_STATUSES.includes(q.status as any)) throw bad('문의 상태를 확인해 주세요.');
+      w.push('status=?'); p.push(String(q.status));
+    }
+    if (q.product !== undefined && q.product !== '') {
+      if (!PARTNER_PRODUCTS.includes(q.product as any)) throw bad('관심 상품을 확인해 주세요.');
+      w.push('product=?'); p.push(String(q.product));
+    }
+    if (q.lang !== undefined && q.lang !== '') {
+      if (!PARTNER_LANGS.includes(q.lang as any)) throw bad('언어를 확인해 주세요.');
+      w.push('lang=?'); p.push(String(q.lang));
+    }
+    if (q.q !== undefined && q.q !== '') {
+      const term = str(q.q, '검색어', 100).replace(/[\\%_]/g, '\\$&');
+      w.push("(company LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\' OR message LIKE ? ESCAPE '\\')");
+      const like = `%${term}%`; p.push(like, like, like);
+    }
+    const where = w.length ? `WHERE ${w.join(' AND ')}` : '';
+    return this.db.all(`SELECT id,company,name,email,lang,product,message,status,created_at FROM partner_inquiries ${where} ORDER BY id DESC LIMIT 100`, ...p);
+  }
+  getInquiry(actor: User | null, id: number) {
+    this.need(actor, 'admin');
+    const target = idOf(id);
+    const r = this.db.get('SELECT id,company,name,email,lang,product,message,status,created_at FROM partner_inquiries WHERE id=?', target);
+    if (!r) throw new AppError(404, 'NOT_FOUND', '문의를 찾을 수 없습니다.');
+    return r;
+  }
+  updateInquiryStatus(actor: User | null, id: number, b: Row) {
+    const a = this.need(actor, 'admin');
+    const target = idOf(id);
+    if (typeof b.status !== 'string' || !INQUIRY_STATUSES.includes(b.status as any)) throw bad('문의 상태를 확인해 주세요.');
+    const note = b.note === undefined || b.note === '' ? '' : plainText(b.note, '처리 메모', 1000, { multiline: true });
+    return this.db.tx(() => {
+      const current = this.row('partner_inquiries', target);
+      this.db.run('UPDATE partner_inquiries SET status=? WHERE id=?', b.status, target);
+      this.audit(a.id, 'partner.inquiry.status', `inquiry:${target}`, { from: current.status, to: b.status, ...(note ? { note } : {}) });
+      return { id: target, status: b.status };
+    });
   }
   dashboard(actor: User | null) {
     this.need(actor, 'admin'); const q = this.queue(actor), start = new Date(Date.parse(this.day() + 'T00:00:00Z') - 9 * 3600_000).toISOString();
