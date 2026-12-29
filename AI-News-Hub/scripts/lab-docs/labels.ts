@@ -22,6 +22,7 @@ export const UI = {
   mcpdefs: { ko: 'MCP 정의 파일 내려받기', en: 'Download the MCP definitions', zh: '下载 MCP 定义文件' },
   footer: { ko: '운영 주체 베타랩스 (Betalabs Inc.)', en: 'Operator: Betalabs Inc.', zh: '运营主体 Betalabs Inc.' },
   terms: { ko: '데이터 이용약관', en: 'Data terms', zh: '数据使用条款' },
+  privacy: { ko: '개인정보 처리방침', en: 'Privacy Policy', zh: '隐私政策' },
   method: { ko: '메서드와 경로', en: 'Method and path', zh: '方法与路径' },
   purpose: { ko: '용도', en: 'Purpose', zh: '用途' },
   scope: { ko: '필요 권한', en: 'Scope', zh: '所需权限' },

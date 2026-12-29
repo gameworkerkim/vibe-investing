@@ -255,6 +255,7 @@ function href(target: string, lang: Lang, markdown: boolean): string {
   const local = /^doc:(\w+)(#[\w.-]+)?$/.exec(target);
   if (local) return docPath(must(DOC_PAGES.find(p => p === local[1]), `unknown page ${target}`), lang) + (markdown ? '.md' : '') + (local[2] ?? '');
   if (target === 'page:terms') return lang === 'ko' ? '/terms' : `/terms/${lang}`;
+  if (target === 'page:privacy') return lang === 'ko' ? '/privacy' : `/privacy/${lang}`;
   if (target === 'page:llmlab') return `/LLMLab?lang=${lang}`;
   if (!/^(https:\/\/|\/LLMLab\/docs\/)/.test(target)) fail(`unexpected link ${target}`);
   return target;
@@ -338,7 +339,7 @@ ${html(page.blocks, lang)}
 </article>
 </div>
 </main>
-<footer><div class="wrap">${t('footer')} · <a href="${href('page:terms', lang, false)}">${t('terms')}</a></div></footer>
+<footer><div class="wrap">${t('footer')} · <a href="${href('page:terms', lang, false)}">${t('terms')}</a> · <a href="${href('page:privacy', lang, false)}">${t('privacy')}</a></div></footer>
 </body>
 </html>
 `;

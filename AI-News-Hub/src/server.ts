@@ -11,6 +11,7 @@ const STATIC: Record<string, [string, string]> = {
   '/LLMLab': ['partners.html', 'text/html'], '/news': ['index.html', 'text/html'], '/p/admin': ['index.html', 'text/html'], '/login': ['index.html', 'text/html'],
   '/teaser.html': ['teaser.html', 'text/html'], '/teaser.css': ['teaser.css', 'text/css'], '/teaser.js': ['teaser.js', 'text/javascript'],
   '/terms': ['terms.html', 'text/html'], '/terms/en': ['terms-en.html', 'text/html'], '/terms/zh': ['terms-zh.html', 'text/html'], '/terms.css': ['terms.css', 'text/css'],
+  '/privacy': ['privacy.html', 'text/html'], '/privacy/en': ['privacy-en.html', 'text/html'], '/privacy/zh': ['privacy-zh.html', 'text/html'],
   '/motion.js': ['motion.js', 'text/javascript'], '/teaser-i18n.js': ['teaser-i18n.js', 'text/javascript'],
   '/flag-kr.svg': ['flag-kr.svg', 'image/svg+xml'], '/flag-us.svg': ['flag-us.svg', 'image/svg+xml'], '/flag-cn.svg': ['flag-cn.svg', 'image/svg+xml'],
   ...Object.fromEntries(Object.entries(DOC_ROUTES).map(([path, { file, type }]) => [path, [file, type]])),

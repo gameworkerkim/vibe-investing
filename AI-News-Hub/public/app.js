@@ -213,13 +213,13 @@ async function draw() {
   if (adminShell) {
     const items = ADMIN_MENU.filter(([k]) => role === 'admin' || k === 'queue');
     const side = $('nav', { class: 'side', 'aria-label': '관리자 메뉴' }, $('b', {}, 'K-Verified'), $('small', {}, '뉴스 허브 관리자'), items.map(([k, l]) => $('a', { href: '#' + k, 'aria-current': name === k && 'page' }, $('span', {}, l), $('span', {}, ''))), $('div', { class: 'sidefoot' }, me && $('span', { class: 'sub' }, `${me.handle} · ${ROLE[role] ?? role}`), me && $('button', { class: 'linkbtn', style: 'color:#fff', onclick: logout }, '로그아웃'), dev && $('span', { class: 'sub' }, '비운영 가상 계정'), dev && who, $('a', { href: '#list', class: 'back' }, '팬 화면 보기')));
-    const mainWrap = $('div', { class: 'shellmain' }, $('main', {}, v), $('footer', { class: 'foot' }, '운영 주체 베타랩스 (Betalabs Inc.)'));
+    const mainWrap = $('div', { class: 'shellmain' }, $('main', {}, v), $('footer', { class: 'foot' }, '운영 주체 베타랩스 (Betalabs Inc.) · ', $('a', { href: '/privacy' }, '개인정보 처리방침')));
     document.getElementById('app').replaceChildren($('div', { class: 'shell' }, side, mainWrap), msg);
     return;
   }
   const nav = $('nav', { 'aria-label': '주 메뉴' }, $('b', {}, 'K-Verified 뉴스 허브'), menu.map(([k, l]) => $('a', { href: '#' + k, 'aria-current': name === k && 'page' }, l)), $('a', { href: '/LLMLab' }, 'LLM 고객사'));
   const account = me ? $('span', { class: 'whoami' }, `${me.handle} · ${ROLE[role] ?? role}`, $('button', { class: 'linkbtn', style: 'color:#fff', onclick: logout }, '로그아웃')) : null;
-  document.getElementById('app').replaceChildren($('header', { class: 'top' }, nav, $('div', { class: 'row' }, account, dev && '비운영 가상 계정', dev && who)), $('main', { class: 'plain' }, v), $('footer', { class: 'foot' }, '운영 주체 베타랩스 (Betalabs Inc.)'), msg);
+  document.getElementById('app').replaceChildren($('header', { class: 'top' }, nav, $('div', { class: 'row' }, account, dev && '비운영 가상 계정', dev && who)), $('main', { class: 'plain' }, v), $('footer', { class: 'foot' }, '운영 주체 베타랩스 (Betalabs Inc.) · ', $('a', { href: '/privacy' }, '개인정보 처리방침')), msg);
 }
 addEventListener('hashchange', () => { sel = null; msg.textContent = ''; draw().then(() => scrollTo(0, 0)); });
 types = await api('/api/types'); draw();

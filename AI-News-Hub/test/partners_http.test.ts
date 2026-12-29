@@ -53,7 +53,7 @@ test('HTTP: 소개 페이지 문구가 3개 언어에 모두 있다', async () =
     for (const k of keys) assert.ok(T[l][k], `번역 없음: ${l} ${k}`);
     assert.deepEqual(Object.keys(T[l]), Object.keys(T.ko)); assert.equal(GAME[l].lines.length, 5); assert.equal(PAIRS[l].length, PAIRS.ko.length);
   }
-  for (const f of ['/motion.js', '/teaser-i18n.js', '/flag-kr.svg', '/flag-us.svg', '/flag-cn.svg', '/terms/zh']) assert.equal((await call(f)).status, 200);
+  for (const f of ['/motion.js', '/teaser-i18n.js', '/flag-kr.svg', '/flag-us.svg', '/flag-cn.svg', '/terms/zh', '/privacy', '/privacy/en', '/privacy/zh']) assert.equal((await call(f)).status, 200);
 });
 
 test('HTTP: LLM 고객사 문의 API와 관리자 조회 권한', async () => {
@@ -102,14 +102,14 @@ test('HTTP: 관리자 LLM 문의 필터·상세·상태 처리와 권한', async
 
 test('HTTP: LLM Lab 문의·개인정보·완료 문구가 3개 언어에서 실제 베타 접수와 이메일 회신에 맞다', async () => {
   const page = (await call('/LLMLab')).j as string, js = (await call('/partners.js')).j as string;
-  assert.match(page, /data-i18n="form-privacy">문의 응답 목적으로만 사용하며 Closed Beta 문의 접수와 회신을 위해 저장됩니다\.<\/p>/);
+  assert.match(page, /data-i18n="form-privacy">Closed Beta 문의에 답변하고[^<]*1년 뒤에 지웁니다\.[^<]*<\/span> <a data-privacy href="\/privacy"/);
   assert.doesNotMatch(page, /비운영 시연 환경에 저장됩니다/);
   const blocks = js.split(/\n  (?=(?:ko|en|zh): \{)/).slice(1);
   assert.equal(blocks.length, 3);
   for (const b of blocks) {
     const get = (k: string) => b.match(new RegExp(`'${k}': '([^']*)'`))?.[1] ?? '';
     const privacy = get('form-privacy'), success = get('form-success');
-    assert.match(privacy, /closed beta|封闭测试/i);
+    assert.match(privacy, /closed beta|封闭测试/i); assert.match(privacy, /1년|one year|一年/); assert.ok(get('privacy-link'));
     assert.match(success, /closed beta|封闭测试/i);
     assert.match(success, /이메일|email|邮箱/i);
     assert.match(success, /\{id\}/);
