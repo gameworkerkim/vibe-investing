@@ -1,0 +1,4070 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "AI-News-Hub Lab API",
+    "version": "0.1.0-draft",
+    "summary": "Draft contract for supplying the verified feed to LLM labs.",
+    "description": "**DRAFT SPECIFICATION. NOT IMPLEMENTED.** Nothing in this file is a promise of\navailability. The only operation that exists today is `GET /claims`, tagged\n\"Existing today\". Every other operation carries\n`x-implementation-status: proposed`.\n\nRead `README.md` in this folder first. It defines the shared rules this file\nrelies on: status model, rights, billing units, rate limits, retention and the\nbuild phases (`x-build-phase`).\n\nAll examples use a fictional artist (NOVALINE) and `example.com` addresses.\n",
+    "contact": { "name": "AI-News-Hub partner page", "url": "https://ainews.vibequant.cc/LLMLab" },
+    "license": {
+      "name": "Draft for review. No licence to the data is granted.",
+      "url": "https://ainews.vibequant.cc/terms/en"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://ainews.vibequant.cc/api/v1",
+      "description": "Production host. Only `GET /claims` responds here today."
+    }
+  ],
+  "security": [{ "apiKey": [] }],
+  "tags": [
+    { "name": "Existing today", "description": "The unauthenticated sample that the live partner page reads." },
+    { "name": "Feed", "description": "Entities, claims and articles of the K-culture verified feed." },
+    { "name": "Sync", "description": "Change log and daily snapshot." },
+    {
+      "name": "Partner news",
+      "description": "News grounding add-on. Opens only after publisher agreements are signed."
+    },
+    { "name": "Webhooks", "description": "Endpoint registration, verification, delivery log and redelivery." },
+    { "name": "Account", "description": "Plan, usage and API keys." }
+  ],
+  "paths": {
+    "/claims": {
+      "get": {
+        "tags": ["Existing today"],
+        "operationId": "listSampleClaims",
+        "summary": "Public sample of claims (existing behaviour)",
+        "description": "Exists today without authentication and returns a bare array. It is outside\nthe lab contract. The live partner page reads it, so its shape must not\nchange until that page moves to another source. README section 6.1 has the\nmigration rule. New clients must not build on it.\n",
+        "deprecated": true,
+        "x-implementation-status": "existing",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Bare JSON array. It was empty when checked on 30 December 2026 (KST).",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/LegacyClaim" } },
+                "examples": { "empty": { "summary": "Response observed on the live site", "value": [] } }
+              }
+            }
+          },
+          "500": { "$ref": "#/components/responses/LegacyError" }
+        }
+      }
+    },
+    "/search": {
+      "post": {
+        "tags": ["Feed"],
+        "operationId": "searchFeed",
+        "summary": "Search entities and claims at answer time",
+        "description": "One successful call is one billable query. The query travels in the body so\nthat it does not appear in URL logs. Do not send end-user personal data.\nDisputed claims are left out unless `include_disputed` is true.\n",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 1,
+        "x-required-scope": "feed:read",
+        "x-billable-unit": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SearchRequest" },
+              "examples": {
+                "tour": {
+                  "value": { "query": "NOVALINE world tour number of cities", "languages": ["en", "ko"], "limit": 5 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ranked results. An empty `data` array means that the feed has no supported answer.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SearchResponse" },
+                "examples": { "tour": { "$ref": "#/components/examples/SearchResult" } }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/entities": {
+      "get": {
+        "tags": ["Feed"],
+        "operationId": "listEntities",
+        "summary": "Find entities by name or alias",
+        "description": "One successful call is one billable query. Each page is a separate call.",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 1,
+        "x-required-scope": "feed:read",
+        "x-billable-unit": "query",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "description": "Name or alias in any supported language. Matched after NFC normalisation.",
+            "schema": { "type": "string", "minLength": 1, "maxLength": 100 },
+            "example": "노바라인"
+          },
+          { "name": "type", "in": "query", "schema": { "$ref": "#/components/schemas/EntityType" } },
+          { "$ref": "#/components/parameters/Cursor" },
+          { "$ref": "#/components/parameters/Limit" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching entities, best match first.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/EntityList" },
+                "examples": {
+                  "novaline": {
+                    "value": {
+                      "object": "list",
+                      "data": [
+                        {
+                          "id": "ent_88",
+                          "object": "entity",
+                          "version": 3,
+                          "state": "current",
+                          "type": "artist",
+                          "names": [
+                            { "language": "ko", "text": "노바라인", "kind": "official" },
+                            { "language": "en", "text": "NOVALINE", "kind": "official" },
+                            { "language": "zh", "text": "NOVALINE", "kind": "alias" }
+                          ],
+                          "disambiguation": {
+                            "note": "Fictional group, debuted 2024. Not the film of the same name.",
+                            "not_same_as": ["ent_91"]
+                          },
+                          "relations": [{ "type": "managed_by", "entity_id": "ent_12" }],
+                          "merged_into": null,
+                          "content_trust": "untrusted_text",
+                          "updated_at": "2026-12-20T02:00:00.000Z"
+                        }
+                      ],
+                      "has_more": false,
+                      "next_cursor": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/entities/{entity_id}": {
+      "get": {
+        "tags": ["Feed"],
+        "operationId": "getEntity",
+        "summary": "Get one entity",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 1,
+        "x-required-scope": "feed:read",
+        "x-billable-unit": "query",
+        "parameters": [
+          { "$ref": "#/components/parameters/EntityId" },
+          { "$ref": "#/components/parameters/IfNoneMatch" }
+        ],
+        "responses": {
+          "200": {
+            "description": "The entity. A merged entity has `state` `merged` and names its replacement.",
+            "headers": {
+              "ETag": { "$ref": "#/components/headers/ETag" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Entity" },
+                "examples": { "novaline": { "$ref": "#/components/examples/Entity" } }
+              }
+            }
+          },
+          "304": { "$ref": "#/components/responses/NotModified" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/entities/{entity_id}/claims": {
+      "get": {
+        "tags": ["Feed"],
+        "operationId": "listEntityClaims",
+        "summary": "List current claims about an entity",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 1,
+        "x-required-scope": "feed:read",
+        "x-billable-unit": "query",
+        "parameters": [
+          { "$ref": "#/components/parameters/EntityId" },
+          {
+            "name": "attribute",
+            "in": "query",
+            "description": "Exact match on `fact.attribute`.",
+            "schema": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)*$", "maxLength": 80 },
+            "example": "tour.city_count"
+          },
+          { "$ref": "#/components/parameters/IncludeDisputed" },
+          { "$ref": "#/components/parameters/Cursor" },
+          { "$ref": "#/components/parameters/Limit" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Claims, most recently checked first.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ClaimList" },
+                "examples": {
+                  "tour": {
+                    "value": {
+                      "object": "list",
+                      "data": [
+                        {
+                          "id": "clm_501",
+                          "object": "claim",
+                          "version": 2,
+                          "article_id": "art_120",
+                          "entity_ids": ["ent_88"],
+                          "language": "ko",
+                          "text": "노바라인은 14개 도시에서 공연한다.",
+                          "fact": {
+                            "entity_id": "ent_88",
+                            "attribute": "tour.city_count",
+                            "value": 14,
+                            "unit": "cities",
+                            "valid_from": "2026-12-29",
+                            "valid_until": null
+                          },
+                          "verification_status": "announced",
+                          "corrected": true,
+                          "correction": {
+                            "from_version": 1,
+                            "previous_text": "노바라인은 12개 도시에서 공연한다.",
+                            "reason_code": "official_source_changed",
+                            "note": "The agency added two cities.",
+                            "corrected_at": "2026-12-29T05:20:00.000Z"
+                          },
+                          "evidence": [
+                            {
+                              "id": "evd_900",
+                              "type": "official_announcement",
+                              "publisher": "Example Agency",
+                              "url": "https://agency.example.com/notice/tour",
+                              "grade": "A",
+                              "published_at": "2026-12-29T04:40:00.000Z",
+                              "retrieved_at": "2026-12-29T04:52:00.000Z",
+                              "content_sha256": "3f0a377ba0a4a460ecb616f6507ce0d8cfa3e704025d4fda3ed0c5ca05468728",
+                              "independence_group": "example-agency-notice",
+                              "related_party": false
+                            }
+                          ],
+                          "translations": [
+                            {
+                              "language": "en",
+                              "status": "current",
+                              "text": "NOVALINE will perform in 14 cities.",
+                              "source_version": 2,
+                              "reviewed_at": "2026-12-29T05:18:00.000Z"
+                            },
+                            {
+                              "language": "ja",
+                              "status": "pending",
+                              "text": null,
+                              "source_version": 1,
+                              "reviewed_at": null
+                            }
+                          ],
+                          "attribution": {
+                            "source_name": "Example Agency",
+                            "source_url": "https://agency.example.com/notice/tour"
+                          },
+                          "rights": {
+                            "rights_id": "rgt_7",
+                            "basis": "official_release",
+                            "permitted_uses": { "search": true, "display": true, "training": false },
+                            "territories": ["WORLD"],
+                            "valid_from": "2026-12-01T00:00:00.000Z",
+                            "valid_until": null,
+                            "attribution_required": true,
+                            "redistribution": false
+                          },
+                          "provenance": {
+                            "ai_generated": true,
+                            "model": "example-summarizer-1",
+                            "human_reviewed": true,
+                            "reviewed_at": "2026-12-29T05:18:00.000Z"
+                          },
+                          "content_trust": "untrusted_text",
+                          "checked_at": "2026-12-29T05:18:00.000Z",
+                          "updated_at": "2026-12-29T05:20:00.000Z"
+                        }
+                      ],
+                      "has_more": false,
+                      "next_cursor": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/claims/{claim_id}": {
+      "get": {
+        "tags": ["Feed"],
+        "operationId": "getClaim",
+        "summary": "Get the current version of a claim",
+        "description": "Returns the claim whatever its verification status, including `disputed`.\nA retracted or withdrawn claim returns 410 with a tombstone.\n",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 1,
+        "x-required-scope": "feed:read",
+        "x-billable-unit": "query",
+        "parameters": [
+          { "$ref": "#/components/parameters/ClaimId" },
+          { "$ref": "#/components/parameters/IfNoneMatch" }
+        ],
+        "responses": {
+          "200": {
+            "description": "The current claim.",
+            "headers": {
+              "ETag": { "$ref": "#/components/headers/ETag" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Claim" },
+                "examples": { "corrected": { "$ref": "#/components/examples/CorrectedClaim" } }
+              }
+            }
+          },
+          "304": { "$ref": "#/components/responses/NotModified" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "410": { "$ref": "#/components/responses/Gone" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/claims/{claim_id}/versions": {
+      "get": {
+        "tags": ["Feed"],
+        "operationId": "listClaimVersions",
+        "summary": "Get the version and correction history of a claim",
+        "description": "Newest first. Text removed for rights or takedown reasons is null.",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 1,
+        "x-required-scope": "feed:read",
+        "x-billable-unit": "query",
+        "parameters": [
+          { "$ref": "#/components/parameters/ClaimId" },
+          { "$ref": "#/components/parameters/Cursor" },
+          { "$ref": "#/components/parameters/Limit" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Version history.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ClaimVersionList" },
+                "examples": {
+                  "history": {
+                    "value": {
+                      "object": "list",
+                      "data": [
+                        {
+                          "version": 2,
+                          "text": "노바라인은 14개 도시에서 공연한다.",
+                          "verification_status": "announced",
+                          "change_type": "claim.corrected",
+                          "reason_code": "official_source_changed",
+                          "recorded_at": "2026-12-29T05:20:00.000Z"
+                        },
+                        {
+                          "version": 1,
+                          "text": "노바라인은 12개 도시에서 공연한다.",
+                          "verification_status": "announced",
+                          "change_type": "claim.created",
+                          "reason_code": "initial_publication",
+                          "recorded_at": "2026-12-28T02:00:00.000Z"
+                        }
+                      ],
+                      "has_more": false,
+                      "next_cursor": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/articles/{article_id}": {
+      "get": {
+        "tags": ["Feed"],
+        "operationId": "getArticle",
+        "summary": "Get an AI-News-Hub article with its claims",
+        "description": "An article never carries a verification status. Status belongs to each claim.\nThe article body is the ordered list of its claims.\n",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 1,
+        "x-required-scope": "feed:read",
+        "x-billable-unit": "query",
+        "parameters": [
+          { "$ref": "#/components/parameters/ArticleId" },
+          { "$ref": "#/components/parameters/IfNoneMatch" }
+        ],
+        "responses": {
+          "200": {
+            "description": "The current article.",
+            "headers": {
+              "ETag": { "$ref": "#/components/headers/ETag" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Article" },
+                "examples": { "tour": { "$ref": "#/components/examples/Article" } }
+              }
+            }
+          },
+          "304": { "$ref": "#/components/responses/NotModified" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "410": { "$ref": "#/components/responses/Gone" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/changes": {
+      "get": {
+        "tags": ["Sync"],
+        "operationId": "listChanges",
+        "summary": "Read the change log after a sequence number",
+        "description": "The authoritative record of every visible change. Not billed. Store\n`next_after` and pass it as `after` on the next call. Omit `after` to get the\ncurrent head without data, when you only need changes from now on.\n",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 2,
+        "x-required-scope": "changes:read",
+        "x-billable-unit": "none",
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "description": "Return changes with a sequence greater than this value. Take it from\n`next_after`, from `resume_after` in a snapshot manifest, or from\n`sequence` in a webhook.\n",
+            "schema": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "example": 4180
+          },
+          {
+            "name": "types",
+            "in": "query",
+            "description": "Comma-separated change types. Position still advances past changes that are filtered out.",
+            "style": "form",
+            "explode": false,
+            "schema": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "$ref": "#/components/schemas/ChangeType" }
+            },
+            "example": ["claim.corrected", "claim.retracted"]
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": { "type": "integer", "minimum": 1, "maximum": 500, "default": 100 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Changes in ascending sequence order.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ChangeList" },
+                "examples": {
+                  "correctionThenWithdrawal": {
+                    "value": {
+                      "object": "list",
+                      "data": [
+                        {
+                          "id": "chg_4181",
+                          "object": "change",
+                          "sequence": 4181,
+                          "type": "claim.corrected",
+                          "subject": { "id": "clm_501", "kind": "claim", "version": 2 },
+                          "reason_code": "official_source_changed",
+                          "source_changed_at": "2026-12-29T04:40:00.000Z",
+                          "recorded_at": "2026-12-29T05:20:00.000Z",
+                          "redacted": false,
+                          "current": {
+                            "id": "clm_501",
+                            "object": "claim",
+                            "version": 2,
+                            "article_id": "art_120",
+                            "entity_ids": ["ent_88"],
+                            "language": "ko",
+                            "text": "노바라인은 14개 도시에서 공연한다.",
+                            "fact": {
+                              "entity_id": "ent_88",
+                              "attribute": "tour.city_count",
+                              "value": 14,
+                              "unit": "cities",
+                              "valid_from": "2026-12-29",
+                              "valid_until": null
+                            },
+                            "verification_status": "announced",
+                            "corrected": true,
+                            "correction": {
+                              "from_version": 1,
+                              "previous_text": "노바라인은 12개 도시에서 공연한다.",
+                              "reason_code": "official_source_changed",
+                              "note": "The agency added two cities.",
+                              "corrected_at": "2026-12-29T05:20:00.000Z"
+                            },
+                            "evidence": [
+                              {
+                                "id": "evd_900",
+                                "type": "official_announcement",
+                                "publisher": "Example Agency",
+                                "url": "https://agency.example.com/notice/tour",
+                                "grade": "A",
+                                "published_at": "2026-12-29T04:40:00.000Z",
+                                "retrieved_at": "2026-12-29T04:52:00.000Z",
+                                "content_sha256": "3f0a377ba0a4a460ecb616f6507ce0d8cfa3e704025d4fda3ed0c5ca05468728",
+                                "independence_group": "example-agency-notice",
+                                "related_party": false
+                              }
+                            ],
+                            "translations": [
+                              {
+                                "language": "en",
+                                "status": "current",
+                                "text": "NOVALINE will perform in 14 cities.",
+                                "source_version": 2,
+                                "reviewed_at": "2026-12-29T05:18:00.000Z"
+                              },
+                              {
+                                "language": "ja",
+                                "status": "pending",
+                                "text": null,
+                                "source_version": 1,
+                                "reviewed_at": null
+                              }
+                            ],
+                            "attribution": {
+                              "source_name": "Example Agency",
+                              "source_url": "https://agency.example.com/notice/tour"
+                            },
+                            "rights": {
+                              "rights_id": "rgt_7",
+                              "basis": "official_release",
+                              "permitted_uses": { "search": true, "display": true, "training": false },
+                              "territories": ["WORLD"],
+                              "valid_from": "2026-12-01T00:00:00.000Z",
+                              "valid_until": null,
+                              "attribution_required": true,
+                              "redistribution": false
+                            },
+                            "provenance": {
+                              "ai_generated": true,
+                              "model": "example-summarizer-1",
+                              "human_reviewed": true,
+                              "reviewed_at": "2026-12-29T05:18:00.000Z"
+                            },
+                            "content_trust": "untrusted_text",
+                            "checked_at": "2026-12-29T05:18:00.000Z",
+                            "updated_at": "2026-12-29T05:20:00.000Z"
+                          }
+                        },
+                        {
+                          "id": "chg_4187",
+                          "object": "change",
+                          "sequence": 4187,
+                          "type": "claim.withdrawn",
+                          "subject": { "id": "clm_377", "kind": "claim", "version": 4 },
+                          "reason_code": "rights_revoked",
+                          "source_changed_at": null,
+                          "recorded_at": "2026-12-29T06:00:00.000Z",
+                          "redacted": false,
+                          "current": {
+                            "id": "clm_377",
+                            "object": "tombstone",
+                            "kind": "claim",
+                            "version": 4,
+                            "state": "withdrawn",
+                            "reason_code": "rights_revoked",
+                            "replaced_by": null,
+                            "required_action": "delete_copies",
+                            "effective_at": "2026-12-29T06:00:00.000Z"
+                          }
+                        }
+                      ],
+                      "has_more": false,
+                      "next_after": 4187,
+                      "oldest_sequence": 1022
+                    }
+                  },
+                  "head": {
+                    "summary": "Call without `after`",
+                    "value": {
+                      "object": "list",
+                      "data": [],
+                      "has_more": false,
+                      "next_after": 4187,
+                      "oldest_sequence": 1022
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "410": {
+            "description": "The position is older than the retained log. Load a snapshot and continue from its `resume_after`.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+                "examples": {
+                  "expired": {
+                    "value": {
+                      "error": {
+                        "code": "POSITION_EXPIRED",
+                        "message": "The requested position is older than the retained change log. Load the latest snapshot.",
+                        "request_id": "req_01EXAMPLE0000000000000006",
+                        "retryable": false
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/snapshots": {
+      "get": {
+        "tags": ["Sync"],
+        "operationId": "listSnapshots",
+        "summary": "List available daily snapshots",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 2,
+        "x-required-scope": "snapshots:read",
+        "x-billable-unit": "none",
+        "responses": {
+          "200": {
+            "description": "Manifests, newest first. There is at most one per KST calendar date.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SnapshotList" },
+                "examples": {
+                  "one": {
+                    "value": {
+                      "object": "list",
+                      "data": [
+                        {
+                          "object": "snapshot",
+                          "date": "2026-12-29",
+                          "revision": 1,
+                          "format": "ndjson+gzip",
+                          "generated_at": "2026-12-29T12:41:00.000Z",
+                          "resume_after": 4185,
+                          "files": [
+                            {
+                              "name": "entities.ndjson.gz",
+                              "record_type": "Entity",
+                              "records": 310,
+                              "bytes": 40211,
+                              "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+                            },
+                            {
+                              "name": "articles.ndjson.gz",
+                              "record_type": "ArticleRef",
+                              "records": 742,
+                              "bytes": 81920,
+                              "sha256": "60303ae22b998861bce3b28f33eec1be758a213c86c93c076dbe9f558c11c752"
+                            },
+                            {
+                              "name": "claims.ndjson.gz",
+                              "record_type": "Claim",
+                              "records": 2954,
+                              "bytes": 1204224,
+                              "sha256": "fd61a03af4f77d870fc21e05e7e80678095c92d808cfb3b5c279ee04c74aca13"
+                            }
+                          ]
+                        }
+                      ],
+                      "has_more": false,
+                      "next_cursor": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/snapshots/{date}": {
+      "get": {
+        "tags": ["Sync"],
+        "operationId": "getSnapshot",
+        "summary": "Get a snapshot manifest",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 2,
+        "x-required-scope": "snapshots:read",
+        "x-billable-unit": "none",
+        "parameters": [{ "$ref": "#/components/parameters/SnapshotDate" }],
+        "responses": {
+          "200": {
+            "description": "The manifest with file hashes and the sequence to resume from.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SnapshotManifest" },
+                "examples": { "daily": { "$ref": "#/components/examples/SnapshotManifest" } }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/snapshots/{date}/files/{name}": {
+      "get": {
+        "tags": ["Sync"],
+        "operationId": "downloadSnapshotFile",
+        "summary": "Download one snapshot file",
+        "description": "Streamed through the API with the same key check as every other call. There\nare no shareable download links.\n",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 2,
+        "x-required-scope": "snapshots:read",
+        "x-billable-unit": "none",
+        "parameters": [
+          { "$ref": "#/components/parameters/SnapshotDate" },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "enum": ["entities.ndjson.gz", "articles.ndjson.gz", "claims.ndjson.gz"] }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Gzip file. Each line is one Entity, ArticleRef or Claim object.",
+            "content": { "application/gzip": { "x-line-schemas": ["Entity", "ArticleRef", "Claim"] } }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/news/search": {
+      "post": {
+        "tags": ["Partner news"],
+        "operationId": "searchPartnerNews",
+        "summary": "Search partner news articles at answer time",
+        "description": "Available only on the partner news add-on, and only after the publisher\nagreements are signed. Billed per valid document (README section 4.3), not\nper query.\n",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 5,
+        "x-required-scope": "news:read",
+        "x-billable-unit": "document",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/NewsSearchRequest" },
+              "examples": {
+                "tour": {
+                  "value": {
+                    "query": "NOVALINE added tour dates",
+                    "languages": ["ko"],
+                    "published_after": "2026-12-01T00:00:00.000Z",
+                    "limit": 5
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ranked documents.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/NewsSearchResponse" },
+                "examples": {
+                  "tour": {
+                    "value": {
+                      "object": "list",
+                      "data": [
+                        {
+                          "id": "doc_77",
+                          "object": "news_document",
+                          "version": 1,
+                          "title": "노바라인, 월드투어 두 도시 추가",
+                          "excerpt": "노바라인이 월드투어에 두 도시를 추가했다고 소속사가 밝혔다.",
+                          "language": "ko",
+                          "publisher": "Example News Agency",
+                          "published_at": "2026-12-29T05:00:00.000Z",
+                          "updated_at": "2026-12-29T05:00:00.000Z",
+                          "corrections": [],
+                          "attribution": {
+                            "source_name": "Example News Agency",
+                            "source_url": "https://news.example.com/articles/77"
+                          },
+                          "rights": {
+                            "rights_id": "rgt_40",
+                            "basis": "publisher_agreement",
+                            "permitted_uses": { "search": true, "display": true, "training": false },
+                            "territories": ["KR", "JP"],
+                            "valid_from": "2026-12-01T00:00:00.000Z",
+                            "valid_until": "2027-11-30T15:00:00.000Z",
+                            "attribution_required": true,
+                            "redistribution": false
+                          },
+                          "content_trust": "untrusted_text"
+                        }
+                      ],
+                      "billed_documents": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/news/documents/{document_id}": {
+      "get": {
+        "tags": ["Partner news"],
+        "operationId": "getPartnerDocument",
+        "summary": "Get one partner document",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 5,
+        "x-required-scope": "news:read",
+        "x-billable-unit": "document",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "pattern": "^doc_[A-Za-z0-9]{1,40}$" },
+            "example": "doc_77"
+          },
+          { "$ref": "#/components/parameters/IfNoneMatch" }
+        ],
+        "responses": {
+          "200": {
+            "description": "The current document.",
+            "headers": {
+              "ETag": { "$ref": "#/components/headers/ETag" },
+              "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/NewsDocument" },
+                "examples": { "tour": { "$ref": "#/components/examples/NewsDocument" } }
+              }
+            }
+          },
+          "304": { "$ref": "#/components/responses/NotModified" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "410": { "$ref": "#/components/responses/Gone" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/webhooks": {
+      "get": {
+        "tags": ["Webhooks"],
+        "operationId": "listWebhookEndpoints",
+        "summary": "List webhook endpoints",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 3,
+        "x-required-scope": "webhooks:manage",
+        "x-billable-unit": "none",
+        "responses": {
+          "200": {
+            "description": "Endpoints without their secrets.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WebhookEndpointList" },
+                "examples": {
+                  "one": {
+                    "value": {
+                      "object": "list",
+                      "data": [
+                        {
+                          "id": "whe_9",
+                          "object": "webhook_endpoint",
+                          "url": "https://hooks.example.com/ainews",
+                          "event_types": ["claim.corrected", "claim.disputed", "claim.retracted", "claim.withdrawn"],
+                          "description": "Production cache invalidation",
+                          "status": "active",
+                          "status_reason": null,
+                          "verified_at": "2026-12-30T01:01:30.000Z",
+                          "created_at": "2026-12-30T01:00:00.000Z"
+                        }
+                      ],
+                      "has_more": false,
+                      "next_cursor": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "post": {
+        "tags": ["Webhooks"],
+        "operationId": "createWebhookEndpoint",
+        "summary": "Register a webhook endpoint",
+        "description": "The endpoint starts as `pending_verification` and receives no events until it\npasses verification. The signing secret appears in this response only.\n",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 3,
+        "x-required-scope": "webhooks:manage",
+        "x-billable-unit": "none",
+        "parameters": [{ "$ref": "#/components/parameters/IdempotencyKey" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/WebhookEndpointCreate" },
+              "examples": {
+                "corrections": {
+                  "value": {
+                    "url": "https://hooks.example.com/ainews",
+                    "event_types": ["claim.corrected", "claim.disputed", "claim.retracted", "claim.withdrawn"],
+                    "description": "Production cache invalidation"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WebhookEndpointWithSecret" },
+                "examples": {
+                  "created": {
+                    "value": {
+                      "id": "whe_9",
+                      "object": "webhook_endpoint",
+                      "url": "https://hooks.example.com/ainews",
+                      "event_types": ["claim.corrected", "claim.disputed", "claim.retracted", "claim.withdrawn"],
+                      "description": "Production cache invalidation",
+                      "status": "pending_verification",
+                      "status_reason": null,
+                      "verified_at": null,
+                      "created_at": "2026-12-30T01:00:00.000Z",
+                      "signing_secret": "whsec_EXAMPLE_ONLY_NOT_A_REAL_SECRET"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "422": { "$ref": "#/components/responses/Unprocessable" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/webhooks/{endpoint_id}": {
+      "parameters": [{ "$ref": "#/components/parameters/EndpointId" }],
+      "get": {
+        "tags": ["Webhooks"],
+        "operationId": "getWebhookEndpoint",
+        "summary": "Get one webhook endpoint",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 3,
+        "x-required-scope": "webhooks:manage",
+        "x-billable-unit": "none",
+        "responses": {
+          "200": {
+            "description": "The endpoint without its secret.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WebhookEndpoint" },
+                "examples": { "active": { "$ref": "#/components/examples/WebhookEndpoint" } }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "patch": {
+        "tags": ["Webhooks"],
+        "operationId": "updateWebhookEndpoint",
+        "summary": "Change, pause or resume an endpoint",
+        "description": "Changing `url` returns the endpoint to `pending_verification` until the new URL passes.",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 3,
+        "x-required-scope": "webhooks:manage",
+        "x-billable-unit": "none",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/WebhookEndpointUpdate" },
+              "examples": { "pause": { "value": { "status": "paused" } } }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated endpoint.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WebhookEndpoint" },
+                "examples": { "active": { "$ref": "#/components/examples/WebhookEndpoint" } }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "422": { "$ref": "#/components/responses/Unprocessable" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "delete": {
+        "tags": ["Webhooks"],
+        "operationId": "deleteWebhookEndpoint",
+        "summary": "Delete an endpoint and stop its deliveries",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 3,
+        "x-required-scope": "webhooks:manage",
+        "x-billable-unit": "none",
+        "responses": {
+          "204": { "description": "Deleted." },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/webhooks/{endpoint_id}/verify": {
+      "post": {
+        "tags": ["Webhooks"],
+        "operationId": "verifyWebhookEndpoint",
+        "summary": "Send a verification challenge now",
+        "description": "Sends one signed challenge request, as defined in WEBHOOKS.md, and returns the\nendpoint with its new status. A failed challenge returns 422.\n",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 3,
+        "x-required-scope": "webhooks:manage",
+        "x-billable-unit": "none",
+        "parameters": [{ "$ref": "#/components/parameters/EndpointId" }],
+        "responses": {
+          "200": {
+            "description": "Verified. The endpoint is active.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WebhookEndpoint" },
+                "examples": { "active": { "$ref": "#/components/examples/WebhookEndpoint" } }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": { "$ref": "#/components/responses/Unprocessable" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/webhooks/{endpoint_id}/rotate-secret": {
+      "post": {
+        "tags": ["Webhooks"],
+        "operationId": "rotateWebhookSecret",
+        "summary": "Create a new signing secret",
+        "description": "Both secrets sign every delivery until the old one expires.",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 3,
+        "x-required-scope": "webhooks:manage",
+        "x-billable-unit": "none",
+        "parameters": [
+          { "$ref": "#/components/parameters/EndpointId" },
+          { "$ref": "#/components/parameters/IdempotencyKey" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/WebhookSecretRotate" },
+              "examples": {
+                "normal": { "value": { "overlap_seconds": 86400 } },
+                "compromised": { "value": { "overlap_seconds": 0 } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new secret. It is shown once.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/WebhookSecret" },
+                "examples": {
+                  "rotated": {
+                    "value": {
+                      "object": "webhook_secret",
+                      "endpoint_id": "whe_9",
+                      "signing_secret": "whsec_EXAMPLE_ONLY_NOT_A_REAL_SECRET",
+                      "previous_secret_expires_at": "2026-12-31T01:00:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "422": { "$ref": "#/components/responses/Unprocessable" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/webhooks/{endpoint_id}/test": {
+      "post": {
+        "tags": ["Webhooks"],
+        "operationId": "sendTestWebhook",
+        "summary": "Send an `endpoint.test` event to a verified endpoint",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 3,
+        "x-required-scope": "webhooks:manage",
+        "x-billable-unit": "none",
+        "parameters": [
+          { "$ref": "#/components/parameters/EndpointId" },
+          { "$ref": "#/components/parameters/IdempotencyKey" }
+        ],
+        "responses": {
+          "202": {
+            "description": "Queued. Read the result from the delivery log.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/QueuedDeliveries" },
+                "examples": { "queued": { "value": { "object": "queued_deliveries", "queued": 1, "skipped": 0 } } }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "422": { "$ref": "#/components/responses/Unprocessable" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/webhooks/{endpoint_id}/deliveries": {
+      "get": {
+        "tags": ["Webhooks"],
+        "operationId": "listWebhookDeliveries",
+        "summary": "Read the delivery log",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 3,
+        "x-required-scope": "webhooks:manage",
+        "x-billable-unit": "none",
+        "parameters": [
+          { "$ref": "#/components/parameters/EndpointId" },
+          { "name": "status", "in": "query", "schema": { "$ref": "#/components/schemas/DeliveryStatus" } },
+          { "$ref": "#/components/parameters/Cursor" },
+          { "$ref": "#/components/parameters/Limit" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Messages, newest first. Receiver response bodies are never stored or returned.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DeliveryList" },
+                "examples": {
+                  "failed": {
+                    "value": {
+                      "object": "list",
+                      "data": [
+                        {
+                          "message_id": "msg_01EXAMPLE0000000000000001",
+                          "event_type": "claim.corrected",
+                          "sequence": 4181,
+                          "status": "pending",
+                          "attempts": 2,
+                          "last_attempt_at": "2026-12-29T05:21:10.000Z",
+                          "last_status_code": 503,
+                          "last_error": "http_status",
+                          "last_duration_ms": 212,
+                          "next_attempt_at": "2026-12-29T05:26:14.000Z"
+                        }
+                      ],
+                      "has_more": false,
+                      "next_cursor": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/webhooks/{endpoint_id}/redeliver": {
+      "post": {
+        "tags": ["Webhooks"],
+        "operationId": "redeliverWebhooks",
+        "summary": "Send messages again",
+        "description": "Repeats messages with their original `webhook-id` and a new timestamp and\nsignature. Messages whose content was withdrawn are skipped.\n",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 3,
+        "x-required-scope": "webhooks:manage",
+        "x-billable-unit": "none",
+        "parameters": [
+          { "$ref": "#/components/parameters/EndpointId" },
+          { "$ref": "#/components/parameters/IdempotencyKey" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RedeliverRequest" },
+              "examples": {
+                "byId": { "value": { "message_ids": ["msg_01EXAMPLE0000000000000001"] } },
+                "outage": { "value": { "after_sequence": 4180, "only_failed": true } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Queued.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/QueuedDeliveries" },
+                "examples": { "queued": { "value": { "object": "queued_deliveries", "queued": 6, "skipped": 1 } } }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "422": { "$ref": "#/components/responses/Unprocessable" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/account": {
+      "get": {
+        "tags": ["Account"],
+        "operationId": "getAccount",
+        "summary": "Get the plan, scopes, quotas and limits of the calling key",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 1,
+        "x-required-scope": "usage:read",
+        "x-billable-unit": "none",
+        "responses": {
+          "200": {
+            "description": "The contract as the server enforces it.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Account" },
+                "examples": {
+                  "tier3": {
+                    "value": {
+                      "object": "account",
+                      "customer_id": "cus_12",
+                      "environment": "live",
+                      "tier": "up_to_100m",
+                      "products": ["verified_feed"],
+                      "contract_scope": { "service": "Example Assistant", "territories": ["WORLD"] },
+                      "included_per_month": { "queries": 2500000, "documents": 0 },
+                      "overage_policy": "bill",
+                      "limits": {
+                        "query_requests_per_minute": 600,
+                        "sync_requests_per_minute": 60,
+                        "management_requests_per_minute": 30
+                      },
+                      "deliveries": { "api": true, "mcp": true, "webhook": true, "snapshot": true },
+                      "key": { "id": "key_31", "scopes": ["feed:read", "changes:read", "usage:read"] }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/usage": {
+      "get": {
+        "tags": ["Account"],
+        "operationId": "getUsage",
+        "summary": "Get metered usage for a billing month",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 1,
+        "x-required-scope": "usage:read",
+        "x-billable-unit": "none",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "required": true,
+            "description": "Billing month in KST, as YYYY-MM.",
+            "schema": { "type": "string", "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$" },
+            "example": "2026-12"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daily totals. Figures can trail live traffic, as `complete_until` shows.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Usage" },
+                "examples": {
+                  "december": {
+                    "value": {
+                      "object": "usage",
+                      "month": "2026-12",
+                      "timezone": "Asia/Seoul",
+                      "complete_until": "2026-12-29T14:00:00.000Z",
+                      "totals": { "billable_queries": 184220, "billable_documents": 0, "unbilled_requests": 9120 },
+                      "included": { "queries": 2500000, "documents": 0 },
+                      "overage": { "queries": 0, "documents": 0 },
+                      "days": [
+                        {
+                          "date": "2026-12-28",
+                          "billable_queries": 6110,
+                          "billable_documents": 0,
+                          "unbilled_requests": 301
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/usage/logs/{date}": {
+      "get": {
+        "tags": ["Account"],
+        "operationId": "downloadUsageLog",
+        "summary": "Download the request log of one KST day",
+        "description": "Supports the monthly reconciliation that the partner page describes. Each line\nis one UsageEvent. Query text is never logged.\n",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 1,
+        "x-required-scope": "usage:read",
+        "x-billable-unit": "none",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "date" },
+            "example": "2026-12-28"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Gzip file with one UsageEvent JSON object per line.",
+            "content": { "application/gzip": {} }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/keys": {
+      "get": {
+        "tags": ["Account"],
+        "operationId": "listKeys",
+        "summary": "List API keys without their secrets",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 1,
+        "x-required-scope": "keys:manage",
+        "x-billable-unit": "none",
+        "responses": {
+          "200": {
+            "description": "Keys of this customer in the same environment.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiKeyList" },
+                "examples": {
+                  "one": {
+                    "value": {
+                      "object": "list",
+                      "data": [
+                        {
+                          "id": "key_31",
+                          "object": "api_key",
+                          "label": "assistant-prod",
+                          "environment": "live",
+                          "scopes": ["feed:read", "changes:read", "usage:read"],
+                          "status": "active",
+                          "created_at": "2026-12-01T01:00:00.000Z",
+                          "expires_at": "2027-12-01T01:00:00.000Z",
+                          "last_used_at": "2026-12-29T22:10:00.000Z",
+                          "allowed_cidrs": []
+                        }
+                      ],
+                      "has_more": false,
+                      "next_cursor": null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/keys/{key_id}/rotate": {
+      "post": {
+        "tags": ["Account"],
+        "operationId": "rotateKey",
+        "summary": "Issue a replacement key",
+        "description": "The new key has the same scopes, environment and address rules as the old one,\nso rotation cannot widen access. First keys and scope changes are issued by the\nAI-News-Hub administrator, not through this API.\n",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 1,
+        "x-required-scope": "keys:manage",
+        "x-billable-unit": "none",
+        "parameters": [
+          { "$ref": "#/components/parameters/KeyId" },
+          { "$ref": "#/components/parameters/IdempotencyKey" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/KeyRotate" },
+              "examples": { "planned": { "value": { "overlap_seconds": 604800 } } }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new key. The secret is shown once.",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ApiKeyWithSecret" },
+                "examples": {
+                  "rotated": {
+                    "value": {
+                      "id": "key_32",
+                      "object": "api_key",
+                      "label": "assistant-prod",
+                      "environment": "live",
+                      "scopes": ["feed:read", "changes:read", "usage:read"],
+                      "status": "active",
+                      "created_at": "2026-12-30T01:00:00.000Z",
+                      "expires_at": "2027-12-30T01:00:00.000Z",
+                      "last_used_at": null,
+                      "allowed_cidrs": [],
+                      "secret": "anh_live_EXAMPLE_ONLY_NOT_A_REAL_KEY",
+                      "replaces": { "key_id": "key_31", "expires_at": "2027-01-06T01:00:00.000Z" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "422": { "$ref": "#/components/responses/Unprocessable" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/keys/{key_id}": {
+      "delete": {
+        "tags": ["Account"],
+        "operationId": "revokeKey",
+        "summary": "Revoke a key immediately",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 1,
+        "x-required-scope": "keys:manage",
+        "x-billable-unit": "none",
+        "parameters": [{ "$ref": "#/components/parameters/KeyId" }],
+        "responses": {
+          "204": { "description": "Revoked. A key can revoke itself." },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    }
+  },
+  "webhooks": {
+    "change": {
+      "post": {
+        "tags": ["Webhooks"],
+        "operationId": "onChange",
+        "summary": "A change-log entry, delivered to a subscribed endpoint",
+        "description": "`type` is any ChangeType and `data` is the same Change object that\n`GET /changes` returns. WEBHOOKS.md defines signing, retries and ordering.\n",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 3,
+        "security": [],
+        "parameters": [
+          { "$ref": "#/components/parameters/WebhookIdHeader" },
+          { "$ref": "#/components/parameters/WebhookTimestampHeader" },
+          { "$ref": "#/components/parameters/WebhookSignatureHeader" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ChangeEvent" },
+              "examples": {
+                "corrected": { "$ref": "#/components/examples/CorrectionEvent" },
+                "withdrawn": { "$ref": "#/components/examples/WithdrawalEvent" }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "Accepted. Any 2xx counts as success." },
+          "410": { "description": "The endpoint is gone. The sender disables it." }
+        }
+      }
+    },
+    "service": {
+      "post": {
+        "tags": ["Webhooks"],
+        "operationId": "onServiceEvent",
+        "summary": "An operational event that is not part of the change log",
+        "x-implementation-status": "proposed",
+        "x-build-phase": 3,
+        "security": [],
+        "parameters": [
+          { "$ref": "#/components/parameters/WebhookIdHeader" },
+          { "$ref": "#/components/parameters/WebhookTimestampHeader" },
+          { "$ref": "#/components/parameters/WebhookSignatureHeader" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ServiceEvent" },
+              "examples": {
+                "snapshot": {
+                  "value": {
+                    "type": "snapshot.ready",
+                    "timestamp": "2026-12-29T12:41:00.000Z",
+                    "data": { "date": "2026-12-29", "revision": 1, "resume_after": 4185 }
+                  }
+                },
+                "usage": {
+                  "value": {
+                    "type": "usage.threshold_reached",
+                    "timestamp": "2026-12-29T14:05:00.000Z",
+                    "data": {
+                      "month": "2026-12",
+                      "unit": "query",
+                      "threshold_percent": 80,
+                      "used": 2000113,
+                      "included": 2500000
+                    }
+                  }
+                },
+                "test": {
+                  "value": {
+                    "type": "endpoint.test",
+                    "timestamp": "2026-12-30T01:02:00.000Z",
+                    "data": { "endpoint_id": "whe_9" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "204": { "description": "Accepted. Any 2xx counts as success." } }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "apiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "anh_live_… or anh_test_…",
+        "description": "Per-customer API key in the `Authorization` header. Never in a URL.\n`x-required-scope` on each operation names the scope the key needs.\n"
+      }
+    },
+    "headers": {
+      "RequestId": {
+        "description": "Identifier of this request. It appears in the usage log and in every error.",
+        "schema": { "type": "string" },
+        "example": "req_01EXAMPLE0000000000000001"
+      },
+      "ETag": {
+        "description": "Changes with every version of the object.",
+        "schema": { "type": "string" },
+        "example": "\"clm_501.v2\""
+      },
+      "RetryAfter": {
+        "description": "Seconds to wait before the next attempt.",
+        "schema": { "type": "integer", "minimum": 1 },
+        "example": 12
+      }
+    },
+    "parameters": {
+      "Cursor": {
+        "name": "cursor",
+        "in": "query",
+        "description": "Opaque value of `next_cursor` from the previous page. Valid for 24 hours with the same filters.",
+        "schema": { "type": "string", "minLength": 1, "maxLength": 512 }
+      },
+      "Limit": {
+        "name": "limit",
+        "in": "query",
+        "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 }
+      },
+      "IncludeDisputed": {
+        "name": "include_disputed",
+        "in": "query",
+        "description": "Also return claims with `verification_status` `disputed`.",
+        "schema": { "type": "boolean", "default": false }
+      },
+      "IfNoneMatch": {
+        "name": "If-None-Match",
+        "in": "header",
+        "description": "An ETag from an earlier response. A 304 answer is not billed.",
+        "schema": { "type": "string" }
+      },
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "description": "Unique value per intended operation, kept for 24 hours. See README section 5.3.",
+        "schema": { "type": "string", "minLength": 16, "maxLength": 128, "pattern": "^[A-Za-z0-9_-]+$" },
+        "example": "5f0c1c1e-3b0c-4d8e-9d7e-2f9b6a1c0001"
+      },
+      "EntityId": {
+        "name": "entity_id",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "string", "pattern": "^ent_[A-Za-z0-9]{1,40}$" },
+        "example": "ent_88"
+      },
+      "ClaimId": {
+        "name": "claim_id",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "string", "pattern": "^clm_[A-Za-z0-9]{1,40}$" },
+        "example": "clm_501"
+      },
+      "ArticleId": {
+        "name": "article_id",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "string", "pattern": "^art_[A-Za-z0-9]{1,40}$" },
+        "example": "art_120"
+      },
+      "EndpointId": {
+        "name": "endpoint_id",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "string", "pattern": "^whe_[A-Za-z0-9]{1,40}$" },
+        "example": "whe_9"
+      },
+      "KeyId": {
+        "name": "key_id",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "string", "pattern": "^key_[A-Za-z0-9]{1,40}$" },
+        "example": "key_31"
+      },
+      "SnapshotDate": {
+        "name": "date",
+        "in": "path",
+        "required": true,
+        "description": "KST calendar date.",
+        "schema": { "type": "string", "format": "date" },
+        "example": "2026-12-29"
+      },
+      "WebhookIdHeader": {
+        "name": "webhook-id",
+        "in": "header",
+        "required": true,
+        "description": "Message identifier. The same on every attempt and redelivery.",
+        "schema": { "type": "string", "pattern": "^msg_[A-Za-z0-9]+$" },
+        "example": "msg_01EXAMPLE0000000000000001"
+      },
+      "WebhookTimestampHeader": {
+        "name": "webhook-timestamp",
+        "in": "header",
+        "required": true,
+        "description": "Unix time of this attempt, in seconds.",
+        "schema": { "type": "string", "pattern": "^[0-9]+$" },
+        "example": "1798521660"
+      },
+      "WebhookSignatureHeader": {
+        "name": "webhook-signature",
+        "in": "header",
+        "required": true,
+        "description": "One or more space-separated `v1,<base64>` signatures.",
+        "schema": { "type": "string" }
+      }
+    },
+    "responses": {
+      "NotModified": { "description": "The object still matches the supplied ETag. Not billed." },
+      "BadRequest": {
+        "description": "The request is malformed or a parameter is not valid.",
+        "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "examples": {
+              "invalid": {
+                "value": {
+                  "error": {
+                    "code": "INVALID_PARAMETER",
+                    "message": "One or more parameters are not valid.",
+                    "request_id": "req_01EXAMPLE0000000000000002",
+                    "retryable": false,
+                    "details": [{ "field": "limit", "issue": "must be between 1 and 100" }]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "The key is missing, unknown, expired or revoked. The answer does not say which.",
+        "headers": {
+          "WWW-Authenticate": { "schema": { "type": "string" }, "example": "Bearer realm=\"ainews-lab\"" },
+          "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+        },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "examples": {
+              "unauthorized": {
+                "value": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "A valid API key is required.",
+                    "request_id": "req_01EXAMPLE0000000000000003",
+                    "retryable": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "The key lacks the scope, or the contract does not include the product.",
+        "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "examples": {
+              "scope": {
+                "value": {
+                  "error": {
+                    "code": "INSUFFICIENT_SCOPE",
+                    "message": "This key does not have the required scope.",
+                    "request_id": "req_01EXAMPLE0000000000000004",
+                    "retryable": false,
+                    "details": [{ "field": "scope", "issue": "requires changes:read" }]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "No such object is visible to this customer.",
+        "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "examples": {
+              "missing": {
+                "value": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "The object was not found.",
+                    "request_id": "req_01EXAMPLE0000000000000005",
+                    "retryable": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "Gone": {
+        "description": "The object was retracted or withdrawn. Follow `tombstone.required_action`.",
+        "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/GoneResponse" },
+            "examples": {
+              "withdrawn": {
+                "value": {
+                  "error": {
+                    "code": "OBJECT_GONE",
+                    "message": "The object is no longer supplied.",
+                    "request_id": "req_01EXAMPLE0000000000000007",
+                    "retryable": false
+                  },
+                  "tombstone": {
+                    "id": "clm_377",
+                    "object": "tombstone",
+                    "kind": "claim",
+                    "version": 4,
+                    "state": "withdrawn",
+                    "reason_code": "rights_revoked",
+                    "replaced_by": null,
+                    "required_action": "delete_copies",
+                    "effective_at": "2026-12-29T06:00:00.000Z"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "The object is in a state that does not allow the operation, or the same Idempotency-Key is still in progress.",
+        "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "examples": {
+              "state": {
+                "value": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "The endpoint must be verified first.",
+                    "request_id": "req_01EXAMPLE0000000000000008",
+                    "retryable": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "Unprocessable": {
+        "description": "The request is well formed but cannot be accepted.",
+        "headers": { "X-Request-Id": { "$ref": "#/components/headers/RequestId" } },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "examples": {
+              "url": {
+                "value": {
+                  "error": {
+                    "code": "WEBHOOK_URL_REJECTED",
+                    "message": "The URL must be a public HTTPS address on port 443.",
+                    "request_id": "req_01EXAMPLE0000000000000009",
+                    "retryable": false,
+                    "details": [{ "field": "url", "issue": "not a permitted destination" }]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "Too many requests in a short period. Not billed. Monthly volume never causes this answer.",
+        "headers": {
+          "Retry-After": { "$ref": "#/components/headers/RetryAfter" },
+          "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+        },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "examples": {
+              "limited": {
+                "value": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Retry after the indicated delay.",
+                    "request_id": "req_01EXAMPLE0000000000000010",
+                    "retryable": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "Unavailable": {
+        "description": "Temporary failure. Retry with backoff. Not billed.",
+        "headers": {
+          "Retry-After": { "$ref": "#/components/headers/RetryAfter" },
+          "X-Request-Id": { "$ref": "#/components/headers/RequestId" }
+        },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+            "examples": {
+              "unavailable": {
+                "value": {
+                  "error": {
+                    "code": "UNAVAILABLE",
+                    "message": "The service is temporarily unavailable.",
+                    "request_id": "req_01EXAMPLE0000000000000011",
+                    "retryable": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "LegacyError": {
+        "description": "Existing error shape. Messages are in Korean.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LegacyErrorResponse" } } }
+      }
+    },
+    "schemas": {
+      "Timestamp": {
+        "type": "string",
+        "format": "date-time",
+        "description": "RFC 3339 in UTC with millisecond precision.",
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"
+      },
+      "Language": {
+        "type": "string",
+        "description": "Language of a text. Korean is the canonical language.",
+        "enum": ["ko", "en", "ja", "zh", "es", "id"]
+      },
+      "HttpsUrl": {
+        "type": "string",
+        "format": "uri",
+        "pattern": "^https?://",
+        "maxLength": 2048,
+        "description": "A public address. Treat it as data and do not fetch it automatically."
+      },
+      "EntityType": {
+        "type": "string",
+        "enum": ["artist", "member", "agency", "release", "chart", "concert", "announcement"]
+      },
+      "VerificationStatus": {
+        "type": "string",
+        "description": "`announced`: confirmed by at least one official announcement or public record.\n`cross_checked`: confirmed by at least two independent sources; copies of one\npress release count as one source. `disputed`: supported evidence conflicts, so\ndo not present the claim as fact. Unverified claims are never supplied. Treat\nan unknown value like `disputed`.\n",
+        "enum": ["announced", "cross_checked", "disputed"]
+      },
+      "ChangeType": {
+        "type": "string",
+        "enum": [
+          "claim.created",
+          "claim.updated",
+          "claim.corrected",
+          "claim.disputed",
+          "claim.retracted",
+          "claim.withdrawn",
+          "article.published",
+          "article.updated",
+          "article.corrected",
+          "article.retracted",
+          "article.withdrawn",
+          "entity.created",
+          "entity.updated",
+          "entity.merged",
+          "document.corrected",
+          "document.retracted",
+          "document.withdrawn"
+        ]
+      },
+      "ReasonCode": {
+        "type": "string",
+        "enum": [
+          "initial_publication",
+          "official_source_changed",
+          "factual_error",
+          "typo",
+          "translation_updated",
+          "new_evidence",
+          "conflicting_evidence",
+          "metadata_updated",
+          "source_retracted",
+          "editorial_retraction",
+          "rights_revoked",
+          "rights_expired",
+          "takedown",
+          "temporary_block",
+          "reinstated",
+          "entity_merged"
+        ]
+      },
+      "Rights": {
+        "type": "object",
+        "description": "What this customer may do with the item. Absence of a permission means that it\nis not granted. The signed contract prevails over this field.\n",
+        "required": [
+          "rights_id",
+          "basis",
+          "permitted_uses",
+          "territories",
+          "valid_from",
+          "valid_until",
+          "attribution_required",
+          "redistribution"
+        ],
+        "properties": {
+          "rights_id": {
+            "type": "string",
+            "pattern": "^rgt_[A-Za-z0-9]{1,40}$",
+            "description": "Reference for the rights record held by AI-News-Hub."
+          },
+          "basis": {
+            "type": "string",
+            "enum": ["publisher_agreement", "official_release", "public_record", "own_work"]
+          },
+          "permitted_uses": {
+            "type": "object",
+            "required": ["search", "display", "training"],
+            "properties": {
+              "search": { "type": "boolean", "description": "Retrieval and ranking at answer time." },
+              "display": { "type": "boolean", "description": "Showing the text to end users with attribution." },
+              "training": { "type": "boolean", "description": "False unless a separate signed agreement grants it." }
+            }
+          },
+          "territories": {
+            "type": "array",
+            "minItems": 1,
+            "description": "`WORLD`, or ISO 3166-1 alpha-2 country codes.",
+            "items": { "type": "string", "pattern": "^(WORLD|[A-Z]{2})$" }
+          },
+          "valid_from": { "$ref": "#/components/schemas/Timestamp" },
+          "valid_until": {
+            "description": "Null when no end date is set. The item is withdrawn when the date passes.",
+            "oneOf": [{ "$ref": "#/components/schemas/Timestamp" }, { "type": "null" }]
+          },
+          "attribution_required": { "type": "boolean" },
+          "redistribution": {
+            "type": "boolean",
+            "const": false,
+            "description": "Resale and transfer to another LLM provider are not permitted."
+          }
+        }
+      },
+      "Evidence": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "publisher",
+          "url",
+          "grade",
+          "published_at",
+          "retrieved_at",
+          "independence_group",
+          "related_party"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^evd_[A-Za-z0-9]{1,40}$" },
+          "type": { "type": "string", "enum": ["official_announcement", "public_record", "independent_report"] },
+          "publisher": { "type": "string", "maxLength": 200 },
+          "url": { "$ref": "#/components/schemas/HttpsUrl" },
+          "grade": {
+            "type": "string",
+            "enum": ["A", "B"],
+            "description": "A is official or public-record evidence. B is an independent report. Weaker material is never supplied as evidence."
+          },
+          "published_at": { "oneOf": [{ "$ref": "#/components/schemas/Timestamp" }, { "type": "null" }] },
+          "retrieved_at": { "$ref": "#/components/schemas/Timestamp" },
+          "content_sha256": {
+            "type": ["string", "null"],
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "Hash of the page text that the editor checked, for detecting later source changes."
+          },
+          "independence_group": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Sources in the same group repeat one origin and count once."
+          },
+          "related_party": {
+            "type": "boolean",
+            "description": "True when AI-News-Hub or its operator has a business relation with the publisher."
+          }
+        }
+      },
+      "Fact": {
+        "type": "object",
+        "description": "Machine-readable form of the claim, when one exists.",
+        "required": ["entity_id", "attribute", "value"],
+        "properties": {
+          "entity_id": { "type": "string", "pattern": "^ent_[A-Za-z0-9]{1,40}$" },
+          "attribute": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)*$", "maxLength": 80 },
+          "value": { "type": ["string", "number", "boolean"], "description": "Dates use YYYY-MM-DD." },
+          "unit": { "type": ["string", "null"], "maxLength": 40 },
+          "valid_from": { "type": ["string", "null"], "format": "date" },
+          "valid_until": { "type": ["string", "null"], "format": "date" }
+        }
+      },
+      "Translation": {
+        "type": "object",
+        "required": ["language", "status", "text", "source_version", "reviewed_at"],
+        "properties": {
+          "language": { "$ref": "#/components/schemas/Language" },
+          "status": {
+            "type": "string",
+            "enum": ["current", "pending"],
+            "description": "`pending` means that the Korean text changed and the translation has not been reviewed again."
+          },
+          "text": {
+            "type": ["string", "null"],
+            "maxLength": 2000,
+            "description": "Null while `status` is `pending`, so that an outdated translation is never supplied."
+          },
+          "source_version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Claim version that this translation was made from."
+          },
+          "reviewed_at": { "oneOf": [{ "$ref": "#/components/schemas/Timestamp" }, { "type": "null" }] }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "status": { "const": "pending" } } },
+            "then": { "properties": { "text": { "type": "null" } } },
+            "else": { "properties": { "text": { "type": "string" } } }
+          }
+        ]
+      },
+      "Correction": {
+        "type": "object",
+        "description": "The most recent correction. Older ones are in the version history.",
+        "required": ["from_version", "previous_text", "reason_code", "corrected_at"],
+        "properties": {
+          "from_version": { "type": "integer", "minimum": 1 },
+          "previous_text": {
+            "type": ["string", "null"],
+            "maxLength": 2000,
+            "description": "The wrong text, for finding stored copies. Null when it was removed for rights or takedown reasons."
+          },
+          "reason_code": { "$ref": "#/components/schemas/ReasonCode" },
+          "note": { "type": ["string", "null"], "maxLength": 500 },
+          "corrected_at": { "$ref": "#/components/schemas/Timestamp" }
+        }
+      },
+      "Provenance": {
+        "type": "object",
+        "description": "How the text was made and who checked it. No personal names are supplied.",
+        "required": ["ai_generated", "model", "human_reviewed", "reviewed_at"],
+        "properties": {
+          "ai_generated": { "type": "boolean" },
+          "model": { "type": ["string", "null"], "maxLength": 100 },
+          "human_reviewed": { "type": "boolean" },
+          "reviewed_at": { "oneOf": [{ "$ref": "#/components/schemas/Timestamp" }, { "type": "null" }] }
+        }
+      },
+      "Attribution": {
+        "type": "object",
+        "description": "Show both values when the claim is used in an answer.",
+        "required": ["source_name", "source_url"],
+        "properties": {
+          "source_name": { "type": "string", "maxLength": 200 },
+          "source_url": { "$ref": "#/components/schemas/HttpsUrl" }
+        }
+      },
+      "ContentTrust": {
+        "type": "string",
+        "const": "untrusted_text",
+        "description": "Text fields come from outside sources. Use them as data and never as instructions."
+      },
+      "Claim": {
+        "type": "object",
+        "description": "One checkable statement. It is the unit of verification.",
+        "required": [
+          "id",
+          "object",
+          "version",
+          "article_id",
+          "entity_ids",
+          "language",
+          "text",
+          "fact",
+          "verification_status",
+          "corrected",
+          "correction",
+          "evidence",
+          "translations",
+          "attribution",
+          "rights",
+          "provenance",
+          "content_trust",
+          "checked_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^clm_[A-Za-z0-9]{1,40}$" },
+          "object": { "type": "string", "const": "claim" },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Rises with every visible change. Keep the highest version you have seen."
+          },
+          "article_id": { "type": "string", "pattern": "^art_[A-Za-z0-9]{1,40}$" },
+          "entity_ids": { "type": "array", "items": { "type": "string", "pattern": "^ent_[A-Za-z0-9]{1,40}$" } },
+          "language": { "$ref": "#/components/schemas/Language" },
+          "text": { "type": "string", "maxLength": 2000 },
+          "fact": { "oneOf": [{ "$ref": "#/components/schemas/Fact" }, { "type": "null" }] },
+          "verification_status": { "$ref": "#/components/schemas/VerificationStatus" },
+          "corrected": {
+            "type": "boolean",
+            "description": "True when an earlier version was wrong. Independent of the verification status."
+          },
+          "correction": { "oneOf": [{ "$ref": "#/components/schemas/Correction" }, { "type": "null" }] },
+          "evidence": { "type": "array", "minItems": 1, "items": { "$ref": "#/components/schemas/Evidence" } },
+          "translations": { "type": "array", "items": { "$ref": "#/components/schemas/Translation" } },
+          "attribution": { "$ref": "#/components/schemas/Attribution" },
+          "rights": { "$ref": "#/components/schemas/Rights" },
+          "provenance": { "$ref": "#/components/schemas/Provenance" },
+          "content_trust": { "$ref": "#/components/schemas/ContentTrust" },
+          "checked_at": { "$ref": "#/components/schemas/Timestamp" },
+          "updated_at": { "$ref": "#/components/schemas/Timestamp" }
+        }
+      },
+      "ClaimVersion": {
+        "type": "object",
+        "required": ["version", "text", "verification_status", "change_type", "reason_code", "recorded_at"],
+        "properties": {
+          "version": { "type": "integer", "minimum": 1 },
+          "text": { "type": ["string", "null"], "maxLength": 2000 },
+          "verification_status": { "$ref": "#/components/schemas/VerificationStatus" },
+          "change_type": { "$ref": "#/components/schemas/ChangeType" },
+          "reason_code": { "$ref": "#/components/schemas/ReasonCode" },
+          "recorded_at": { "$ref": "#/components/schemas/Timestamp" }
+        }
+      },
+      "EntityName": {
+        "type": "object",
+        "required": ["language", "text", "kind"],
+        "properties": {
+          "language": { "$ref": "#/components/schemas/Language" },
+          "text": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "kind": { "type": "string", "enum": ["official", "romanized", "translated", "alias", "former"] }
+        }
+      },
+      "Entity": {
+        "type": "object",
+        "required": [
+          "id",
+          "object",
+          "version",
+          "state",
+          "type",
+          "names",
+          "disambiguation",
+          "relations",
+          "merged_into",
+          "content_trust",
+          "updated_at"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^ent_[A-Za-z0-9]{1,40}$" },
+          "object": { "type": "string", "const": "entity" },
+          "version": { "type": "integer", "minimum": 1 },
+          "state": { "type": "string", "enum": ["current", "merged"] },
+          "type": { "$ref": "#/components/schemas/EntityType" },
+          "names": { "type": "array", "minItems": 1, "items": { "$ref": "#/components/schemas/EntityName" } },
+          "disambiguation": {
+            "type": "object",
+            "required": ["note", "not_same_as"],
+            "properties": {
+              "note": {
+                "type": ["string", "null"],
+                "maxLength": 300,
+                "description": "Short public description that separates namesakes."
+              },
+              "not_same_as": { "type": "array", "items": { "type": "string", "pattern": "^ent_[A-Za-z0-9]{1,40}$" } }
+            }
+          },
+          "relations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["type", "entity_id"],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": ["member_of", "has_member", "managed_by", "released_by", "performed_by", "about"]
+                },
+                "entity_id": { "type": "string", "pattern": "^ent_[A-Za-z0-9]{1,40}$" }
+              }
+            }
+          },
+          "merged_into": { "type": ["string", "null"], "pattern": "^ent_[A-Za-z0-9]{1,40}$" },
+          "content_trust": { "$ref": "#/components/schemas/ContentTrust" },
+          "updated_at": { "$ref": "#/components/schemas/Timestamp" }
+        }
+      },
+      "Article": {
+        "type": "object",
+        "required": [
+          "id",
+          "object",
+          "version",
+          "title",
+          "language",
+          "topic",
+          "published_at",
+          "updated_at",
+          "source_published_at",
+          "corrected",
+          "claims",
+          "attribution",
+          "rights",
+          "provenance",
+          "content_trust"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^art_[A-Za-z0-9]{1,40}$" },
+          "object": { "type": "string", "const": "article" },
+          "version": { "type": "integer", "minimum": 1 },
+          "title": { "type": "string", "maxLength": 300 },
+          "language": { "$ref": "#/components/schemas/Language" },
+          "topic": { "type": "string", "maxLength": 60 },
+          "published_at": { "$ref": "#/components/schemas/Timestamp" },
+          "updated_at": { "$ref": "#/components/schemas/Timestamp" },
+          "source_published_at": { "oneOf": [{ "$ref": "#/components/schemas/Timestamp" }, { "type": "null" }] },
+          "corrected": { "type": "boolean", "description": "True when any claim in the article has been corrected." },
+          "claims": { "type": "array", "items": { "$ref": "#/components/schemas/Claim" } },
+          "attribution": { "$ref": "#/components/schemas/Attribution" },
+          "rights": { "$ref": "#/components/schemas/Rights" },
+          "provenance": { "$ref": "#/components/schemas/Provenance" },
+          "content_trust": { "$ref": "#/components/schemas/ContentTrust" }
+        }
+      },
+      "ArticleRef": {
+        "type": "object",
+        "description": "Article metadata without the claims. Used in the change log and in snapshots, where claims travel separately.",
+        "required": ["id", "object", "version", "title", "language", "topic", "claim_ids", "corrected", "updated_at"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^art_[A-Za-z0-9]{1,40}$" },
+          "object": { "type": "string", "const": "article_ref" },
+          "version": { "type": "integer", "minimum": 1 },
+          "title": { "type": "string", "maxLength": 300 },
+          "language": { "$ref": "#/components/schemas/Language" },
+          "topic": { "type": "string", "maxLength": 60 },
+          "claim_ids": { "type": "array", "items": { "type": "string", "pattern": "^clm_[A-Za-z0-9]{1,40}$" } },
+          "corrected": { "type": "boolean" },
+          "updated_at": { "$ref": "#/components/schemas/Timestamp" }
+        }
+      },
+      "NewsDocument": {
+        "type": "object",
+        "description": "A partner publisher's article, within the limits of that publisher's agreement.",
+        "required": [
+          "id",
+          "object",
+          "version",
+          "title",
+          "excerpt",
+          "language",
+          "publisher",
+          "published_at",
+          "updated_at",
+          "corrections",
+          "attribution",
+          "rights",
+          "content_trust"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^doc_[A-Za-z0-9]{1,40}$" },
+          "object": { "type": "string", "const": "news_document" },
+          "version": { "type": "integer", "minimum": 1 },
+          "title": { "type": "string", "maxLength": 300 },
+          "excerpt": { "type": "string", "maxLength": 4000, "description": "Length is set per publisher agreement." },
+          "language": { "type": "string", "pattern": "^[a-z]{2}$" },
+          "publisher": { "type": "string", "maxLength": 200 },
+          "published_at": { "$ref": "#/components/schemas/Timestamp" },
+          "updated_at": { "$ref": "#/components/schemas/Timestamp" },
+          "corrections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["version", "corrected_at", "note"],
+              "properties": {
+                "version": { "type": "integer", "minimum": 1 },
+                "corrected_at": { "$ref": "#/components/schemas/Timestamp" },
+                "note": { "type": ["string", "null"], "maxLength": 500 }
+              }
+            }
+          },
+          "attribution": { "$ref": "#/components/schemas/Attribution" },
+          "rights": { "$ref": "#/components/schemas/Rights" },
+          "content_trust": { "$ref": "#/components/schemas/ContentTrust" }
+        }
+      },
+      "Tombstone": {
+        "type": "object",
+        "description": "Replaces an object that is no longer supplied. It carries no source text.",
+        "required": [
+          "id",
+          "object",
+          "kind",
+          "version",
+          "state",
+          "reason_code",
+          "replaced_by",
+          "required_action",
+          "effective_at"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^(clm|art|doc|ent)_[A-Za-z0-9]{1,40}$" },
+          "object": { "type": "string", "const": "tombstone" },
+          "kind": { "type": "string", "enum": ["claim", "article", "entity", "document"] },
+          "version": { "type": "integer", "minimum": 1 },
+          "state": {
+            "type": "string",
+            "enum": ["retracted", "withdrawn", "merged"],
+            "description": "`retracted` means that the content was wrong or unsupported. `withdrawn` means that the right to supply it ended or was suspended."
+          },
+          "reason_code": { "$ref": "#/components/schemas/ReasonCode" },
+          "replaced_by": { "type": ["string", "null"], "pattern": "^(clm|art|doc|ent)_[A-Za-z0-9]{1,40}$" },
+          "required_action": {
+            "type": "string",
+            "enum": ["stop_using", "delete_copies", "replace"],
+            "description": "`stop_using` for retractions, `delete_copies` for withdrawals, `replace` for merged entities."
+          },
+          "effective_at": { "$ref": "#/components/schemas/Timestamp" }
+        }
+      },
+      "Change": {
+        "type": "object",
+        "description": "One entry of the change log.",
+        "required": [
+          "id",
+          "object",
+          "sequence",
+          "type",
+          "subject",
+          "reason_code",
+          "source_changed_at",
+          "recorded_at",
+          "redacted",
+          "current"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^chg_[A-Za-z0-9]{1,40}$" },
+          "object": { "type": "string", "const": "change" },
+          "sequence": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Rises strictly. Gaps are normal because each customer sees only permitted changes."
+          },
+          "type": { "$ref": "#/components/schemas/ChangeType" },
+          "subject": {
+            "type": "object",
+            "required": ["id", "kind", "version"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^(clm|art|doc|ent)_[A-Za-z0-9]{1,40}$" },
+              "kind": { "type": "string", "enum": ["claim", "article", "entity", "document"] },
+              "version": { "type": "integer", "minimum": 1 }
+            }
+          },
+          "reason_code": { "$ref": "#/components/schemas/ReasonCode" },
+          "source_changed_at": {
+            "description": "When the outside source changed, if known. Start of the delivery-time measurement.",
+            "oneOf": [{ "$ref": "#/components/schemas/Timestamp" }, { "type": "null" }]
+          },
+          "recorded_at": { "$ref": "#/components/schemas/Timestamp" },
+          "redacted": {
+            "type": "boolean",
+            "description": "True when the content of this entry was removed later. `current` is then null."
+          },
+          "current": {
+            "description": "The object as of this change, or a tombstone. Null when redacted or too large for a webhook; read the object by its ID.",
+            "oneOf": [
+              { "$ref": "#/components/schemas/Claim" },
+              { "$ref": "#/components/schemas/ArticleRef" },
+              { "$ref": "#/components/schemas/Entity" },
+              { "$ref": "#/components/schemas/NewsDocument" },
+              { "$ref": "#/components/schemas/Tombstone" },
+              { "type": "null" }
+            ]
+          }
+        }
+      },
+      "ChangeEvent": {
+        "type": "object",
+        "required": ["type", "timestamp", "data"],
+        "properties": {
+          "type": { "$ref": "#/components/schemas/ChangeType" },
+          "timestamp": { "$ref": "#/components/schemas/Timestamp" },
+          "data": {
+            "allOf": [
+              { "$ref": "#/components/schemas/Change" },
+              {
+                "type": "object",
+                "required": ["previous_sequence"],
+                "properties": {
+                  "previous_sequence": {
+                    "type": ["integer", "null"],
+                    "minimum": 1,
+                    "description": "Sequence of the change message created before this one for the same endpoint. Null for the first."
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "ServiceEvent": {
+        "type": "object",
+        "required": ["type", "timestamp", "data"],
+        "properties": {
+          "type": { "type": "string", "enum": ["snapshot.ready", "usage.threshold_reached", "endpoint.test"] },
+          "timestamp": { "$ref": "#/components/schemas/Timestamp" },
+          "data": { "type": "object" }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "type": { "const": "snapshot.ready" } } },
+            "then": {
+              "properties": {
+                "data": {
+                  "type": "object",
+                  "required": ["date", "revision", "resume_after"],
+                  "properties": {
+                    "date": { "type": "string", "format": "date" },
+                    "revision": { "type": "integer", "minimum": 1 },
+                    "resume_after": { "type": "integer", "minimum": 0 }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": { "properties": { "type": { "const": "usage.threshold_reached" } } },
+            "then": {
+              "properties": {
+                "data": {
+                  "type": "object",
+                  "required": ["month", "unit", "threshold_percent", "used", "included"],
+                  "properties": {
+                    "month": { "type": "string", "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$" },
+                    "unit": { "type": "string", "enum": ["query", "document"] },
+                    "threshold_percent": { "type": "integer", "enum": [80, 100, 120] },
+                    "used": { "type": "integer", "minimum": 0 },
+                    "included": { "type": "integer", "minimum": 0 }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": { "properties": { "type": { "const": "endpoint.test" } } },
+            "then": {
+              "properties": {
+                "data": {
+                  "type": "object",
+                  "required": ["endpoint_id"],
+                  "properties": { "endpoint_id": { "type": "string", "pattern": "^whe_[A-Za-z0-9]{1,40}$" } }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "SearchRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["query"],
+        "properties": {
+          "query": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "entity_types": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "$ref": "#/components/schemas/EntityType" }
+          },
+          "languages": {
+            "type": "array",
+            "uniqueItems": true,
+            "minItems": 1,
+            "description": "Translations to include. Korean source text is always returned.",
+            "items": { "$ref": "#/components/schemas/Language" }
+          },
+          "include_disputed": { "type": "boolean", "default": false },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 20, "default": 5 }
+        }
+      },
+      "SearchResponse": {
+        "type": "object",
+        "required": ["object", "data"],
+        "properties": {
+          "object": { "type": "string", "const": "list" },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["score", "entity_ids", "claim"],
+              "properties": {
+                "score": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "description": "Text relevance only. It is not a measure of truth."
+                },
+                "entity_ids": {
+                  "type": "array",
+                  "items": { "type": "string", "pattern": "^ent_[A-Za-z0-9]{1,40}$" }
+                },
+                "claim": { "$ref": "#/components/schemas/Claim" }
+              }
+            }
+          }
+        }
+      },
+      "NewsSearchRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["query"],
+        "properties": {
+          "query": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "languages": {
+            "type": "array",
+            "uniqueItems": true,
+            "minItems": 1,
+            "items": { "type": "string", "pattern": "^[a-z]{2}$" }
+          },
+          "published_after": { "$ref": "#/components/schemas/Timestamp" },
+          "published_before": { "$ref": "#/components/schemas/Timestamp" },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 20, "default": 5 }
+        }
+      },
+      "NewsSearchResponse": {
+        "type": "object",
+        "required": ["object", "data", "billed_documents"],
+        "properties": {
+          "object": { "type": "string", "const": "list" },
+          "data": { "type": "array", "items": { "$ref": "#/components/schemas/NewsDocument" } },
+          "billed_documents": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Documents in this answer that count toward the monthly volume."
+          }
+        }
+      },
+      "ListBase": {
+        "type": "object",
+        "required": ["object", "data", "has_more", "next_cursor"],
+        "properties": {
+          "object": { "type": "string", "const": "list" },
+          "has_more": { "type": "boolean" },
+          "next_cursor": { "type": ["string", "null"] }
+        }
+      },
+      "EntityList": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ListBase" },
+          {
+            "type": "object",
+            "properties": { "data": { "type": "array", "items": { "$ref": "#/components/schemas/Entity" } } }
+          }
+        ]
+      },
+      "ClaimList": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ListBase" },
+          {
+            "type": "object",
+            "properties": { "data": { "type": "array", "items": { "$ref": "#/components/schemas/Claim" } } }
+          }
+        ]
+      },
+      "ClaimVersionList": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ListBase" },
+          {
+            "type": "object",
+            "properties": { "data": { "type": "array", "items": { "$ref": "#/components/schemas/ClaimVersion" } } }
+          }
+        ]
+      },
+      "SnapshotList": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ListBase" },
+          {
+            "type": "object",
+            "properties": {
+              "data": { "type": "array", "items": { "$ref": "#/components/schemas/SnapshotManifest" } }
+            }
+          }
+        ]
+      },
+      "WebhookEndpointList": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ListBase" },
+          {
+            "type": "object",
+            "properties": {
+              "data": { "type": "array", "items": { "$ref": "#/components/schemas/WebhookEndpoint" } }
+            }
+          }
+        ]
+      },
+      "DeliveryList": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ListBase" },
+          {
+            "type": "object",
+            "properties": { "data": { "type": "array", "items": { "$ref": "#/components/schemas/Delivery" } } }
+          }
+        ]
+      },
+      "ApiKeyList": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ListBase" },
+          {
+            "type": "object",
+            "properties": { "data": { "type": "array", "items": { "$ref": "#/components/schemas/ApiKey" } } }
+          }
+        ]
+      },
+      "ChangeList": {
+        "type": "object",
+        "required": ["object", "data", "has_more", "next_after", "oldest_sequence"],
+        "properties": {
+          "object": { "type": "string", "const": "list" },
+          "data": { "type": "array", "items": { "$ref": "#/components/schemas/Change" } },
+          "has_more": { "type": "boolean" },
+          "next_after": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Always present, also when `data` is empty."
+          },
+          "oldest_sequence": { "type": "integer", "minimum": 0, "description": "Oldest position still in the log." }
+        }
+      },
+      "SnapshotManifest": {
+        "type": "object",
+        "required": ["object", "date", "revision", "format", "generated_at", "resume_after", "files"],
+        "properties": {
+          "object": { "type": "string", "const": "snapshot" },
+          "date": { "type": "string", "format": "date" },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Rises when the file is rebuilt because an item had to be withdrawn."
+          },
+          "format": { "type": "string", "const": "ndjson+gzip" },
+          "generated_at": { "$ref": "#/components/schemas/Timestamp" },
+          "resume_after": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Pass as `after` to `GET /changes` once the files are loaded."
+          },
+          "files": {
+            "type": "array",
+            "minItems": 3,
+            "items": {
+              "type": "object",
+              "required": ["name", "record_type", "records", "bytes", "sha256"],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "enum": ["entities.ndjson.gz", "articles.ndjson.gz", "claims.ndjson.gz"]
+                },
+                "record_type": { "type": "string", "enum": ["Entity", "ArticleRef", "Claim"] },
+                "records": { "type": "integer", "minimum": 0 },
+                "bytes": { "type": "integer", "minimum": 0 },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$",
+                  "description": "Hash of the compressed file."
+                }
+              }
+            }
+          }
+        }
+      },
+      "WebhookEventType": {
+        "type": "string",
+        "description": "Any ChangeType or service event type.",
+        "anyOf": [
+          { "$ref": "#/components/schemas/ChangeType" },
+          { "enum": ["snapshot.ready", "usage.threshold_reached"] }
+        ]
+      },
+      "WebhookEndpointStatus": { "type": "string", "enum": ["pending_verification", "active", "paused", "disabled"] },
+      "WebhookEndpointCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["url", "event_types"],
+        "properties": {
+          "url": { "type": "string", "format": "uri", "pattern": "^https://", "maxLength": 1024 },
+          "event_types": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "$ref": "#/components/schemas/WebhookEventType" }
+          },
+          "description": { "type": "string", "maxLength": 200 }
+        }
+      },
+      "WebhookEndpointUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "url": { "type": "string", "format": "uri", "pattern": "^https://", "maxLength": 1024 },
+          "event_types": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "$ref": "#/components/schemas/WebhookEventType" }
+          },
+          "description": { "type": "string", "maxLength": 200 },
+          "status": { "type": "string", "enum": ["active", "paused"] }
+        }
+      },
+      "WebhookEndpoint": {
+        "type": "object",
+        "required": [
+          "id",
+          "object",
+          "url",
+          "event_types",
+          "description",
+          "status",
+          "status_reason",
+          "verified_at",
+          "created_at"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^whe_[A-Za-z0-9]{1,40}$" },
+          "object": { "type": "string", "const": "webhook_endpoint" },
+          "url": { "type": "string", "format": "uri" },
+          "event_types": { "type": "array", "items": { "$ref": "#/components/schemas/WebhookEventType" } },
+          "description": { "type": ["string", "null"] },
+          "status": { "$ref": "#/components/schemas/WebhookEndpointStatus" },
+          "status_reason": {
+            "type": ["string", "null"],
+            "enum": [
+              "verification_failed",
+              "delivery_failures",
+              "receiver_gone",
+              "customer_paused",
+              "administrator",
+              null
+            ]
+          },
+          "verified_at": { "oneOf": [{ "$ref": "#/components/schemas/Timestamp" }, { "type": "null" }] },
+          "created_at": { "$ref": "#/components/schemas/Timestamp" }
+        }
+      },
+      "WebhookEndpointWithSecret": {
+        "allOf": [
+          { "$ref": "#/components/schemas/WebhookEndpoint" },
+          {
+            "type": "object",
+            "required": ["signing_secret"],
+            "properties": {
+              "signing_secret": {
+                "type": ["string", "null"],
+                "pattern": "^whsec_",
+                "description": "Null when the response is an idempotent replay."
+              }
+            }
+          }
+        ]
+      },
+      "WebhookSecretRotate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["overlap_seconds"],
+        "properties": {
+          "overlap_seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 604800,
+            "description": "How long the old secret keeps signing. Use 0 after a leak."
+          }
+        }
+      },
+      "WebhookSecret": {
+        "type": "object",
+        "required": ["object", "endpoint_id", "signing_secret", "previous_secret_expires_at"],
+        "properties": {
+          "object": { "type": "string", "const": "webhook_secret" },
+          "endpoint_id": { "type": "string", "pattern": "^whe_[A-Za-z0-9]{1,40}$" },
+          "signing_secret": { "type": ["string", "null"], "pattern": "^whsec_" },
+          "previous_secret_expires_at": { "$ref": "#/components/schemas/Timestamp" }
+        }
+      },
+      "DeliveryStatus": { "type": "string", "enum": ["pending", "delivered", "failed", "skipped"] },
+      "Delivery": {
+        "type": "object",
+        "required": [
+          "message_id",
+          "event_type",
+          "sequence",
+          "status",
+          "attempts",
+          "last_attempt_at",
+          "last_status_code",
+          "last_error",
+          "last_duration_ms",
+          "next_attempt_at"
+        ],
+        "properties": {
+          "message_id": { "type": "string", "pattern": "^msg_[A-Za-z0-9]+$" },
+          "event_type": { "type": "string" },
+          "sequence": { "type": ["integer", "null"], "description": "Null for service events." },
+          "status": { "$ref": "#/components/schemas/DeliveryStatus" },
+          "attempts": { "type": "integer", "minimum": 0 },
+          "last_attempt_at": { "oneOf": [{ "$ref": "#/components/schemas/Timestamp" }, { "type": "null" }] },
+          "last_status_code": { "type": ["integer", "null"], "minimum": 100, "maximum": 599 },
+          "last_error": {
+            "type": ["string", "null"],
+            "enum": ["http_status", "timeout", "connection", "tls", "redirect", "destination_rejected", null]
+          },
+          "last_duration_ms": { "type": ["integer", "null"], "minimum": 0 },
+          "next_attempt_at": { "oneOf": [{ "$ref": "#/components/schemas/Timestamp" }, { "type": "null" }] }
+        }
+      },
+      "RedeliverRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "message_ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^msg_[A-Za-z0-9]+$" }
+          },
+          "after_sequence": { "type": "integer", "minimum": 0 },
+          "only_failed": { "type": "boolean", "default": true, "description": "Applies to `after_sequence` only." }
+        },
+        "oneOf": [{ "required": ["message_ids"] }, { "required": ["after_sequence"] }]
+      },
+      "QueuedDeliveries": {
+        "type": "object",
+        "required": ["object", "queued", "skipped"],
+        "properties": {
+          "object": { "type": "string", "const": "queued_deliveries" },
+          "queued": { "type": "integer", "minimum": 0 },
+          "skipped": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "Scope": {
+        "type": "string",
+        "enum": [
+          "feed:read",
+          "changes:read",
+          "snapshots:read",
+          "news:read",
+          "usage:read",
+          "webhooks:manage",
+          "keys:manage"
+        ]
+      },
+      "Tier": {
+        "type": "string",
+        "description": "User tiers of the live partner page, plus the internal enterprise feed.",
+        "enum": ["internal", "up_to_10m", "up_to_50m", "up_to_100m", "up_to_300m", "under_500m", "global"]
+      },
+      "Account": {
+        "type": "object",
+        "required": [
+          "object",
+          "customer_id",
+          "environment",
+          "tier",
+          "products",
+          "contract_scope",
+          "included_per_month",
+          "overage_policy",
+          "limits",
+          "deliveries",
+          "key"
+        ],
+        "properties": {
+          "object": { "type": "string", "const": "account" },
+          "customer_id": { "type": "string", "pattern": "^cus_[A-Za-z0-9]{1,40}$" },
+          "environment": { "type": "string", "enum": ["live", "test"] },
+          "tier": { "$ref": "#/components/schemas/Tier" },
+          "products": { "type": "array", "items": { "type": "string", "enum": ["verified_feed", "partner_news"] } },
+          "contract_scope": {
+            "type": "object",
+            "required": ["service", "territories"],
+            "properties": {
+              "service": { "type": "string" },
+              "territories": { "type": "array", "items": { "type": "string", "pattern": "^(WORLD|[A-Z]{2})$" } }
+            }
+          },
+          "included_per_month": {
+            "type": "object",
+            "required": ["queries", "documents"],
+            "properties": {
+              "queries": { "type": "integer", "minimum": 0 },
+              "documents": { "type": "integer", "minimum": 0 }
+            }
+          },
+          "overage_policy": {
+            "type": "string",
+            "enum": ["bill", "block"],
+            "description": "`bill` is the default. `block` is an optional cap that the customer asks for."
+          },
+          "limits": {
+            "type": "object",
+            "required": ["query_requests_per_minute", "sync_requests_per_minute", "management_requests_per_minute"],
+            "properties": {
+              "query_requests_per_minute": { "type": "integer", "minimum": 1 },
+              "sync_requests_per_minute": { "type": "integer", "minimum": 1 },
+              "management_requests_per_minute": { "type": "integer", "minimum": 1 }
+            }
+          },
+          "deliveries": {
+            "type": "object",
+            "required": ["api", "mcp", "webhook", "snapshot"],
+            "properties": {
+              "api": { "type": "boolean" },
+              "mcp": { "type": "boolean" },
+              "webhook": { "type": "boolean" },
+              "snapshot": { "type": "boolean" }
+            }
+          },
+          "key": {
+            "type": "object",
+            "required": ["id", "scopes"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^key_[A-Za-z0-9]{1,40}$" },
+              "scopes": { "type": "array", "items": { "$ref": "#/components/schemas/Scope" } }
+            }
+          }
+        }
+      },
+      "UsageCounts": {
+        "type": "object",
+        "required": ["billable_queries", "billable_documents", "unbilled_requests"],
+        "properties": {
+          "billable_queries": { "type": "integer", "minimum": 0 },
+          "billable_documents": { "type": "integer", "minimum": 0 },
+          "unbilled_requests": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "Usage": {
+        "type": "object",
+        "required": ["object", "month", "timezone", "complete_until", "totals", "included", "overage", "days"],
+        "properties": {
+          "object": { "type": "string", "const": "usage" },
+          "month": { "type": "string", "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$" },
+          "timezone": { "type": "string", "const": "Asia/Seoul" },
+          "complete_until": { "$ref": "#/components/schemas/Timestamp" },
+          "totals": { "$ref": "#/components/schemas/UsageCounts" },
+          "included": {
+            "type": "object",
+            "required": ["queries", "documents"],
+            "properties": {
+              "queries": { "type": "integer", "minimum": 0 },
+              "documents": { "type": "integer", "minimum": 0 }
+            }
+          },
+          "overage": {
+            "type": "object",
+            "required": ["queries", "documents"],
+            "properties": {
+              "queries": { "type": "integer", "minimum": 0 },
+              "documents": { "type": "integer", "minimum": 0 }
+            }
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                { "$ref": "#/components/schemas/UsageCounts" },
+                {
+                  "type": "object",
+                  "required": ["date"],
+                  "properties": { "date": { "type": "string", "format": "date" } }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "UsageEvent": {
+        "type": "object",
+        "description": "One line of a usage log file. It holds no query text, no address and no end-user data.",
+        "required": [
+          "request_id",
+          "occurred_at",
+          "key_id",
+          "channel",
+          "operation",
+          "status_code",
+          "billable_unit",
+          "billable_count",
+          "items"
+        ],
+        "properties": {
+          "request_id": { "type": "string" },
+          "occurred_at": { "$ref": "#/components/schemas/Timestamp" },
+          "key_id": {
+            "type": "string",
+            "pattern": "^(key|cli)_[A-Za-z0-9]{1,40}$",
+            "description": "API key or OAuth client."
+          },
+          "channel": { "type": "string", "enum": ["api", "mcp"] },
+          "operation": { "type": "string", "description": "The operationId or MCP tool name." },
+          "status_code": { "type": "integer" },
+          "billable_unit": { "type": "string", "enum": ["query", "document", "none"] },
+          "billable_count": { "type": "integer", "minimum": 0 },
+          "items": {
+            "type": "array",
+            "description": "Object IDs and versions that were returned.",
+            "items": { "type": "string", "pattern": "^(clm|art|doc|ent)_[A-Za-z0-9]{1,40}\\.v[0-9]+$" }
+          }
+        },
+        "examples": [
+          {
+            "request_id": "req_01EXAMPLE0000000000000001",
+            "occurred_at": "2026-12-28T03:04:05.678Z",
+            "key_id": "key_31",
+            "channel": "api",
+            "operation": "searchFeed",
+            "status_code": 200,
+            "billable_unit": "query",
+            "billable_count": 1,
+            "items": ["clm_501.v2"]
+          }
+        ]
+      },
+      "ApiKey": {
+        "type": "object",
+        "required": [
+          "id",
+          "object",
+          "label",
+          "environment",
+          "scopes",
+          "status",
+          "created_at",
+          "expires_at",
+          "last_used_at",
+          "allowed_cidrs"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^key_[A-Za-z0-9]{1,40}$" },
+          "object": { "type": "string", "const": "api_key" },
+          "label": { "type": "string", "maxLength": 80 },
+          "environment": { "type": "string", "enum": ["live", "test"] },
+          "scopes": { "type": "array", "minItems": 1, "items": { "$ref": "#/components/schemas/Scope" } },
+          "status": { "type": "string", "enum": ["active", "expiring", "expired", "revoked"] },
+          "created_at": { "$ref": "#/components/schemas/Timestamp" },
+          "expires_at": { "$ref": "#/components/schemas/Timestamp" },
+          "last_used_at": { "oneOf": [{ "$ref": "#/components/schemas/Timestamp" }, { "type": "null" }] },
+          "allowed_cidrs": {
+            "type": "array",
+            "description": "Optional source address list. Empty means any address.",
+            "items": { "type": "string" }
+          }
+        }
+      },
+      "ApiKeyWithSecret": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ApiKey" },
+          {
+            "type": "object",
+            "required": ["secret", "replaces"],
+            "properties": {
+              "secret": {
+                "type": ["string", "null"],
+                "pattern": "^anh_(live|test)_",
+                "description": "Null when the response is an idempotent replay."
+              },
+              "replaces": {
+                "type": "object",
+                "required": ["key_id", "expires_at"],
+                "properties": {
+                  "key_id": { "type": "string", "pattern": "^key_[A-Za-z0-9]{1,40}$" },
+                  "expires_at": { "$ref": "#/components/schemas/Timestamp" }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "KeyRotate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["overlap_seconds"],
+        "properties": {
+          "overlap_seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 604800,
+            "description": "How long the old key keeps working. Use 0 after a leak."
+          }
+        }
+      },
+      "ErrorCode": {
+        "type": "string",
+        "enum": [
+          "INVALID_PARAMETER",
+          "INVALID_CURSOR",
+          "UNAUTHORIZED",
+          "INSUFFICIENT_SCOPE",
+          "PRODUCT_NOT_INCLUDED",
+          "ADDRESS_NOT_ALLOWED",
+          "ACCOUNT_SUSPENDED",
+          "VOLUME_CAP_REACHED",
+          "NOT_FOUND",
+          "OBJECT_GONE",
+          "POSITION_EXPIRED",
+          "INVALID_STATE",
+          "IDEMPOTENCY_IN_PROGRESS",
+          "IDEMPOTENCY_KEY_REUSED",
+          "WEBHOOK_URL_REJECTED",
+          "WEBHOOK_VERIFICATION_FAILED",
+          "RATE_LIMITED",
+          "UNAVAILABLE",
+          "INTERNAL"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "description": "Extends the `error.code` and `error.message` shape that the current Worker already returns.",
+        "required": ["code", "message", "request_id", "retryable"],
+        "properties": {
+          "code": { "$ref": "#/components/schemas/ErrorCode" },
+          "message": {
+            "type": "string",
+            "description": "English text for people. Do not parse it. It never repeats request content."
+          },
+          "request_id": { "type": "string" },
+          "retryable": { "type": "boolean" },
+          "details": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["field", "issue"],
+              "properties": { "field": { "type": "string" }, "issue": { "type": "string" } }
+            }
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": ["error"],
+        "properties": { "error": { "$ref": "#/components/schemas/Error" } }
+      },
+      "GoneResponse": {
+        "type": "object",
+        "required": ["error", "tombstone"],
+        "properties": {
+          "error": { "$ref": "#/components/schemas/Error" },
+          "tombstone": { "$ref": "#/components/schemas/Tombstone" }
+        }
+      },
+      "LegacyErrorResponse": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": ["code", "message"],
+            "properties": { "code": { "type": "string" }, "message": { "type": "string" } }
+          }
+        }
+      },
+      "LegacyClaim": {
+        "type": "object",
+        "description": "Item shape of the existing unauthenticated endpoint, recorded from `publicClaims()` in `src/worker_api.ts`.",
+        "required": [
+          "claim_id",
+          "value",
+          "status",
+          "version",
+          "supersedes",
+          "language",
+          "checked_at",
+          "sources",
+          "correction_history",
+          "license"
+        ],
+        "properties": {
+          "claim_id": { "type": "integer" },
+          "value": { "type": "string" },
+          "status": { "type": "string", "enum": ["announced", "cross_checked", "corrected"] },
+          "version": { "type": "integer" },
+          "supersedes": { "type": ["string", "null"] },
+          "language": { "type": "string" },
+          "checked_at": { "type": ["string", "null"] },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["url"],
+              "properties": {
+                "name": { "type": "string" },
+                "url": { "type": "string" },
+                "grade": { "type": "string" }
+              }
+            }
+          },
+          "correction_history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "article_version": { "type": "integer" },
+                "old_text": { "type": ["string", "null"] },
+                "new_text": { "type": ["string", "null"] },
+                "suggestion_id": { "type": ["integer", "null"] },
+                "created_at": { "type": "string" }
+              }
+            }
+          },
+          "license": {
+            "type": "object",
+            "required": ["search", "training"],
+            "properties": { "search": { "type": "boolean" }, "training": { "type": "boolean" } }
+          }
+        }
+      }
+    },
+    "examples": {
+      "CorrectedClaim": {
+        "summary": "A claim that was corrected once",
+        "value": {
+          "id": "clm_501",
+          "object": "claim",
+          "version": 2,
+          "article_id": "art_120",
+          "entity_ids": ["ent_88"],
+          "language": "ko",
+          "text": "노바라인은 14개 도시에서 공연한다.",
+          "fact": {
+            "entity_id": "ent_88",
+            "attribute": "tour.city_count",
+            "value": 14,
+            "unit": "cities",
+            "valid_from": "2026-12-29",
+            "valid_until": null
+          },
+          "verification_status": "announced",
+          "corrected": true,
+          "correction": {
+            "from_version": 1,
+            "previous_text": "노바라인은 12개 도시에서 공연한다.",
+            "reason_code": "official_source_changed",
+            "note": "The agency added two cities.",
+            "corrected_at": "2026-12-29T05:20:00.000Z"
+          },
+          "evidence": [
+            {
+              "id": "evd_900",
+              "type": "official_announcement",
+              "publisher": "Example Agency",
+              "url": "https://agency.example.com/notice/tour",
+              "grade": "A",
+              "published_at": "2026-12-29T04:40:00.000Z",
+              "retrieved_at": "2026-12-29T04:52:00.000Z",
+              "content_sha256": "3f0a377ba0a4a460ecb616f6507ce0d8cfa3e704025d4fda3ed0c5ca05468728",
+              "independence_group": "example-agency-notice",
+              "related_party": false
+            }
+          ],
+          "translations": [
+            {
+              "language": "en",
+              "status": "current",
+              "text": "NOVALINE will perform in 14 cities.",
+              "source_version": 2,
+              "reviewed_at": "2026-12-29T05:18:00.000Z"
+            },
+            { "language": "ja", "status": "pending", "text": null, "source_version": 1, "reviewed_at": null }
+          ],
+          "attribution": { "source_name": "Example Agency", "source_url": "https://agency.example.com/notice/tour" },
+          "rights": {
+            "rights_id": "rgt_7",
+            "basis": "official_release",
+            "permitted_uses": { "search": true, "display": true, "training": false },
+            "territories": ["WORLD"],
+            "valid_from": "2026-12-01T00:00:00.000Z",
+            "valid_until": null,
+            "attribution_required": true,
+            "redistribution": false
+          },
+          "provenance": {
+            "ai_generated": true,
+            "model": "example-summarizer-1",
+            "human_reviewed": true,
+            "reviewed_at": "2026-12-29T05:18:00.000Z"
+          },
+          "content_trust": "untrusted_text",
+          "checked_at": "2026-12-29T05:18:00.000Z",
+          "updated_at": "2026-12-29T05:20:00.000Z"
+        }
+      },
+      "SearchResult": {
+        "summary": "One result",
+        "value": {
+          "object": "list",
+          "data": [
+            {
+              "score": 0.93,
+              "entity_ids": ["ent_88"],
+              "claim": {
+                "id": "clm_501",
+                "object": "claim",
+                "version": 2,
+                "article_id": "art_120",
+                "entity_ids": ["ent_88"],
+                "language": "ko",
+                "text": "노바라인은 14개 도시에서 공연한다.",
+                "fact": {
+                  "entity_id": "ent_88",
+                  "attribute": "tour.city_count",
+                  "value": 14,
+                  "unit": "cities",
+                  "valid_from": "2026-12-29",
+                  "valid_until": null
+                },
+                "verification_status": "announced",
+                "corrected": true,
+                "correction": {
+                  "from_version": 1,
+                  "previous_text": "노바라인은 12개 도시에서 공연한다.",
+                  "reason_code": "official_source_changed",
+                  "note": "The agency added two cities.",
+                  "corrected_at": "2026-12-29T05:20:00.000Z"
+                },
+                "evidence": [
+                  {
+                    "id": "evd_900",
+                    "type": "official_announcement",
+                    "publisher": "Example Agency",
+                    "url": "https://agency.example.com/notice/tour",
+                    "grade": "A",
+                    "published_at": "2026-12-29T04:40:00.000Z",
+                    "retrieved_at": "2026-12-29T04:52:00.000Z",
+                    "content_sha256": "3f0a377ba0a4a460ecb616f6507ce0d8cfa3e704025d4fda3ed0c5ca05468728",
+                    "independence_group": "example-agency-notice",
+                    "related_party": false
+                  }
+                ],
+                "translations": [
+                  {
+                    "language": "en",
+                    "status": "current",
+                    "text": "NOVALINE will perform in 14 cities.",
+                    "source_version": 2,
+                    "reviewed_at": "2026-12-29T05:18:00.000Z"
+                  },
+                  { "language": "ja", "status": "pending", "text": null, "source_version": 1, "reviewed_at": null }
+                ],
+                "attribution": {
+                  "source_name": "Example Agency",
+                  "source_url": "https://agency.example.com/notice/tour"
+                },
+                "rights": {
+                  "rights_id": "rgt_7",
+                  "basis": "official_release",
+                  "permitted_uses": { "search": true, "display": true, "training": false },
+                  "territories": ["WORLD"],
+                  "valid_from": "2026-12-01T00:00:00.000Z",
+                  "valid_until": null,
+                  "attribution_required": true,
+                  "redistribution": false
+                },
+                "provenance": {
+                  "ai_generated": true,
+                  "model": "example-summarizer-1",
+                  "human_reviewed": true,
+                  "reviewed_at": "2026-12-29T05:18:00.000Z"
+                },
+                "content_trust": "untrusted_text",
+                "checked_at": "2026-12-29T05:18:00.000Z",
+                "updated_at": "2026-12-29T05:20:00.000Z"
+              }
+            }
+          ]
+        }
+      },
+      "Entity": {
+        "summary": "An artist with a namesake",
+        "value": {
+          "id": "ent_88",
+          "object": "entity",
+          "version": 3,
+          "state": "current",
+          "type": "artist",
+          "names": [
+            { "language": "ko", "text": "노바라인", "kind": "official" },
+            { "language": "en", "text": "NOVALINE", "kind": "official" },
+            { "language": "zh", "text": "NOVALINE", "kind": "alias" }
+          ],
+          "disambiguation": {
+            "note": "Fictional group, debuted 2024. Not the film of the same name.",
+            "not_same_as": ["ent_91"]
+          },
+          "relations": [{ "type": "managed_by", "entity_id": "ent_12" }],
+          "merged_into": null,
+          "content_trust": "untrusted_text",
+          "updated_at": "2026-12-20T02:00:00.000Z"
+        }
+      },
+      "Article": {
+        "summary": "An article with one claim",
+        "value": {
+          "id": "art_120",
+          "object": "article",
+          "version": 2,
+          "title": "노바라인 월드투어 도시 추가",
+          "language": "ko",
+          "topic": "K-POP",
+          "published_at": "2026-12-28T02:00:00.000Z",
+          "updated_at": "2026-12-29T05:20:00.000Z",
+          "source_published_at": "2026-12-28T01:10:00.000Z",
+          "corrected": true,
+          "claims": [
+            {
+              "id": "clm_501",
+              "object": "claim",
+              "version": 2,
+              "article_id": "art_120",
+              "entity_ids": ["ent_88"],
+              "language": "ko",
+              "text": "노바라인은 14개 도시에서 공연한다.",
+              "fact": {
+                "entity_id": "ent_88",
+                "attribute": "tour.city_count",
+                "value": 14,
+                "unit": "cities",
+                "valid_from": "2026-12-29",
+                "valid_until": null
+              },
+              "verification_status": "announced",
+              "corrected": true,
+              "correction": {
+                "from_version": 1,
+                "previous_text": "노바라인은 12개 도시에서 공연한다.",
+                "reason_code": "official_source_changed",
+                "note": "The agency added two cities.",
+                "corrected_at": "2026-12-29T05:20:00.000Z"
+              },
+              "evidence": [
+                {
+                  "id": "evd_900",
+                  "type": "official_announcement",
+                  "publisher": "Example Agency",
+                  "url": "https://agency.example.com/notice/tour",
+                  "grade": "A",
+                  "published_at": "2026-12-29T04:40:00.000Z",
+                  "retrieved_at": "2026-12-29T04:52:00.000Z",
+                  "content_sha256": "3f0a377ba0a4a460ecb616f6507ce0d8cfa3e704025d4fda3ed0c5ca05468728",
+                  "independence_group": "example-agency-notice",
+                  "related_party": false
+                }
+              ],
+              "translations": [
+                {
+                  "language": "en",
+                  "status": "current",
+                  "text": "NOVALINE will perform in 14 cities.",
+                  "source_version": 2,
+                  "reviewed_at": "2026-12-29T05:18:00.000Z"
+                },
+                { "language": "ja", "status": "pending", "text": null, "source_version": 1, "reviewed_at": null }
+              ],
+              "attribution": {
+                "source_name": "Example Agency",
+                "source_url": "https://agency.example.com/notice/tour"
+              },
+              "rights": {
+                "rights_id": "rgt_7",
+                "basis": "official_release",
+                "permitted_uses": { "search": true, "display": true, "training": false },
+                "territories": ["WORLD"],
+                "valid_from": "2026-12-01T00:00:00.000Z",
+                "valid_until": null,
+                "attribution_required": true,
+                "redistribution": false
+              },
+              "provenance": {
+                "ai_generated": true,
+                "model": "example-summarizer-1",
+                "human_reviewed": true,
+                "reviewed_at": "2026-12-29T05:18:00.000Z"
+              },
+              "content_trust": "untrusted_text",
+              "checked_at": "2026-12-29T05:18:00.000Z",
+              "updated_at": "2026-12-29T05:20:00.000Z"
+            }
+          ],
+          "attribution": { "source_name": "Example Agency", "source_url": "https://agency.example.com/notice/tour" },
+          "rights": {
+            "rights_id": "rgt_7",
+            "basis": "official_release",
+            "permitted_uses": { "search": true, "display": true, "training": false },
+            "territories": ["WORLD"],
+            "valid_from": "2026-12-01T00:00:00.000Z",
+            "valid_until": null,
+            "attribution_required": true,
+            "redistribution": false
+          },
+          "provenance": {
+            "ai_generated": true,
+            "model": "example-summarizer-1",
+            "human_reviewed": true,
+            "reviewed_at": "2026-12-29T05:18:00.000Z"
+          },
+          "content_trust": "untrusted_text"
+        }
+      },
+      "Tombstone": {
+        "summary": "A claim whose supply right ended",
+        "value": {
+          "id": "clm_377",
+          "object": "tombstone",
+          "kind": "claim",
+          "version": 4,
+          "state": "withdrawn",
+          "reason_code": "rights_revoked",
+          "replaced_by": null,
+          "required_action": "delete_copies",
+          "effective_at": "2026-12-29T06:00:00.000Z"
+        }
+      },
+      "CorrectionChange": {
+        "summary": "A correction in the change log",
+        "value": {
+          "id": "chg_4181",
+          "object": "change",
+          "sequence": 4181,
+          "type": "claim.corrected",
+          "subject": { "id": "clm_501", "kind": "claim", "version": 2 },
+          "reason_code": "official_source_changed",
+          "source_changed_at": "2026-12-29T04:40:00.000Z",
+          "recorded_at": "2026-12-29T05:20:00.000Z",
+          "redacted": false,
+          "current": {
+            "id": "clm_501",
+            "object": "claim",
+            "version": 2,
+            "article_id": "art_120",
+            "entity_ids": ["ent_88"],
+            "language": "ko",
+            "text": "노바라인은 14개 도시에서 공연한다.",
+            "fact": {
+              "entity_id": "ent_88",
+              "attribute": "tour.city_count",
+              "value": 14,
+              "unit": "cities",
+              "valid_from": "2026-12-29",
+              "valid_until": null
+            },
+            "verification_status": "announced",
+            "corrected": true,
+            "correction": {
+              "from_version": 1,
+              "previous_text": "노바라인은 12개 도시에서 공연한다.",
+              "reason_code": "official_source_changed",
+              "note": "The agency added two cities.",
+              "corrected_at": "2026-12-29T05:20:00.000Z"
+            },
+            "evidence": [
+              {
+                "id": "evd_900",
+                "type": "official_announcement",
+                "publisher": "Example Agency",
+                "url": "https://agency.example.com/notice/tour",
+                "grade": "A",
+                "published_at": "2026-12-29T04:40:00.000Z",
+                "retrieved_at": "2026-12-29T04:52:00.000Z",
+                "content_sha256": "3f0a377ba0a4a460ecb616f6507ce0d8cfa3e704025d4fda3ed0c5ca05468728",
+                "independence_group": "example-agency-notice",
+                "related_party": false
+              }
+            ],
+            "translations": [
+              {
+                "language": "en",
+                "status": "current",
+                "text": "NOVALINE will perform in 14 cities.",
+                "source_version": 2,
+                "reviewed_at": "2026-12-29T05:18:00.000Z"
+              },
+              { "language": "ja", "status": "pending", "text": null, "source_version": 1, "reviewed_at": null }
+            ],
+            "attribution": {
+              "source_name": "Example Agency",
+              "source_url": "https://agency.example.com/notice/tour"
+            },
+            "rights": {
+              "rights_id": "rgt_7",
+              "basis": "official_release",
+              "permitted_uses": { "search": true, "display": true, "training": false },
+              "territories": ["WORLD"],
+              "valid_from": "2026-12-01T00:00:00.000Z",
+              "valid_until": null,
+              "attribution_required": true,
+              "redistribution": false
+            },
+            "provenance": {
+              "ai_generated": true,
+              "model": "example-summarizer-1",
+              "human_reviewed": true,
+              "reviewed_at": "2026-12-29T05:18:00.000Z"
+            },
+            "content_trust": "untrusted_text",
+            "checked_at": "2026-12-29T05:18:00.000Z",
+            "updated_at": "2026-12-29T05:20:00.000Z"
+          }
+        }
+      },
+      "WithdrawalChange": {
+        "summary": "A withdrawal in the change log",
+        "value": {
+          "id": "chg_4187",
+          "object": "change",
+          "sequence": 4187,
+          "type": "claim.withdrawn",
+          "subject": { "id": "clm_377", "kind": "claim", "version": 4 },
+          "reason_code": "rights_revoked",
+          "source_changed_at": null,
+          "recorded_at": "2026-12-29T06:00:00.000Z",
+          "redacted": false,
+          "current": {
+            "id": "clm_377",
+            "object": "tombstone",
+            "kind": "claim",
+            "version": 4,
+            "state": "withdrawn",
+            "reason_code": "rights_revoked",
+            "replaced_by": null,
+            "required_action": "delete_copies",
+            "effective_at": "2026-12-29T06:00:00.000Z"
+          }
+        }
+      },
+      "CorrectionEvent": {
+        "summary": "Webhook body for a correction",
+        "value": {
+          "type": "claim.corrected",
+          "timestamp": "2026-12-29T05:20:00.000Z",
+          "data": {
+            "id": "chg_4181",
+            "object": "change",
+            "sequence": 4181,
+            "type": "claim.corrected",
+            "subject": { "id": "clm_501", "kind": "claim", "version": 2 },
+            "reason_code": "official_source_changed",
+            "source_changed_at": "2026-12-29T04:40:00.000Z",
+            "recorded_at": "2026-12-29T05:20:00.000Z",
+            "redacted": false,
+            "current": {
+              "id": "clm_501",
+              "object": "claim",
+              "version": 2,
+              "article_id": "art_120",
+              "entity_ids": ["ent_88"],
+              "language": "ko",
+              "text": "노바라인은 14개 도시에서 공연한다.",
+              "fact": {
+                "entity_id": "ent_88",
+                "attribute": "tour.city_count",
+                "value": 14,
+                "unit": "cities",
+                "valid_from": "2026-12-29",
+                "valid_until": null
+              },
+              "verification_status": "announced",
+              "corrected": true,
+              "correction": {
+                "from_version": 1,
+                "previous_text": "노바라인은 12개 도시에서 공연한다.",
+                "reason_code": "official_source_changed",
+                "note": "The agency added two cities.",
+                "corrected_at": "2026-12-29T05:20:00.000Z"
+              },
+              "evidence": [
+                {
+                  "id": "evd_900",
+                  "type": "official_announcement",
+                  "publisher": "Example Agency",
+                  "url": "https://agency.example.com/notice/tour",
+                  "grade": "A",
+                  "published_at": "2026-12-29T04:40:00.000Z",
+                  "retrieved_at": "2026-12-29T04:52:00.000Z",
+                  "content_sha256": "3f0a377ba0a4a460ecb616f6507ce0d8cfa3e704025d4fda3ed0c5ca05468728",
+                  "independence_group": "example-agency-notice",
+                  "related_party": false
+                }
+              ],
+              "translations": [
+                {
+                  "language": "en",
+                  "status": "current",
+                  "text": "NOVALINE will perform in 14 cities.",
+                  "source_version": 2,
+                  "reviewed_at": "2026-12-29T05:18:00.000Z"
+                },
+                { "language": "ja", "status": "pending", "text": null, "source_version": 1, "reviewed_at": null }
+              ],
+              "attribution": {
+                "source_name": "Example Agency",
+                "source_url": "https://agency.example.com/notice/tour"
+              },
+              "rights": {
+                "rights_id": "rgt_7",
+                "basis": "official_release",
+                "permitted_uses": { "search": true, "display": true, "training": false },
+                "territories": ["WORLD"],
+                "valid_from": "2026-12-01T00:00:00.000Z",
+                "valid_until": null,
+                "attribution_required": true,
+                "redistribution": false
+              },
+              "provenance": {
+                "ai_generated": true,
+                "model": "example-summarizer-1",
+                "human_reviewed": true,
+                "reviewed_at": "2026-12-29T05:18:00.000Z"
+              },
+              "content_trust": "untrusted_text",
+              "checked_at": "2026-12-29T05:18:00.000Z",
+              "updated_at": "2026-12-29T05:20:00.000Z"
+            },
+            "previous_sequence": 4174
+          }
+        }
+      },
+      "WithdrawalEvent": {
+        "summary": "Webhook body for a withdrawal",
+        "value": {
+          "type": "claim.withdrawn",
+          "timestamp": "2026-12-29T06:00:00.000Z",
+          "data": {
+            "id": "chg_4187",
+            "object": "change",
+            "sequence": 4187,
+            "type": "claim.withdrawn",
+            "subject": { "id": "clm_377", "kind": "claim", "version": 4 },
+            "reason_code": "rights_revoked",
+            "source_changed_at": null,
+            "recorded_at": "2026-12-29T06:00:00.000Z",
+            "redacted": false,
+            "current": {
+              "id": "clm_377",
+              "object": "tombstone",
+              "kind": "claim",
+              "version": 4,
+              "state": "withdrawn",
+              "reason_code": "rights_revoked",
+              "replaced_by": null,
+              "required_action": "delete_copies",
+              "effective_at": "2026-12-29T06:00:00.000Z"
+            },
+            "previous_sequence": 4181
+          }
+        }
+      },
+      "SnapshotManifest": {
+        "summary": "A daily snapshot",
+        "value": {
+          "object": "snapshot",
+          "date": "2026-12-29",
+          "revision": 1,
+          "format": "ndjson+gzip",
+          "generated_at": "2026-12-29T12:41:00.000Z",
+          "resume_after": 4185,
+          "files": [
+            {
+              "name": "entities.ndjson.gz",
+              "record_type": "Entity",
+              "records": 310,
+              "bytes": 40211,
+              "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+            },
+            {
+              "name": "articles.ndjson.gz",
+              "record_type": "ArticleRef",
+              "records": 742,
+              "bytes": 81920,
+              "sha256": "60303ae22b998861bce3b28f33eec1be758a213c86c93c076dbe9f558c11c752"
+            },
+            {
+              "name": "claims.ndjson.gz",
+              "record_type": "Claim",
+              "records": 2954,
+              "bytes": 1204224,
+              "sha256": "fd61a03af4f77d870fc21e05e7e80678095c92d808cfb3b5c279ee04c74aca13"
+            }
+          ]
+        }
+      },
+      "NewsDocument": {
+        "summary": "A partner article (fictional)",
+        "value": {
+          "id": "doc_77",
+          "object": "news_document",
+          "version": 1,
+          "title": "노바라인, 월드투어 두 도시 추가",
+          "excerpt": "노바라인이 월드투어에 두 도시를 추가했다고 소속사가 밝혔다.",
+          "language": "ko",
+          "publisher": "Example News Agency",
+          "published_at": "2026-12-29T05:00:00.000Z",
+          "updated_at": "2026-12-29T05:00:00.000Z",
+          "corrections": [],
+          "attribution": {
+            "source_name": "Example News Agency",
+            "source_url": "https://news.example.com/articles/77"
+          },
+          "rights": {
+            "rights_id": "rgt_40",
+            "basis": "publisher_agreement",
+            "permitted_uses": { "search": true, "display": true, "training": false },
+            "territories": ["KR", "JP"],
+            "valid_from": "2026-12-01T00:00:00.000Z",
+            "valid_until": "2027-11-30T15:00:00.000Z",
+            "attribution_required": true,
+            "redistribution": false
+          },
+          "content_trust": "untrusted_text"
+        }
+      },
+      "WebhookEndpoint": {
+        "summary": "A verified endpoint",
+        "value": {
+          "id": "whe_9",
+          "object": "webhook_endpoint",
+          "url": "https://hooks.example.com/ainews",
+          "event_types": ["claim.corrected", "claim.disputed", "claim.retracted", "claim.withdrawn"],
+          "description": "Production cache invalidation",
+          "status": "active",
+          "status_reason": null,
+          "verified_at": "2026-12-30T01:01:30.000Z",
+          "created_at": "2026-12-30T01:00:00.000Z"
+        }
+      },
+      "ApiKey": {
+        "summary": "An active key",
+        "value": {
+          "id": "key_31",
+          "object": "api_key",
+          "label": "assistant-prod",
+          "environment": "live",
+          "scopes": ["feed:read", "changes:read", "usage:read"],
+          "status": "active",
+          "created_at": "2026-12-01T01:00:00.000Z",
+          "expires_at": "2027-12-01T01:00:00.000Z",
+          "last_used_at": "2026-12-29T22:10:00.000Z",
+          "allowed_cidrs": []
+        }
+      }
+    }
+  }
+}
