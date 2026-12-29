@@ -70,6 +70,10 @@ test('LLM 문의 처리: 상태 변경, 필터, 권한, 입력 검증, 감사 �
   fails(() => x.s.listInquiries(x.admin, { status: 'bogus' }), 'INVALID');
   fails(() => x.s.listInquiries(x.admin, { product: 'bogus' }), 'INVALID');
   fails(() => x.s.listInquiries(x.admin, { lang: 'jp' }), 'INVALID');
+  /* 바뀐 것이 없는 저장은 거절되고 감사 로그에도 남지 않는다 */
+  fails(() => x.s.updateInquiryStatus(x.admin, id, { status: 'new' }), 'INVALID');
+  fails(() => x.s.updateInquiryStatus(x.admin, id, { status: 'new', note: '   ' }), 'INVALID');
+  assert.equal(x.s.auditList(x.admin).rows.filter(r => r.action === 'partner.inquiry.status').length, 0);
   assert.deepEqual(x.s.updateInquiryStatus(x.admin, id, { status: 'contacted', note: '이메일 답변 준비' }), { id, status: 'contacted' });
   assert.equal(x.s.getInquiry(x.admin, id).status, 'contacted');
   const audits = x.s.auditList(x.admin).rows.filter(r => r.action === 'partner.inquiry.status');
@@ -77,6 +81,9 @@ test('LLM 문의 처리: 상태 변경, 필터, 권한, 입력 검증, 감사 �
   const detail = JSON.parse(audits[0].detail);
   assert.equal(detail.from, 'new'); assert.equal(detail.to, 'contacted'); assert.equal(detail.note, '이메일 답변 준비');
   assert.equal(x.s.listInquiries(x.admin, { status: 'contacted' }).length, 1);
+  /* 같은 상태라도 메모가 있으면 기록으로 남긴다 */
+  assert.deepEqual(x.s.updateInquiryStatus(x.admin, id, { status: 'contacted', note: '두 번째 연락' }), { id, status: 'contacted' });
+  assert.equal(x.s.auditList(x.admin).rows.filter(r => r.action === 'partner.inquiry.status').length, 2);
   fails(() => x.s.createInquiry({ ...body, email: 'bad?cc=evil@example.com' }), 'INVALID');
 });
 

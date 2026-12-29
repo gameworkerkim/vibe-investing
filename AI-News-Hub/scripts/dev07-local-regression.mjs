@@ -200,6 +200,9 @@ async function main() {
     check(inqList.status === 200 && inqList.json.some(x => x.id === inqId && x.company === inquiryBase.company), 'Inquiry: admin list includes created inquiry');
     const inqDetail = await call(`/api/admin/inquiries/${inqId}`, { token: admin.token });
     check(inqDetail.status === 200 && inqDetail.json.email === inquiryBase.email && inqDetail.json.message === inquiryBase.message, 'Inquiry: admin detail matches stored data');
+    const inqSame = await call(`/api/admin/inquiries/${inqId}/status`, { method: 'POST', token: admin.token, body: { status: 'new' } });
+    check(inqSame.status === 400 && inqSame.json?.error?.code === 'INVALID', 'Inquiry: unchanged status without note rejected 400', inqSame.text);
+    check(one("SELECT count(*) n FROM audit_log WHERE action='partner.inquiry.status' AND target=?", `inquiry:${inqId}`).n === 0, 'Inquiry: rejected unchanged save left no audit row');
     const inqUpdate = await call(`/api/admin/inquiries/${inqId}/status`, { method: 'POST', token: admin.token, body: { status: 'contacted', note: 'DEV07 회신 준비' } });
     check(inqUpdate.status === 200 && inqUpdate.json.status === 'contacted', 'Inquiry: admin status update succeeds', inqUpdate.text);
     check(one('SELECT status FROM partner_inquiries WHERE id=?', inqId).status === 'contacted', 'Inquiry: status persisted in local D1');

@@ -472,6 +472,8 @@ export class Service {
     const note = b.note === undefined || b.note === '' ? '' : plainText(b.note, '처리 메모', 1000, { multiline: true });
     return this.db.tx(() => {
       const current = this.row('partner_inquiries', target);
+      /* 바뀐 것이 없으면 지울 수 없는 감사 로그에 빈 줄을 남기지 않는다 */
+      if (current.status === b.status && !note) throw bad('상태가 그대로입니다. 바꿀 상태를 고르거나 처리 메모를 적어 주세요.');
       this.db.run('UPDATE partner_inquiries SET status=? WHERE id=?', b.status, target);
       this.audit(a.id, 'partner.inquiry.status', `inquiry:${target}`, { from: current.status, to: b.status, ...(note ? { note } : {}) });
       return { id: target, status: b.status };

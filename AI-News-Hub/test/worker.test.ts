@@ -854,12 +854,19 @@ test('LLM 문의 관리: 관리자 조회·필터·상태 변경·감사, 권한
     assert.equal((await s.api(`/api/admin/inquiries/${id1}/status`, { token: t.fanToken, body: { status: 'contacted' } })).status, 403);
     assert.equal((await s.api(`/api/admin/inquiries/${id1}/status`, { token: ownerAal1, body: { status: 'contacted' } })).status, 403);
     assert.equal((await s.api('/api/admin/inquiries/999/status', { token: t.adminToken, body: { status: 'closed' } })).status, 404);
+    /* 바뀐 것이 없는 저장은 거절되고 감사 로그에도 남지 않는다 */
+    const same = await s.api(`/api/admin/inquiries/${id1}/status`, { token: t.adminToken, body: { status: 'new' } });
+    assert.equal(same.status, 400); assert.equal((await same.json() as any).error.code, 'INVALID');
+    assert.equal((s.em.db.prepare("SELECT count(*) n FROM audit_log WHERE action='partner.inquiry.status'").get() as any).n, 0);
     const upd = await s.api(`/api/admin/inquiries/${id1}/status`, { token: t.adminToken, body: { status: 'contacted', note: '이메일 답변 준비' } });
     assert.equal(upd.status, 200); assert.deepEqual(await upd.json(), { id: id1, status: 'contacted' });
     assert.equal((s.em.db.prepare('SELECT status FROM partner_inquiries WHERE id=?').get(id1) as any).status, 'contacted');
     const aud = s.em.db.prepare("SELECT * FROM audit_log WHERE action='partner.inquiry.status' ORDER BY id DESC LIMIT 1").get() as any;
     assert.equal(aud.target, `inquiry:${id1}`); assert.equal(aud.actor_id, t.adminUser.id);
     const ad = JSON.parse(aud.detail); assert.equal(ad.from, 'new'); assert.equal(ad.to, 'contacted'); assert.equal(ad.note, '이메일 답변 준비');
+    /* 같은 상태라도 메모가 있으면 기록으로 남긴다 */
+    assert.equal((await s.api(`/api/admin/inquiries/${id1}/status`, { token: t.adminToken, body: { status: 'contacted', note: '두 번째 연락' } })).status, 200);
+    assert.equal((s.em.db.prepare("SELECT count(*) n FROM audit_log WHERE action='partner.inquiry.status'").get() as any).n, 2);
     assert.equal((await s.api(`/api/admin/inquiries/${id1}/status`, { token: t.adminToken, body: { status: 'closed' } })).status, 200);
     assert.deepEqual((await s.api('/api/admin/inquiries?status=closed', { token: t.adminToken }).then(r => r.json()) as any[]).map(x => x.id), [id1]);
     assert.deepEqual((await s.api('/api/admin/inquiries?status=new', { token: t.adminToken }).then(r => r.json()) as any[]).map(x => x.id), [id2]);

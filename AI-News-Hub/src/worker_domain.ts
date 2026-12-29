@@ -555,6 +555,8 @@ export async function updateInquiryStatus(env: WorkerEnv, actor: AppUser, id: nu
   const note = b.note === undefined || b.note === '' ? '' : plainText(b.note, '처리 메모', 1000, { multiline: true });
   return withRetry(async () => {
     const current = await rowOf(env, 'partner_inquiries', target);
+    /* 바뀐 것이 없으면 지울 수 없는 감사 로그에 빈 줄을 남기지 않는다 */
+    if (current.status === b.status && !note) throw bad('상태가 그대로입니다. 바꿀 상태를 고르거나 처리 메모를 적어 주세요.');
     const nowIso = nowIsoOf(nowMs);
     const audits = await auditStmts(env, actor.id, [{ action: 'partner.inquiry.status', target: `inquiry:${target}`, detail: { from: current.status, to: b.status, ...(note ? { note } : {}) } }], nowIso);
     await runBatch(env, [

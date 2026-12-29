@@ -91,6 +91,8 @@ test('HTTP: 관리자 LLM 문의 필터·상세·상태 처리와 권한', async
   assert.equal((await call(`/api/admin/inquiries/${id}`, undefined, mia)).status, 403);
   assert.equal((await call(`/api/admin/inquiries/${id}/status`, { status: 'contacted', note: '확인 중' }, mia)).status, 403);
   assert.equal((await call(`/api/admin/inquiries/${id}/status`, { status: 'bogus' }, adm)).status, 400);
+  const same = await call(`/api/admin/inquiries/${id}/status`, { status: 'new' }, adm);
+  assert.equal(same.status, 400); assert.equal(same.j.error.code, 'INVALID');
   const upd = await call(`/api/admin/inquiries/${id}/status`, { status: 'contacted', note: '회신 준비' }, adm);
   assert.equal(upd.status, 200); assert.deepEqual(upd.j, { id, status: 'contacted' });
   assert.equal((await call(`/api/admin/inquiries/${id}`, undefined, adm)).j.status, 'contacted');

@@ -6,7 +6,7 @@ const msg = $('div', { class: 'msg', role: 'status' }); let timer;
 const say = t => { msg.textContent = t; clearTimeout(timer); timer = setTimeout(() => msg.textContent = '', 4500); };
 async function apiAs(p, b, tok) { const r = await fetch(p, { method: b ? 'POST' : 'GET', headers: { ...(b && { 'content-type': 'application/json' }), ...(tok && { authorization: `Bearer ${tok}` }) }, body: b && JSON.stringify(b) }); const j = await r.json(); if (!r.ok) throw new Error(j.error?.message ?? '요청을 처리하지 못했습니다.'); return j; }
 async function api(p, b) { const r = await fetch(p, { method: b ? 'POST' : 'GET', headers: { ...(b && { 'content-type': 'application/json' }), ...(token && { authorization: `Bearer ${token}` }) }, body: b && JSON.stringify(b) }); const j = await r.json(); if (!r.ok) { if (r.status === 401 && token) { setUser(null); } throw new Error(j.error.message); } return j; }
-const act = (fn, done) => async ev => { const b = ev?.currentTarget; if (b) b.disabled = true; try { await fn(); if (done) say(done); await draw(); } catch (e) { say(e.message); if (b) b.disabled = false; } };
+const act = (fn, done) => async ev => { const b = ev?.currentTarget; if (b) b.disabled = true; try { const r = await fn(); if (done) say(typeof done === 'function' ? done(r) : done); await draw(); } catch (e) { say(e.message); if (b) b.disabled = false; } };
 function setUser(x) { token = x?.token ?? null; me = x?.user ?? null; if (x) { sessionStorage.setItem('t', token); sessionStorage.setItem('u', JSON.stringify(me)); } else sessionStorage.clear(); }
 async function logout() { try { if (token) await api('/api/auth/logout', {}); } catch {} pendingMfa = null; setUser(null); say('로그아웃했습니다.'); if (location.pathname.startsWith('/p/admin')) { location.href = '/news#list'; return; } if (location.hash === '#list') draw(); else location.hash = '#list'; }
 const time = s => s ? new Date(s).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '없음';
@@ -185,11 +185,15 @@ const V = {
         const cur = INQ_STATUS[x.status] ?? [x.status, ''];
         const st = $('select', { name: 'status', 'aria-label': `문의 I-${x.id} 상태` }, Object.entries(INQ_STATUS).map(([v, [l]]) => $('option', { value: v, selected: x.status === v }, l)));
         const note = $('input', { type: 'text', name: 'note', maxlength: 1000, placeholder: '예: 견적 회신함', title: '메모는 감사 로그에 남아 지울 수 없습니다. 개인정보는 적지 마세요.', style: 'min-width:180px;flex:1' });
+        const btn = $('button', { class: 'btn main', style: 'align-self:flex-end', onclick: act(() => api(`/api/admin/inquiries/${x.id}/status`, { status: st.value, ...(note.value.trim() ? { note: note.value.trim() } : {}) }), r => `문의 I-${x.id} 상태를 "${(INQ_STATUS[r.status] ?? [r.status])[0]}"(으)로 저장했습니다.`) }, '상태 저장');
+        /* 바뀐 것이 없으면 저장할 수 없다. 서버도 같은 요청을 거절한다 */
+        const sync = () => { btn.disabled = st.value === x.status && !note.value.trim(); btn.title = btn.disabled ? '처리 상태를 바꾸거나 메모를 적으면 저장할 수 있습니다.' : ''; };
+        st.addEventListener('change', sync); note.addEventListener('input', sync); sync();
         return card('', $('div', { class: 'row' }, tag(cur[0], cur[1]), tag(PRODUCT[x.product] ?? x.product, 'blue'), tag((x.lang || '').toUpperCase()), $('span', { class: 'sub' }, `I-${x.id} · ${time(x.created_at)}`)),
           $('h2', { style: 'margin:8px 0 4px' }, `${x.company} · ${x.name}`),
           $('p', { style: 'margin:0 0 8px' }, emailLink(x.email)),
           $('p', { style: 'white-space:pre-wrap;margin:0 0 12px' }, x.message),
-          $('div', { class: 'row' }, field('상태', st), field('처리 메모 (지울 수 없음, 개인정보 금지)', note), $('button', { class: 'btn main', style: 'align-self:flex-end', onclick: act(() => api(`/api/admin/inquiries/${x.id}/status`, { status: st.value, ...(note.value.trim() ? { note: note.value.trim() } : {}) }), '문의 상태를 저장했습니다.') }, '상태 저장')));
+          $('div', { class: 'row' }, field('처리 상태', st), field('처리 메모 (지울 수 없음, 개인정보 금지)', note), btn));
       })) : card('', '조건에 맞는 문의가 없습니다. 고객사 페이지는 /LLMLab 입니다.')];
   },
 };
