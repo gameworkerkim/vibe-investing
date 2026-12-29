@@ -4,11 +4,11 @@ nav: Overview
 ---
 ## What exists and what is planned {#status}
 
-The only thing that exists today is one sample address, `GET /claims`, which needs no key. Everything else is a proposal, to be built in the order of the phases below.
+Two things answer today: the sample address `GET /claims`, which needs no key, and the lookup and account addresses, which return fictional data to `anh_test_` test keys. The rest is built in the order of the phases below.
 
 | Capability | Today | Build phase |
 |---|---|---|
-| Lookup API for claims, entities and articles, with a key per customer | None | 1 |
+| Lookup API for claims, entities and articles, with a key per customer | Fictional data with test keys. No live keys yet | 1 |
 | Change log `GET /changes` and one snapshot per day | None | 2 |
 | Webhooks (change push) | None | 3 |
 | MCP server | None | 4 |

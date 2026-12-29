@@ -24,14 +24,17 @@ const safeMailto = e => typeof e === 'string' && e.length <= 200 && EMAIL_RE.tes
 const emailLink = e => { const h = safeMailto(e); return h ? $('a', { href: h, rel: 'noopener noreferrer' }, e) : $('span', {}, e || ''); };
 const out = (u, t) => $('a', { href: safe(u), target: '_blank', rel: 'noopener noreferrer' }, t);
 function diff(a, b) { const x = a.split(/(\s+)/), y = b.split(/(\s+)/); let i = 0, j = 0; while (i < x.length && i < y.length && x[i] === y[i]) i++; while (j < x.length - i && j < y.length - i && x.at(-1 - j) === y.at(-1 - j)) j++; const m = (z) => z.slice(i, z.length - j).join(''); return [x.slice(0, i).join(''), m(x) && $('del', {}, m(x)), ' ', m(y) && $('ins', {}, m(y)), x.slice(x.length - j).join('')]; }
-const ADMIN_PAGES = ['dash', 'articles', 'queue', 'sources', 'points', 'reports', 'inquiries', 'audit', 'users'];
-const ADMIN_MENU = [['dash', '대시보드'], ['articles', '기사'], ['queue', '검토 큐'], ['sources', '출처'], ['points', '포인트'], ['reports', '신고'], ['inquiries', 'LLM 문의'], ['audit', '감사 로그'], ['users', '구성원·설정']];
+const ADMIN_PAGES = ['dash', 'articles', 'queue', 'sources', 'points', 'reports', 'inquiries', 'labkeys', 'audit', 'users'];
+const ADMIN_MENU = [['dash', '대시보드'], ['articles', '기사'], ['queue', '검토 큐'], ['sources', '출처'], ['points', '포인트'], ['reports', '신고'], ['inquiries', 'LLM 문의'], ['labkeys', 'Lab 시험 키'], ['audit', '감사 로그'], ['users', '구성원·설정']];
 const ROLE = { contributor: '기여자', reviewer: '검토자', admin: '관리자' }, LANGNAME = { ko: '한국어', en: '영어', zh: '중국어' };
 const CAT = { privacy: '사생활', defamation: '명예훼손', copyright: '저작권', abuse: '어뷰징', other: '기타' };
 const PRODUCT = { k_culture_feed: 'K-컬처 검증 피드', news_grounding: '뉴스 그라운딩 API', multilingual: '다국어 정본', evaluation: '평가 서비스', other: '기타' };
 const qf = { status: '', lang: '', severity: '', source: '', text: '' };
 const iqf = { status: '', product: '', lang: '', q: '' };
 const INQ_STATUS = { new: ['신규', 'amber'], contacted: ['연락됨', 'blue'], closed: ['종료', 'green'] };
+const LAB_SCOPES = { 'feed:read': '피드 조회 (검색·엔터티·문장·기사)', 'usage:read': '계정·사용량 조회', 'keys:manage': '자기 키 목록·해지' };
+const KEY_STATUS = { active: ['사용 중', 'green'], expiring: ['곧 만료', 'amber'], expired: ['만료', ''], revoked: ['해지', 'red'] };
+let labSecret = null; // 방금 발급한 키. 서버는 해시만 저장하므로 화면을 떠나면 다시 볼 수 없다.
 let aui = null, pub = null, rv = null;
 
 const V = {
@@ -172,6 +175,35 @@ const V = {
       $('div', { class: 'two' }, $('div', {}, card('구성원', table(['번호', '활동명', '역할', '실험 그룹', '상태', '제안/승인', '작업'], us.map(u => [`U-${u.id}`, u.handle, ROLE[u.role] ?? u.role, u.cohort === 'control' ? '대조' : '포인트', tag(u.status === 'active' ? '활성' : '정지', u.status === 'active' ? 'green' : 'red'), `${u.suggestions}/${u.approved}`, u.status === 'active' && me && u.id !== me.id ? (() => { const r = $('input', { type: 'text', placeholder: '정지 사유' }); return $('div', { class: 'row' }, r, $('button', { class: 'btn danger', onclick: act(async () => { if (!r.value.trim()) throw new Error('사유가 필요합니다.'); await api(`/api/admin/users/${u.id}/suspend`, { reason: r.value }); }, '이용을 정지했습니다.') }, '정지')); })() : '-']))),
         card('LLM 고객사 문의', inq.length ? $('ul', { class: 'hist' }, inq.map(x => $('li', {}, tag(PRODUCT[x.product] ?? x.product, 'blue'), ' ', tag((x.lang || '').toUpperCase()), ` ${x.company} · ${x.name}`, $('br'), emailLink(x.email), $('br'), x.message, $('br'), $('span', { class: 'sub' }, time(x.created_at))))) : $('p', {}, '접수된 LLM 고객사 문의가 없습니다. 고객사 페이지는 /LLMLab 입니다.'))),
         $('div', {}, card('포인트·기여 정책', table(['항목', '값'], Object.entries(set.policy).map(([k, v]) => [P[k] ?? k, v]))), card('업적 배지', table(['배지', '조건'], set.badges.map(b => [b.label, `${b.unit} ${b.goal}`]))), card('결정이 필요한 사항', $('ul', { class: 'hist' }, ['원문 이용 범위와 첫 시험에 쓸 출처', '참여 연령 (첫 실험 성인 권장)', '포인트 지급 값과 하루·월 상한', 'KPI 목표와 중단 기준', '신고된 글을 긴급 비공개할 담당자'].map(t => $('li', {}, t)))), card('고객사 페이지', $('p', { class: 'sub' }, 'LLM 사업자용 데이터 공급 안내 페이지입니다. 한국어, English, 中文를 지원하며 모바일과 웹뷰에서 열립니다.'), $('a', { class: 'btn', href: '/LLMLab', target: '_blank', rel: 'noopener', style: 'text-decoration:none' }, 'LLM 고객사 페이지 열기'))))];
+  },
+  async labkeys() {
+    const { keys } = await api('/api/admin/lab/keys');
+    const customer = $('input', { type: 'text', name: 'customer', maxlength: 80, required: true, placeholder: '예: 예시 LLM 주식회사', autocomplete: 'off' });
+    const label = $('input', { type: 'text', name: 'label', maxlength: 80, placeholder: '예: 연동 시험용', autocomplete: 'off' });
+    const days = $('select', { name: 'expires_in_days' }, [[30, '30일'], [90, '90일'], [180, '180일'], [365, '365일']].map(([v, l]) => $('option', { value: v, selected: v === 90 }, l)));
+    const boxes = Object.entries(LAB_SCOPES).map(([v, l]) => { const c = $('input', { type: 'checkbox', name: 'scope', value: v, checked: v !== 'keys:manage' }); return $('label', { class: 'check' }, c, ' ', $('code', {}, v), ' ', l); });
+    const issue = act(async () => {
+      const scopes = boxes.map(l => l.querySelector('input')).filter(c => c.checked).map(c => c.value);
+      const r = await api('/api/admin/lab/keys', { customer: customer.value.trim(), label: label.value.trim() || '기본 키', scopes, expires_in_days: Number(days.value), environment: 'test' });
+      labSecret = r; return r;
+    }, r => `시험 키 ${r.id}를 발급했습니다. 아래에 한 번만 표시됩니다.`);
+    const secretCard = labSecret && card('방금 발급한 시험 키 (지금만 보입니다)',
+      $('p', { class: 'sub' }, `${labSecret.customer.name} · ${labSecret.label} · 만료 ${time(labSecret.expires_at)}. 서버에는 해시만 저장하므로 이 화면을 떠나면 다시 볼 수 없습니다. 고객사에 안전한 경로로 전달하세요.`),
+      $('pre', { class: 'secret' }, $('code', {}, labSecret.secret)),
+      $('div', { class: 'row' },
+        $('button', { class: 'btn main', onclick: async e => { try { await navigator.clipboard.writeText(labSecret.secret); say('키를 복사했습니다.'); } catch { say('복사하지 못했습니다. 직접 선택해 복사해 주세요.'); } e.preventDefault(); } }, '복사'),
+        $('button', { class: 'btn', onclick: () => { labSecret = null; draw(); } }, '닫기'),
+        $('a', { href: '/LLMLab/sandbox', target: '_blank', rel: 'noopener noreferrer' }, '모의 시험 페이지에서 바로 써 보기')));
+    const rows = keys.map(k => { const st = KEY_STATUS[k.status] ?? [k.status, '']; return [
+      $('code', {}, k.id), k.customer.name, k.label, $('code', {}, k.prefix + '…'), k.scopes.join(', '), tag(st[0], st[1]), time(k.expires_at), k.last_used_at ? time(k.last_used_at) : '없음',
+      k.status === 'revoked' ? '' : $('button', { class: 'btn', onclick: act(() => { if (!confirm(`${k.customer.name}의 키 ${k.id}를 지금 해지할까요? 되돌릴 수 없습니다.`)) throw new Error('해지를 취소했습니다.'); return api(`/api/admin/lab/keys/${k.id}/revoke`, {}); }, `키 ${k.id}를 해지했습니다.`) }, '해지')]; });
+    return [$('div', { class: 'head' }, $('div', {}, $('h1', {}, 'LLM Lab 시험 키'), $('p', {}, '고객사가 /api/v1 연동을 미리 시험할 수 있는 anh_test_ 키를 발급합니다. 시험 키는 가상 데이터만 돌려주고 과금하지 않습니다. 실데이터 키는 아직 발급하지 않습니다.'))),
+      secretCard,
+      card('시험 키 발급', $('form', { class: 'form', onsubmit: e => { e.preventDefault(); issue(e); } },
+        $('div', { class: 'row' }, field('고객사 이름 (같은 이름이면 같은 고객사로 묶입니다)', customer), field('키 라벨', label), field('유효 기간', days)),
+        $('div', { class: 'row' }, boxes),
+        $('button', { class: 'btn main', type: 'submit' }, '시험 키 발급'))),
+      card('발급된 키', table(['키 ID', '고객사', '라벨', '앞부분', '권한', '상태', '만료', '마지막 사용', ''], rows))];
   },
   async inquiries() {
     const qs = new URLSearchParams();

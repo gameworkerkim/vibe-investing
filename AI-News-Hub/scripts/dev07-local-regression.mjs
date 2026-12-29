@@ -101,7 +101,7 @@ async function main() {
     db = new DatabaseSync(dbPath);
     db.exec('PRAGMA busy_timeout=8000');
     const migrations = db.prepare('SELECT name FROM d1_migrations ORDER BY name').all().map(r => r.name);
-    check(migrations.includes('0001_init.sql') && migrations.includes('0002_worker_tx.sql'), 'D1 local migrations 0001→0002 applied', JSON.stringify(migrations));
+    check(migrations.includes('0001_init.sql') && migrations.includes('0002_worker_tx.sql') && migrations.includes('0003_lab_keys.sql'), 'D1 local migrations 0001→0003 applied', JSON.stringify(migrations));
     check(db.prepare("SELECT count(*) n FROM sqlite_master WHERE name IN ('_tx_assert','uq_audit_prev')").get().n === 2, 'D1 local has _tx_assert and uq_audit_prev');
 
     mock = spawn(process.execPath, [path.join(root, 'scripts', 'dev07-mock-supabase.mjs')], { cwd: work, env: { ...process.env, MOCK_PORT: String(mockPort), MOCK_PUBLISHABLE_KEY: MOCK_PUBLISHABLE, MOCK_SECRET_KEY: MOCK_SECRET }, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
@@ -166,6 +166,37 @@ async function main() {
     check(badCode.status === 401 && badCode.json?.error?.code === 'MFA_INVALID', 'MFA mock: invalid TOTP code rejected');
     const admin = await adminLogin();
     check((await call('/api/admin/audit', { token: admin.token })).json?.check?.ok === true, 'MFA mock: AAL2 admin token allowed');
+
+    // Lab test environment: admin issues a test key, the key reads the fixture, the sandbox page is served.
+    const noKey = await call('/api/v1/account'); check(noKey.status === 401 && noKey.json?.error?.code === 'UNAUTHORIZED' && /^req_/.test(noKey.json?.error?.request_id ?? ''), 'Lab: no key → 401 with request_id');
+    const issued = await call('/api/admin/lab/keys', { method: 'POST', token: admin.token, body: { customer: 'dev07 고객', label: '회귀', scopes: ['feed:read', 'usage:read'], expires_in_days: 30, environment: 'test' } });
+    check(issued.status === 200 && /^anh_test_[A-Za-z0-9_-]{43}$/.test(issued.json?.secret ?? '') && issued.json?.customer?.name === 'dev07 고객', 'Lab: admin issues a test key', JSON.stringify(issued.json).slice(0, 200));
+    const liveKey = await call('/api/admin/lab/keys', { method: 'POST', token: admin.token, body: { customer: 'dev07 고객', label: 'x', scopes: ['feed:read'], environment: 'live' } });
+    check(liveKey.status === 400, 'Lab: live keys cannot be issued yet');
+    const labKey = issued.json.secret, bearer = { authorization: `Bearer ${labKey}` };
+    const search = await call('/api/v1/search', { method: 'POST', headers: bearer, body: { query: '노바라인 공연 도시' } });
+    check(search.status === 200 && search.json?.data?.[0]?.claim?.id === 'clm_501' && search.headers.get('x-request-id')?.startsWith('req_'), 'Lab: search answers the fixture to a test key', JSON.stringify(search.json).slice(0, 200));
+    const gone = await call('/api/v1/claims/clm_377', { headers: bearer });
+    check(gone.status === 410 && gone.json?.tombstone?.required_action === 'delete_copies', 'Lab: withdrawn claim → 410 delete_copies');
+    const noScope = await call('/api/v1/keys', { headers: bearer });
+    check(noScope.status === 403 && noScope.json?.error?.code === 'INSUFFICIENT_SCOPE', 'Lab: scope enforced');
+    check((await call(`/api/v1/account?key=${labKey}`)).status === 401, 'Lab: key in URL rejected');
+    const usage = await call('/api/v1/usage?month=' + new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 7), { headers: bearer });
+    check(usage.status === 200 && usage.json?.totals?.billable_queries === 0 && usage.json?.totals?.unbilled_requests >= 1, 'Lab: usage counts test requests as unbilled', JSON.stringify(usage.json?.totals));
+    const keyRows = db.prepare('SELECT key_hash, prefix FROM lab_api_keys').all();
+    check(keyRows.length === 1 && keyRows[0].key_hash.length === 64 && !JSON.stringify(keyRows).includes(labKey) && !JSON.stringify(db.prepare('SELECT detail FROM audit_log').all()).includes(labKey), 'Lab: only the hash is stored, no row contains the secret');
+    const listed = await call('/api/admin/lab/keys', { token: admin.token });
+    check(listed.status === 200 && listed.json?.keys?.length === 1 && !('secret' in listed.json.keys[0]), 'Lab: admin list hides secrets');
+    const revoked = await call(`/api/admin/lab/keys/${issued.json.id}/revoke`, { method: 'POST', token: admin.token, body: {} });
+    check(revoked.status === 200 && revoked.json?.status === 'revoked' && (await call('/api/v1/account', { headers: bearer })).status === 401, 'Lab: revoked key → 401 at once');
+    check((await call('/api/admin/lab/keys', { token: preAdmin.json.token })).status === 403, 'Lab: AAL1 admin cannot issue keys');
+    const legacy = await call('/api/v1/claims');
+    check(legacy.status === 200 && Array.isArray(legacy.json) && legacy.headers.get('deprecation') === 'true', 'Lab: legacy /api/v1/claims still answers with Deprecation header');
+    const sandbox = await call('/LLMLab/sandbox'); check(sandbox.status === 200 && sandbox.text.includes('lab-sandbox.js'), 'Workers runtime: /LLMLab/sandbox page served');
+    const sandboxZh = await call('/LLMLab/sandbox/zh'); check(sandboxZh.status === 200, 'Workers runtime: /LLMLab/sandbox/zh served');
+    const robots = await call('/robots.txt'); check(robots.status === 200 && robots.text.includes('Sitemap:'), 'Workers runtime: /robots.txt served');
+    const sitemap = await call('/sitemap.xml'); check(sitemap.status === 200 && sitemap.text.includes('/LLMLab/sandbox'), 'Workers runtime: /sitemap.xml served');
+    const llms = await call('/LLMLab/docs/llms.txt'); check(llms.status === 200 && llms.text.includes('anh_test_'), 'Workers runtime: llms.txt describes the test environment');
     const weakEnroll = await call('/api/auth/mfa/enroll', { method: 'POST', token: admin.aal1, body: {} });
     check(weakEnroll.status === 403 && weakEnroll.json?.error?.code === 'MFA_MANAGEMENT_REQUIRES_AAL2', 'MFA management: AAL1 cannot enroll new factor');
     const weakFactors = await call('/api/auth/mfa/factors', { token: admin.aal1 });

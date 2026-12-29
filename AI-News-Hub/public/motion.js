@@ -92,4 +92,5 @@ export function rememberLang(lang) {
   document.querySelectorAll('#lang [data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
   document.querySelectorAll('[data-docs]').forEach(a => { a.href = lang === 'ko' ? '/LLMLab/docs' : `/LLMLab/docs/${lang}`; });
   for (const k of ['terms', 'privacy']) document.querySelectorAll(`[data-${k}]`).forEach(a => { a.href = lang === 'ko' ? `/${k}` : `/${k}/${lang}`; });
+  document.querySelectorAll('[data-sandbox]').forEach(a => { a.href = lang === 'ko' ? '/LLMLab/sandbox' : `/LLMLab/sandbox/${lang}`; });
 }

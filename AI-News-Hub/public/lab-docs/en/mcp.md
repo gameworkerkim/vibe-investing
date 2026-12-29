@@ -1,6 +1,6 @@
 # MCP server specification
 
-> **This is a draft specification. These features are not available yet.** You cannot call the API, MCP server or webhooks described here, and no keys are issued. Details can change before release. The artist and addresses in the examples are fictional. Specification version 0.1.0-draft, 30 December 2026.
+> **You can call this now with a test key.** The search, entity, claim, article, account, usage and key addresses answer anh_test_ test keys with fictional data and are never billed. Live keys, the change log, snapshots, webhooks and MCP open phase by phase and are marked here as they open. The artist and addresses in the examples are fictional. Specification version 0.2.0, 30 December 2026. Try it in the API sandbox: https://ainews.vibequant.cc/LLMLab/sandbox/en
 
 A read-only MCP server that lets AI agents search checked claims and read changes as tools.
 
@@ -246,7 +246,7 @@ A successful response:
       "io.modelcontextprotocol/serverInfo": {
         "name": "ainews-hub",
         "title": "AI-News-Hub Lab Server",
-        "version": "0.1.0-draft"
+        "version": "0.2.0"
       }
     }
   }
@@ -274,7 +274,7 @@ The response when a withdrawn claim is read:
       "io.modelcontextprotocol/serverInfo": {
         "name": "ainews-hub",
         "title": "AI-News-Hub Lab Server",
-        "version": "0.1.0-draft"
+        "version": "0.2.0"
       }
     }
   }
@@ -314,7 +314,7 @@ An error inside a tool, such as a bad argument or too many requests, comes back 
       "io.modelcontextprotocol/serverInfo": {
         "name": "ainews-hub",
         "title": "AI-News-Hub Lab Server",
-        "version": "0.1.0-draft"
+        "version": "0.2.0"
       }
     }
   }

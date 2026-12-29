@@ -4,7 +4,7 @@ nav: API
 ---
 ## Basic rules {#basics}
 
-The base address is `https://ainews.vibequant.cc/api/v1`. Only the sample, `GET /claims`, answers there today.
+The base address is `https://ainews.vibequant.cc/api/v1`. The sample `GET /claims` answers without a key, and the lookup and account addresses answer `anh_test_` test keys today. You can send requests from your browser in the [API sandbox](page:sandbox).
 
 - HTTPS and JSON only. Times are in UTC, in RFC 3339 format.
 - Send the key in the `Authorization` header. The API is for server-to-server calls and cannot be called from a browser (no CORS).

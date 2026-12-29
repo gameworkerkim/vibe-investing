@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { Db, type Row } from './db.ts';
-import { DOC_ROUTES } from './lab_docs_routes.ts';
+import { DOC_ROUTES, SANDBOX_ROUTES } from './lab_docs_routes.ts';
 import { AppError, Service, TYPES, type User } from './service.ts';
 
 const pub = new URL('../public/', import.meta.url);
@@ -13,8 +13,9 @@ const STATIC: Record<string, [string, string]> = {
   '/terms': ['terms.html', 'text/html'], '/terms/en': ['terms-en.html', 'text/html'], '/terms/zh': ['terms-zh.html', 'text/html'], '/terms.css': ['terms.css', 'text/css'],
   '/privacy': ['privacy.html', 'text/html'], '/privacy/en': ['privacy-en.html', 'text/html'], '/privacy/zh': ['privacy-zh.html', 'text/html'],
   '/motion.js': ['motion.js', 'text/javascript'], '/teaser-i18n.js': ['teaser-i18n.js', 'text/javascript'],
+  '/robots.txt': ['robots.txt', 'text/plain'], '/sitemap.xml': ['sitemap.xml', 'application/xml'],
   '/flag-kr.svg': ['flag-kr.svg', 'image/svg+xml'], '/flag-us.svg': ['flag-us.svg', 'image/svg+xml'], '/flag-cn.svg': ['flag-cn.svg', 'image/svg+xml'],
-  ...Object.fromEntries(Object.entries(DOC_ROUTES).map(([path, { file, type }]) => [path, [file, type]])),
+  ...Object.fromEntries([...Object.entries(DOC_ROUTES), ...Object.entries(SANDBOX_ROUTES)].map(([path, { file, type }]) => [path, [file, type]])),
 };
 async function body(req: IncomingMessage): Promise<Row> {
   if (!/^application\/json\b/.test(req.headers['content-type'] ?? '')) throw new AppError(415, 'JSON_ONLY', 'JSON 형식만 받을 수 있습니다.');

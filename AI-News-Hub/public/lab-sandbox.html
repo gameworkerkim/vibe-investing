@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080b1c">
+<title>API 모의 시험 · AI News Hub LLM Lab</title>
+<meta name="description" content="시험 키(anh_test_)로 AI News Hub LLM Lab API(/api/v1)를 브라우저에서 바로 호출해 보는 페이지입니다. 응답은 가상 데이터이며 과금되지 않습니다.">
+<link rel="canonical" href="https://ainews.vibequant.cc/LLMLab/sandbox">
+<link rel="alternate" hreflang="ko" href="https://ainews.vibequant.cc/LLMLab/sandbox">
+<link rel="alternate" hreflang="en" href="https://ainews.vibequant.cc/LLMLab/sandbox/en">
+<link rel="alternate" hreflang="zh-CN" href="https://ainews.vibequant.cc/LLMLab/sandbox/zh">
+<link rel="alternate" hreflang="x-default" href="https://ainews.vibequant.cc/LLMLab/sandbox/en">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AI News Hub">
+<meta property="og:title" content="API 모의 시험 · AI News Hub LLM Lab">
+<meta property="og:description" content="시험 키로 LLM Lab API를 바로 호출해 보는 페이지입니다. 응답은 가상 데이터이며 과금되지 않습니다.">
+<meta property="og:url" content="https://ainews.vibequant.cc/LLMLab/sandbox">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="/terms.css">
+<link rel="stylesheet" href="/lab-docs.css">
+<link rel="stylesheet" href="/lab-sandbox.css">
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">본문으로 이동</a>
+<header><div class="wrap bar"><a class="brand" href="/">AI News Hub</a><nav><a data-lab href="/LLMLab">LLM Lab</a><a data-docs href="/LLMLab/docs" data-i18n="nav-docs">연동 문서</a></nav><div id="lang"><button type="button" data-lang="ko" aria-label="한국어" title="한국어"><img src="/flag-kr.svg" alt="" width="27" height="18"></button><button type="button" data-lang="en" aria-label="English" title="English"><img src="/flag-us.svg" alt="" width="27" height="18"></button><button type="button" data-lang="zh" aria-label="中文" title="中文"><img src="/flag-cn.svg" alt="" width="27" height="18"></button></div></div></header>
+<div class="docbar"><div class="wrap"><nav aria-label="LLM Lab"><a data-docs href="/LLMLab/docs" data-i18n="tab-docs">연동 문서</a><a href="/LLMLab/sandbox" aria-current="page" data-i18n="tab-sandbox">API 모의 시험</a></nav><span class="badge badge-test" data-i18n="badge">시험 환경 · 가상 데이터</span></div></div>
+<main id="main" class="wrap">
+<h1 data-i18n="title">API 모의 시험</h1>
+<p class="lead" data-i18n="lead">시험 키로 /api/v1을 실제 서버에 호출해 봅니다. 응답은 가상의 그룹 NOVALINE 데이터이며, 정정·근거 충돌·철회·공급 중단이 모두 들어 있어 클라이언트의 모든 경로를 미리 확인할 수 있습니다. 시험 키 호출은 과금하지 않습니다.</p>
+<section class="panel" id="keypanel">
+  <h2 data-i18n="key-title">1. 시험 키</h2>
+  <p class="small" data-i18n="key-note">키는 이 탭의 세션 저장소에만 두고, 이 사이트의 /api/v1 호출에만 보냅니다. 탭을 닫으면 지워집니다. 시험 키는 LLM Lab 문의로 요청하면 발급해 드립니다.</p>
+  <form id="keyform" class="row keyrow">
+    <label for="key" data-i18n="key-label">시험 키</label>
+    <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="anh_test_…" aria-describedby="keystate">
+    <button type="button" id="toggle" class="btn" data-i18n="show">보기</button>
+    <button type="submit" class="btn main" data-i18n="save">저장</button>
+    <button type="button" id="forget" class="btn" data-i18n="forget">지우기</button>
+  </form>
+  <p id="keystate" class="small state" aria-live="polite"></p>
+</section>
+<section class="panel">
+  <h2 data-i18n="preset-title">2. 요청 고르기</h2>
+  <p class="small" data-i18n="preset-note">자주 쓰는 요청을 골라 보내거나, 아래에서 경로와 본문을 직접 고쳐 보내십시오.</p>
+  <div id="presets" class="presets" role="list"></div>
+  <form id="req" class="reqform">
+    <div class="row">
+      <label class="sr" for="method" data-i18n="method">메서드</label>
+      <select id="method"><option>GET</option><option>POST</option><option>DELETE</option></select>
+      <span class="base">/api/v1</span>
+      <label class="sr" for="path" data-i18n="path">경로</label>
+      <input id="path" value="/search" spellcheck="false" autocomplete="off">
+      <button class="btn main" type="submit" id="send" data-i18n="send">보내기</button>
+    </div>
+    <label for="body" data-i18n="body-label">요청 본문 (POST일 때만 보냅니다)</label>
+    <textarea id="body" rows="4" spellcheck="false"></textarea>
+  </form>
+</section>
+<section class="panel">
+  <h2 data-i18n="resp-title">3. 응답</h2>
+  <p id="status" class="status" aria-live="polite" data-i18n="resp-empty">아직 보낸 요청이 없습니다.</p>
+  <pre id="out" tabindex="0"><code></code></pre>
+  <h3 data-i18n="curl-title">같은 요청을 터미널에서</h3>
+  <pre tabindex="0"><code id="curl"></code></pre>
+</section>
+<section class="panel">
+  <h2 data-i18n="next-title">다음 단계</h2>
+  <ul>
+    <li data-i18n="next-1">응답 형식은 연동 문서의 데이터 형식 페이지와 OpenAPI 파일에 있습니다. 모르는 필드는 무시하십시오.</li>
+    <li data-i18n="next-2">410 응답의 tombstone.required_action을 따르는 코드를 먼저 만드십시오. 공급 중단은 사본 삭제, 철회는 사용 중지입니다.</li>
+    <li data-i18n="next-3">실데이터 키, 변경 기록, 스냅샷, 웹훅, MCP는 단계별로 열립니다. 열리는 대로 연동 문서에 표시합니다.</li>
+  </ul>
+  <p><a data-docs href="/LLMLab/docs" data-i18n="link-docs">연동 문서 보기</a> · <a data-lab href="/LLMLab#contact" data-i18n="link-contact">시험 키 요청하기</a></p>
+</section>
+</main>
+<footer><div class="wrap"><span data-i18n="footer">운영 주체 베타랩스 (Betalabs Inc.)</span> · <a data-terms href="/terms" data-i18n="terms">데이터 이용약관</a> · <a data-privacy href="/privacy" data-i18n="privacy">개인정보 처리방침</a></div></footer>
+<script type="module" src="/lab-sandbox.js"></script>
+</body>
+</html>

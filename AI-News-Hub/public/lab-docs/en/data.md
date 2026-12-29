@@ -1,6 +1,6 @@
 # Data types
 
-> **This is a draft specification. These features are not available yet.** You cannot call the API, MCP server or webhooks described here, and no keys are issued. Details can change before release. The artist and addresses in the examples are fictional. Specification version 0.1.0-draft, 30 December 2026.
+> **You can call this now with a test key.** The search, entity, claim, article, account, usage and key addresses answer anh_test_ test keys with fictional data and are never billed. Live keys, the change log, snapshots, webhooks and MCP open phase by phase and are marked here as they open. The artist and addresses in the examples are fictional. Specification version 0.2.0, 30 December 2026. Try it in the API sandbox: https://ainews.vibequant.cc/LLMLab/sandbox/en
 
 Objects and fields shared by the API, webhooks and MCP. Generated from the OpenAPI file.
 

@@ -1,6 +1,6 @@
 # API 规范
 
-> **本文为规范草案，所述功能尚未提供。** 文中的 API、MCP 服务器与 Webhook 目前均无法调用，也不签发密钥。正式发布前内容可能变动。示例中的艺人与地址均为虚构。 规范版本 0.1.0-draft，2026年12月30日.
+> **现在即可用测试密钥调用。** 检索、实体、句子、文章、账户、用量与密钥地址可用 anh_test_ 测试密钥调用，返回虚构数据且不计费。正式数据密钥、变更记录、快照、Webhook 与 MCP 将按开发阶段依次开放，并在此标明。示例中的艺人与地址均为虚构。 规范版本 0.2.0，2026年12月30日. 在 API 模拟测试中发送: https://ainews.vibequant.cc/LLMLab/sandbox/zh
 
 用于检索已核实句子、跟进变更、获取快照与用量的 REST API。
 
@@ -8,7 +8,7 @@
 
 ## 基本规则
 
-基础地址为 `https://ainews.vibequant.cc/api/v1`。目前该地址下仅有样例 `GET /claims` 可以响应。
+基础地址为 `https://ainews.vibequant.cc/api/v1`。样例 `GET /claims` 无需密钥，查询与账户地址现在可用 `anh_test_` 测试密钥调用。可在 [API 模拟测试](https://ainews.vibequant.cc/LLMLab/sandbox/zh)页面从浏览器发送请求。
 
 - 仅使用 HTTPS 与 JSON。时间为 UTC，采用 RFC 3339 格式。
 - 密钥通过 `Authorization` 请求头发送。仅供服务器之间调用，不能从浏览器调用（不支持 CORS）。
@@ -35,13 +35,13 @@ Content-Type: application/json
 | 方法与路径 | 用途 | 所需权限 | 计量 | 开发阶段 |
 | --- | --- | --- | --- | --- |
 | [`GET /claims`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-listSampleClaims) | 公开样例句子列表（现有行为） | 无需认证 | 不计量 | 现已存在 |
-| [`POST /search`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-searchFeed) | 在回答时检索实体与句子 | `feed:read` | 1 次查询 | 1 |
-| [`GET /entities`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-listEntities) | 按名称或别名查找实体 | `feed:read` | 1 次查询 | 1 |
-| [`GET /entities/{entity_id}`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-getEntity) | 获取单个实体 | `feed:read` | 1 次查询 | 1 |
-| [`GET /entities/{entity_id}/claims`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-listEntityClaims) | 列出某实体的现行句子 | `feed:read` | 1 次查询 | 1 |
-| [`GET /claims/{claim_id}`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-getClaim) | 获取句子的现行版本 | `feed:read` | 1 次查询 | 1 |
-| [`GET /claims/{claim_id}/versions`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-listClaimVersions) | 获取句子的版本与更正历史 | `feed:read` | 1 次查询 | 1 |
-| [`GET /articles/{article_id}`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-getArticle) | 获取 AI-News-Hub 文章及其句子 | `feed:read` | 1 次查询 | 1 |
+| [`POST /search`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-searchFeed) | 在回答时检索实体与句子 | `feed:read` | 1 次查询 | 1 · 测试密钥可用 |
+| [`GET /entities`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-listEntities) | 按名称或别名查找实体 | `feed:read` | 1 次查询 | 1 · 测试密钥可用 |
+| [`GET /entities/{entity_id}`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-getEntity) | 获取单个实体 | `feed:read` | 1 次查询 | 1 · 测试密钥可用 |
+| [`GET /entities/{entity_id}/claims`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-listEntityClaims) | 列出某实体的现行句子 | `feed:read` | 1 次查询 | 1 · 测试密钥可用 |
+| [`GET /claims/{claim_id}`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-getClaim) | 获取句子的现行版本 | `feed:read` | 1 次查询 | 1 · 测试密钥可用 |
+| [`GET /claims/{claim_id}/versions`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-listClaimVersions) | 获取句子的版本与更正历史 | `feed:read` | 1 次查询 | 1 · 测试密钥可用 |
+| [`GET /articles/{article_id}`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-getArticle) | 获取 AI-News-Hub 文章及其句子 | `feed:read` | 1 次查询 | 1 · 测试密钥可用 |
 | [`GET /changes`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-listChanges) | 读取指定序号之后的变更记录 | `changes:read` | 不计量 | 2 |
 | [`GET /snapshots`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-listSnapshots) | 列出可用的每日快照 | `snapshots:read` | 不计量 | 2 |
 | [`GET /snapshots/{date}`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-getSnapshot) | 获取快照清单（manifest） | `snapshots:read` | 不计量 | 2 |
@@ -58,12 +58,12 @@ Content-Type: application/json
 | [`POST /webhooks/{endpoint_id}/test`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-sendTestWebhook) | 向已验证的接收地址发送 `endpoint.test` 事件 | `webhooks:manage` | 不计量 | 3 |
 | [`GET /webhooks/{endpoint_id}/deliveries`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-listWebhookDeliveries) | 读取投递记录 | `webhooks:manage` | 不计量 | 3 |
 | [`POST /webhooks/{endpoint_id}/redeliver`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-redeliverWebhooks) | 重新发送消息 | `webhooks:manage` | 不计量 | 3 |
-| [`GET /account`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-getAccount) | 获取当前密钥的档位、权限、包含量与限制 | `usage:read` | 不计量 | 1 |
-| [`GET /usage`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-getUsage) | 获取计费月的用量 | `usage:read` | 不计量 | 1 |
+| [`GET /account`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-getAccount) | 获取当前密钥的档位、权限、包含量与限制 | `usage:read` | 不计量 | 1 · 测试密钥可用 |
+| [`GET /usage`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-getUsage) | 获取计费月的用量 | `usage:read` | 不计量 | 1 · 测试密钥可用 |
 | [`GET /usage/logs/{date}`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-downloadUsageLog) | 下载某个韩国日期的请求记录 | `usage:read` | 不计量 | 1 |
-| [`GET /keys`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-listKeys) | 列出 API 密钥（不含密钥值） | `keys:manage` | 不计量 | 1 |
+| [`GET /keys`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-listKeys) | 列出 API 密钥（不含密钥值） | `keys:manage` | 不计量 | 1 · 测试密钥可用 |
 | [`POST /keys/{key_id}/rotate`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-rotateKey) | 签发替换密钥 | `keys:manage` | 不计量 | 1 |
-| [`DELETE /keys/{key_id}`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-revokeKey) | 立即吊销密钥 | `keys:manage` | 不计量 | 1 |
+| [`DELETE /keys/{key_id}`](https://ainews.vibequant.cc/LLMLab/docs/api/zh.md#op-revokeKey) | 立即吊销密钥 | `keys:manage` | 不计量 | 1 · 测试密钥可用 |
 
 各开发阶段的含义见[概览](https://ainews.vibequant.cc/LLMLab/docs/zh.md#status)。
 
@@ -208,7 +208,7 @@ K-Culture 验证数据源的实体、句子与文章。
 
 - 所需权限: `feed:read`
 - 计量: 1 次查询
-- 开发阶段: 1
+- 开发阶段: 1 · 测试密钥可用
 
 #### 请求正文
 
@@ -351,7 +351,7 @@ K-Culture 验证数据源的实体、句子与文章。
 
 - 所需权限: `feed:read`
 - 计量: 1 次查询
-- 开发阶段: 1
+- 开发阶段: 1 · 测试密钥可用
 
 #### 参数
 
@@ -431,7 +431,7 @@ K-Culture 验证数据源的实体、句子与文章。
 
 - 所需权限: `feed:read`
 - 计量: 1 次查询
-- 开发阶段: 1
+- 开发阶段: 1 · 测试密钥可用
 
 #### 参数
 
@@ -503,7 +503,7 @@ K-Culture 验证数据源的实体、句子与文章。
 
 - 所需权限: `feed:read`
 - 计量: 1 次查询
-- 开发阶段: 1
+- 开发阶段: 1 · 测试密钥可用
 
 #### 参数
 
@@ -635,7 +635,7 @@ K-Culture 验证数据源的实体、句子与文章。
 
 - 所需权限: `feed:read`
 - 计量: 1 次查询
-- 开发阶段: 1
+- 开发阶段: 1 · 测试密钥可用
 
 #### 参数
 
@@ -758,7 +758,7 @@ K-Culture 验证数据源的实体、句子与文章。
 
 - 所需权限: `feed:read`
 - 计量: 1 次查询
-- 开发阶段: 1
+- 开发阶段: 1 · 测试密钥可用
 
 #### 参数
 
@@ -816,7 +816,7 @@ K-Culture 验证数据源的实体、句子与文章。
 
 - 所需权限: `feed:read`
 - 计量: 1 次查询
-- 开发阶段: 1
+- 开发阶段: 1 · 测试密钥可用
 
 #### 参数
 
@@ -1971,7 +1971,7 @@ K-Culture 验证数据源的实体、句子与文章。
 
 - 所需权限: `usage:read`
 - 计量: 不计量
-- 开发阶段: 1
+- 开发阶段: 1 · 测试密钥可用
 
 #### 响应
 
@@ -2034,7 +2034,7 @@ K-Culture 验证数据源的实体、句子与文章。
 
 - 所需权限: `usage:read`
 - 计量: 不计量
-- 开发阶段: 1
+- 开发阶段: 1 · 测试密钥可用
 
 #### 参数
 
@@ -2120,7 +2120,7 @@ K-Culture 验证数据源的实体、句子与文章。
 
 - 所需权限: `keys:manage`
 - 计量: 不计量
-- 开发阶段: 1
+- 开发阶段: 1 · 测试密钥可用
 
 #### 响应
 
@@ -2237,7 +2237,7 @@ K-Culture 验证数据源的实体、句子与文章。
 
 - 所需权限: `keys:manage`
 - 计量: 不计量
-- 开发阶段: 1
+- 开发阶段: 1 · 测试密钥可用
 
 #### 参数
 

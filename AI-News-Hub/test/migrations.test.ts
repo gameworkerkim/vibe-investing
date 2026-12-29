@@ -11,7 +11,7 @@ test('D1 마이그레이션: 스키마, 인덱스, 추가 전용 트리거, 로�
   db.exec('PRAGMA foreign_keys=ON');
   db.exec(migration);
   const tables = (db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all() as { name: string }[]).map(r => r.name);
-  for (const t of ['users', 'sources', 'articles', 'claims', 'article_versions', 'suggestions', 'evidence', 'appeals', 'reports', 'point_ledger', 'notifications', 'events', 'audit_log', 'partner_inquiries']) assert.ok(tables.includes(t), t);
+  for (const t of ['users', 'sources', 'articles', 'claims', 'article_versions', 'suggestions', 'evidence', 'appeals', 'reports', 'point_ledger', 'notifications', 'events', 'audit_log', 'partner_inquiries', 'lab_customers', 'lab_api_keys', 'lab_usage_daily']) assert.ok(tables.includes(t), t);
   assert.ok(!tables.includes('local_credentials'));
   assert.ok(!tables.includes('sessions'));
   const cols = (db.prepare('PRAGMA table_info(users)').all() as { name: string }[]).map(r => r.name);
@@ -21,6 +21,8 @@ test('D1 마이그레이션: 스키마, 인덱스, 추가 전용 트리거, 로�
   assert.ok(idx.includes('uq_users_supabase'));
   assert.ok(idx.includes('uq_open_suggestion'));
   assert.ok(idx.includes('uq_audit_prev'));
+  assert.ok(idx.includes('uq_lab_customers_name'));
+  assert.throws(() => db.prepare("INSERT INTO lab_api_keys(public_id,customer_id,environment,prefix,key_hash,label,scopes,created_by,created_at,expires_at) VALUES('key_x',1,'prod','p','h','l','[]',0,'2026-12-30T00:00:00.000Z','2027-01-30T00:00:00.000Z')").run(), /CHECK|FOREIGN/);
   assert.ok(tables.includes('_tx_assert'));
   db.prepare("INSERT INTO audit_log(actor_id,action,target,detail,prev_hash,hash,created_at) VALUES(0,'t','t','{}','genesis','h','2026-12-29T00:00:00.000Z')").run();
   assert.throws(() => db.prepare("UPDATE audit_log SET action='x'").run(), /append-only/);

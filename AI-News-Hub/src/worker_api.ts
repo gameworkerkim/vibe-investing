@@ -5,6 +5,8 @@ import {
 } from './worker_auth.ts';
 import * as domain from './worker_domain.ts';
 import { notifyInquiry } from './worker_notify.ts';
+import { handleLab } from './worker_lab.ts';
+import { createLabKey, listLabKeys, revokeLabKey } from './worker_lab_admin.ts';
 
 export interface ApiDeps { fetchImpl?: typeof fetch; now?: () => number }
 
@@ -349,7 +351,9 @@ export async function handleApi(request: Request, env: WorkerEnv, ctx: Execution
       const { user } = await requireUser(request, env, deps);
       return json(200, await meData(env, user));
     }
-    if (path === '/api/v1/claims' && method === 'GET') return json(200, await publicClaims(env));
+    /* Legacy public sample. It stays until the partner page moves to /api/public/sample-claims (spec 6.1). */
+    if (path === '/api/v1/claims' && method === 'GET') return json(200, await publicClaims(env), { deprecation: 'true', link: '</LLMLab/docs/api>; rel="deprecation"' });
+    if (path.startsWith('/api/v1/')) return handleLab(request, env, ctx, nowMs);
 
     if (path === '/api/articles' && method === 'GET') {
       const q = Object.fromEntries(url.searchParams);
@@ -416,6 +420,9 @@ export async function handleApi(request: Request, env: WorkerEnv, ctx: Execution
       const body = await readJson(request);
       return json(200, await domain.createInquiry(env, body, nowMs, created => schedule(ctx, notifyInquiry(env, created, fetchImpl))));
     }
+    if (path === '/api/admin/lab/keys' && method === 'GET') { await requireUser(request, env, deps, ['admin']); return json(200, await listLabKeys(env, nowMs)); }
+    if (path === '/api/admin/lab/keys' && method === 'POST') { const { user } = await requireUser(request, env, deps, ['admin']); return json(200, await createLabKey(env, user, await readJson(request), nowMs)); }
+    if ((m = /^\/api\/admin\/lab\/keys\/(key_[A-Za-z0-9]{1,40})\/revoke$/.exec(path)) && method === 'POST') { const { user } = await requireUser(request, env, deps, ['admin']); await readJson(request); return json(200, await revokeLabKey(env, user, m[1], nowMs)); }
     if (path === '/api/admin/inquiries' && method === 'GET') {
       await requireUser(request, env, deps, ['admin']);
       const q: Row = {};

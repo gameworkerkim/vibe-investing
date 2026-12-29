@@ -4,7 +4,7 @@ nav: API
 ---
 ## 기본 규칙 {#basics}
 
-기준 주소는 `https://ainews.vibequant.cc/api/v1`입니다. 이 주소에서 지금 응답하는 것은 샘플인 `GET /claims`뿐입니다.
+기준 주소는 `https://ainews.vibequant.cc/api/v1`입니다. 샘플 `GET /claims`는 키 없이, 조회·계정 주소는 `anh_test_` 시험 키로 지금 호출할 수 있습니다. [API 모의 시험](page:sandbox)에서 브라우저로 보내 볼 수 있습니다.
 
 - HTTPS와 JSON만 씁니다. 시각은 UTC이고 RFC 3339 형식입니다.
 - 키는 `Authorization` 헤더로 보냅니다. 서버 간 호출 전용이라 브라우저에서 부를 수 없습니다(CORS 미지원).

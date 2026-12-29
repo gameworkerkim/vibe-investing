@@ -1,12 +1,12 @@
 # AI-News-Hub: LLM lab integration specification
 
-> **DRAFT SPECIFICATION. NOT IMPLEMENTED.** Version 0.1.0-draft, 30 December 2026 (KST). Nothing here can be called yet, no keys are issued, and any part may change before release. The only endpoint that exists today is described in section 6.1.
+> Version 0.2.0, 30 December 2026 (KST). **What answers today:** the unauthenticated sample in section 6.1, and the test environment in section 6.1a, where `anh_test_` keys receive a fixed fictional data set from the lookup and account operations. Everything marked `proposed` in `openapi.json` is not callable yet and may change before release.
 
 ## 한국어 개요
 
-LLM 회사가 AI-News-Hub의 검증 데이터를 받아 쓰는 데 필요한 API, MCP 서버, 웹훅의 **초안 명세**입니다. [파트너 페이지](https://ainews.vibequant.cc/LLMLab)가 약속한 전달 방식 네 가지(실시간 API, MCP 서버, 변경 푸시, 일 1회 스냅샷)를 실제로 만들 때의 기준이며, **아직 구현되지 않았습니다.**
+LLM 회사가 AI-News-Hub의 검증 데이터를 받아 쓰는 데 필요한 API, MCP 서버, 웹훅의 명세입니다. [파트너 페이지](https://ainews.vibequant.cc/LLMLab)가 약속한 전달 방식 네 가지(실시간 API, MCP 서버, 변경 푸시, 일 1회 스냅샷)를 만들 때의 기준이며, 단계 순서로 구현합니다.
 
-- **지금 있는 것:** 인증 없이 읽는 샘플 주소 `GET /api/v1/claims` 하나입니다. 고객 키, 사용량 집계, 변경 기록, MCP, 웹훅, 스냅샷은 없습니다.
+- **지금 있는 것:** 인증 없이 읽는 샘플 주소 `GET /api/v1/claims`, 그리고 **시험 환경**입니다. 관리자가 발급한 `anh_test_` 시험 키로 검색·엔터티·문장·기사·계정·사용량·키 주소를 호출하면 가상 데이터(정정, 근거 충돌, 철회, 공급 중단 포함)를 돌려주며 과금하지 않습니다(6.1a절). 실데이터 키, 변경 기록, MCP, 웹훅, 스냅샷은 아직 없습니다.
 - **핵심 구조:** 문장(claim) 하나가 검증 단위입니다. 정정, 분쟁, 철회, 권리 종료는 모두 변경 기록 하나에 순서대로 쌓이고, API·웹훅·스냅샷·MCP가 이 기록을 함께 씁니다.
 - **검증 상태와 정정 여부를 나눕니다.** 정정된 문장도 "공식 발표 확인"인지 "교차 확인"인지 알 수 있습니다.
 - **요금과 포함량은 파트너 페이지와 같습니다.** 분당 요청 제한은 페이지에 없어 제안값으로 표시했습니다.
@@ -27,7 +27,7 @@ MUST, SHOULD and MAY have the meaning of [BCP 14](https://www.rfc-editor.org/inf
 
 | Capability named on the partner page | Today | Proposed here |
 |---|---|---|
-| Real-time API | One unauthenticated sample array, `GET /api/v1/claims` | Search, entities, claims, articles, with per-customer keys (phase 1) |
+| Real-time API | One unauthenticated sample array, `GET /api/v1/claims`, plus the **test environment**: `anh_test_` keys issued by an administrator get a fixed fictional data set from `POST /search`, `GET /entities*`, `GET /claims/{id}*`, `GET /articles/{id}`, `GET /account`, `GET /usage`, `GET /keys` and `DELETE /keys/{id}` (section 6.1a) | Live keys with real data, metering and key rotation (phase 1) |
 | Correction history | Kept in `article_versions`, shown in the sample | Versions, reason codes, change log with cursors (phase 2) |
 | Daily snapshot | None | One full snapshot per KST day (phase 2) |
 | Change push (webhook) | None | Signed events with retries and redelivery (phase 3) |
@@ -285,6 +285,12 @@ Base URL: `https://ainews.vibequant.cc/api/v1`. Full parameters, schemas and exa
 
 Migration rule: phase 1 adds `GET /api/public/sample-claims`, with the same item shape and at most 20 sample items, and moves the page's script to it in the same release. `GET /api/v1/claims` then answers with the same small sample and a `Deprecation` header, and is removed later. It never becomes an authenticated list, so one path never has two meanings.
 
+### 6.1a The test environment
+
+Administrators issue `anh_test_` keys from the admin console (`/p/admin#labkeys`). Such a key passes the same checks as a live key will (missing, malformed, unknown, expired or revoked keys get one `401`; a key without the scope gets `403 INSUFFICIENT_SCOPE`; a key in a URL is rejected), but every answer comes from the fixed fictional data set in `src/lab_fixture.ts` and nothing is billed. The set is the group NOVALINE and contains a corrected claim (`clm_501`), a disputed claim (`clm_504`, only with `include_disputed`), a retracted claim (`clm_505`, `410` with `stop_using`), a withdrawn claim (`clm_377`, `410` with `delete_copies`), a merged namesake entity (`ent_90` into `ent_88`) and a second entity with the same Korean name (`ent_91`). The browser page [`/LLMLab/sandbox`](https://ainews.vibequant.cc/LLMLab/sandbox) sends these requests with a pasted key.
+
+Operations marked `x-implementation-status: test` in `openapi.json` answer test keys today. `GET /usage` counts test requests as `unbilled_requests`; `GET /account` reports `environment: test`, `overage_policy: block` and the tier's proposed per-minute limit, which is not enforced yet. Key rotation, `Idempotency-Key`, `/changes`, snapshots, webhooks, partner news and MCP answer `404` until their phase opens. Live keys cannot be issued yet; a live key would get `503 UNAVAILABLE`.
+
 ### 6.2 Endpoints (all proposed)
 
 | Method and path | Purpose | Scope | Counts | Phase |
@@ -405,13 +411,13 @@ Each phase is released behind a switch that is off by default. A capability is s
 
 **Phase 1: keys, metering and lookup.**
 
-- [ ] Every lab path refuses a missing, wrong, expired or revoked key, a key without the scope, and a user session.
-- [ ] Revocation works within 60 seconds. No log or database row contains a full key.
+- [x] Every lab path refuses a missing, wrong, expired or revoked key, a key without the scope, and a user session. (Test environment, 30 December 2026; the lab router has no session path.)
+- [x] Revocation works within 60 seconds. No log or database row contains a full key. (Immediate: the key hash is checked on every request; the audit log records only the key id.)
 - [ ] A test with two customers proves that neither sees the other's account, usage or keys.
 - [ ] The number of D1 queries per request stays constant from 1 to 100 results.
 - [ ] `/usage` matches a scripted client's own count exactly, and differs by less than 1% under retries and failures.
 - [ ] The partner page still shows its sample after the script moves (section 6.1).
-- [ ] Responses validate against `openapi.json` in CI.
+- [x] Responses validate against `openapi.json` in CI. (`test/lab_api.test.ts` validates every test-environment answer against the response schemas.)
 
 **Phase 2: change log and snapshot.**
 

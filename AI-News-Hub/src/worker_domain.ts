@@ -8,8 +8,8 @@ const sha256Hex = async (value: string) => {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
   return Array.from(new Uint8Array(d), b => b.toString(16).padStart(2, '0')).join('');
 };
-interface Stmt { sql: string; params?: unknown[] }
-interface AuditEntry { action: string; target: string; detail?: unknown; at?: string }
+export interface Stmt { sql: string; params?: unknown[] }
+export interface AuditEntry { action: string; target: string; detail?: unknown; at?: string }
 
 export async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
   let last: unknown;
@@ -25,13 +25,13 @@ export async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
   }
   throw new AppError(409, 'CONFLICT', '동시에 처리되었습니다. 다시 시도해 주세요.');
 }
-async function get<T = Row>(env: WorkerEnv, sql: string, ...params: unknown[]): Promise<T | null> {
+export async function get<T = Row>(env: WorkerEnv, sql: string, ...params: unknown[]): Promise<T | null> {
   return env.DB.prepare(sql).bind(...params).first<T>();
 }
-async function all<T = Row>(env: WorkerEnv, sql: string, ...params: unknown[]): Promise<T[]> {
+export async function all<T = Row>(env: WorkerEnv, sql: string, ...params: unknown[]): Promise<T[]> {
   return (await env.DB.prepare(sql).bind(...params).all<T>()).results ?? [];
 }
-async function runBatch(env: WorkerEnv, list: Stmt[]): Promise<void> {
+export async function runBatch(env: WorkerEnv, list: Stmt[]): Promise<void> {
   const all = [...list, { sql: 'DELETE FROM _tx_assert' }];
   await env.DB.batch(all.map(s => env.DB.prepare(s.sql).bind(...(s.params ?? []))));
 }
@@ -43,7 +43,7 @@ async function rowOf(env: WorkerEnv, table: 'articles' | 'suggestions' | 'claims
   if (!r) throw new AppError(404, 'NOT_FOUND', '대상을 찾을 수 없습니다.');
   return r;
 }
-async function auditStmts(env: WorkerEnv, actorId: number, entries: AuditEntry[], nowIso: string): Promise<Stmt[]> {
+export async function auditStmts(env: WorkerEnv, actorId: number, entries: AuditEntry[], nowIso: string): Promise<Stmt[]> {
   let prev = (await get<{ hash: string }>(env, 'SELECT hash FROM audit_log ORDER BY id DESC LIMIT 1'))?.hash ?? 'genesis';
   const out: Stmt[] = [];
   for (const e of entries) {

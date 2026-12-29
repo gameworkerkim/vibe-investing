@@ -1,6 +1,6 @@
 # Integration overview
 
-> **This is a draft specification. These features are not available yet.** You cannot call the API, MCP server or webhooks described here, and no keys are issued. Details can change before release. The artist and addresses in the examples are fictional. Specification version 0.1.0-draft, 30 December 2026.
+> **You can call this now with a test key.** The search, entity, claim, article, account, usage and key addresses answer anh_test_ test keys with fictional data and are never billed. Live keys, the change log, snapshots, webhooks and MCP open phase by phase and are marked here as they open. The artist and addresses in the examples are fictional. Specification version 0.2.0, 30 December 2026. Try it in the API sandbox: https://ainews.vibequant.cc/LLMLab/sandbox/en
 
 How to connect the K-culture verified feed by API, MCP and webhooks, with its data model, prices and terms of use.
 
@@ -8,11 +8,11 @@ How to connect the K-culture verified feed by API, MCP and webhooks, with its da
 
 ## What exists and what is planned
 
-The only thing that exists today is one sample address, `GET /claims`, which needs no key. Everything else is a proposal, to be built in the order of the phases below.
+Two things answer today: the sample address `GET /claims`, which needs no key, and the lookup and account addresses, which return fictional data to `anh_test_` test keys. The rest is built in the order of the phases below.
 
 | Capability | Today | Build phase |
 | --- | --- | --- |
-| Lookup API for claims, entities and articles, with a key per customer | None | 1 |
+| Lookup API for claims, entities and articles, with a key per customer | Fictional data with test keys. No live keys yet | 1 |
 | Change log `GET /changes` and one snapshot per day | None | 2 |
 | Webhooks (change push) | None | 3 |
 | MCP server | None | 4 |

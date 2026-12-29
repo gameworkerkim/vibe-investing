@@ -42,7 +42,7 @@ test('연동 문서: 명세의 요금표가 파트너 페이지와 같다', () =
   news.forEach((r, i) => assert.deepEqual(r.slice(1).map(num), ['add', 'docs'].map(k => num(en[`news${i + 1}-${k}`]))));
 });
 
-test('연동 문서: 모든 주소가 열리고 언어, 초안 안내, 내부 링크가 맞다', async () => {
+test('연동 문서: 모든 주소가 열리고 언어, 시험 환경 안내, 내부 링크가 맞다', async () => {
   const html: Record<string, string> = {};
   for (const [path, { type }] of Object.entries(DOC_ROUTES)) {
     const r = await call(path); assert.equal(r.status, 200, path);
@@ -51,7 +51,7 @@ test('연동 문서: 모든 주소가 열리고 언어, 초안 안내, 내부 �
   }
   for (const l of LANGS) for (const p of DOC_PAGES) {
     const path = docPath(p, l), h = html[path], md = await (await call(path + '.md')).text();
-    assert.match(h, new RegExp(`<html lang="${UI.htmlLang[l]}">`)); assert.doesNotMatch(h, /\sstyle=|<script|<form|undefined|\[object|doc:|\{\{/);
+    assert.match(h, new RegExp(`<html lang="${UI.htmlLang[l]}">`)); assert.doesNotMatch(h, /\sstyle=|<script(?! type="application\/ld\+json">)|<form|undefined|\[object|doc:|\{\{/); assert.doesNotThrow(() => JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/s.exec(h)![1]), `${path}: JSON-LD`);
     for (const text of [h, md]) { assert.ok(text.includes(UI.draftTitle[l])); assert.ok(text.includes(UI.draftBody[l])); }
     assert.doesNotMatch(md, /undefined|\[object|doc:|page:|\{\{/);
     for (const o of LANGS) assert.ok(h.includes(`hreflang="${UI.htmlLang[o]}" href="https://ainews.vibequant.cc${docPath(p, o)}"`));

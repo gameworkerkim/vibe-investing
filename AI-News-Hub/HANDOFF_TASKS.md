@@ -67,6 +67,12 @@ The following are owner-confirmed (사용자 확인) results for the deployed se
 
 When `POST /api/partners/inquiries` stores a new row, the Worker posts one Slack message from `ctx.waitUntil` (`src/worker_notify.ts`, hooked in `createInquiry`), so the customer's response is never delayed and a webhook failure never turns into an inquiry failure. The message contains only the inquiry number `I-<id>`, company, product, language, and the link `https://ainews.vibequant.cc/p/admin#inquiries`; the customer's email, name, and message text are intentionally left out so no personal data leaves Cloudflare. Setup: create a Slack Incoming Webhook for the admin channel, then from `AI-News-Hub/` run `npx -y wrangler@4 secret put INQUIRY_NOTIFY_WEBHOOK` and paste the URL (the value is never written to `wrangler.jsonc` or Git; `.dev.vars.example` only has the empty key for `wrangler dev`). If the secret is unset or not a valid URL, notifications are skipped silently. Verify after deploy by submitting a test inquiry on `/LLMLab` and confirming one Slack message with the matching `I-<id>`; delete the test inquiry record afterwards if needed. Covered by `test/worker.test.ts` (webhook called once, 400/network failure still returns 200) and `npm run test:worker-runtime` (mock webhook receives one payload without customer data).
 
+### 1.4 LLM Lab test environment (phase A of the integration spec)
+
+Added 2026-12-30. Administrators issue `anh_test_` keys from `/p/admin#labkeys` (`POST /api/admin/lab/keys`, list, revoke; AAL2 required; audit `lab.key.create` / `lab.key.revoke` record the key id, never the secret). Keys are stored as SHA-256 only (`migrations/0003_lab_keys.sql`: `lab_customers`, `lab_api_keys`, `lab_usage_daily`). `src/worker_lab.ts` answers `/api/v1/search`, `/entities*`, `/claims/{id}*`, `/articles/{id}`, `/account`, `/usage`, `/keys` from the fixed fictional data set in `src/lab_fixture.ts` (NOVALINE: a correction, a dispute, a retraction with `stop_using`, a withdrawal with `delete_copies`, a merged entity and a namesake). Test requests count as `unbilled_requests`; nothing is billed. Live keys are refused at issue time, and would get `503 UNAVAILABLE`. The legacy `GET /api/v1/claims` still answers, now with `Deprecation: true`. Browser sandbox: `/LLMLab/sandbox` (`public/lab-sandbox.{html,css,js}`, key kept in `sessionStorage` only). Docs pages now say "callable with test keys", link the sandbox, carry Open Graph and JSON-LD metadata; `public/lab-docs/llms.txt` lists what answers today; `robots.txt` and `sitemap.xml` are served. Tests: `test/lab_api.test.ts` (every answer validated against `openapi.json` by `test/openapi_schema.ts`), `test/migrations.test.ts`, `scripts/dev07-local-regression.mjs` (176 checks).
+
+Not done yet (phase B = spec §7.3 phase 1 proper): live keys with real data from the editorial tables, enforced per-minute limits, key rotation, `Idempotency-Key`, metering of billable queries, `/changes`, snapshots, webhooks, MCP, partner news. Remote D1 needs migration 0003 (`npm run d1:migrate:remote`) before or with the deploy of this change.
+
 ## 2. Task checklist
 
 Check boxes only when the task is completed with evidence. Add date, owner, and a sanitized evidence note; never paste secrets or personal data.
@@ -119,6 +125,8 @@ Check boxes only when the task is completed with evidence. Add date, owner, and 
 - [ ] **DEV-06 Production browser tests**: add Playwright smoke tests against staging/preview URL for `/`, `/LLMLab`, `/p/admin` (Access-compatible manual step), `/news`, login/logout, mobile widths, `noindex` headers.
 - [x] **DEV-07 Worker dev verification** (done 2026-12-30; cached Wrangler 4.177.0 `wrangler dev --local`, isolated temp D1, mock Supabase): 111 runtime checks passed including 0001→0002 migrations, writes, concurrent approvals/writes, forced rollback, daily/monthly caps, audit chain, `_tx_assert` cleanup, mock AAL1 denial/AAL2 allow. Re-run with `npm run test:worker-runtime` (no downloads; uses cached wrangler).
 - [ ] **DEV-08 Observability**: add safe error metrics/counters without PII; ensure logging failures from login log writer surface as sanitized warnings and do not break login.
+- [x] **DEV-10 LLM Lab test environment** (done 2026-12-30; see 1.4): admin-issued `anh_test_` keys, fixture-backed `/api/v1` lookup and account endpoints, sandbox page, docs/llms.txt/SEO pass.
+- [ ] **DEV-11 LLM Lab phase 1 (live keys)**: real data source for claims/entities/articles, live key issue with contract tier, enforced per-minute limits per `Tier.x-proposed-query-requests-per-minute`, rotation with overlap, `Idempotency-Key`, billable metering in `lab_usage_daily`, CI schema validation of live answers. Then `/changes` and snapshots (phase 2).
 - [ ] **DEV-09 Documentation**: update `QA-CHECKLIST.md` with Worker implementation rows and test counts after DEV-01; keep `DEPLOYMENT_TASKS.md`, `DEPLOYMENT_REVIEW.md`, and this file consistent.
 
 ### 2.3 Already verified locally (do not redo unless code changes)
@@ -142,6 +150,7 @@ npm run worker:dev          # needs .dev.vars with placeholders filled
 npx -y wrangler@4 d1 list
 npx -y wrangler@4 secret put SUPABASE_SERVICE_ROLE_KEY
 npx -y wrangler@4 deploy
+npm run d1:migrate:remote      # once per new migration, before the deploy that needs it
 ```
 
 Supabase SQL Editor: execute `supabase/migrations/0001_login_logs.sql`.

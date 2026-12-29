@@ -1,5 +1,5 @@
 import { handleApi } from './worker_api.ts';
-import { DOC_ROUTES } from './lab_docs_routes.ts';
+import { DOC_ROUTES, SANDBOX_ROUTES } from './lab_docs_routes.ts';
 import type { ExecutionCtx, WorkerEnv } from './worker_types.ts';
 
 const HTML_CSP = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
@@ -46,8 +46,10 @@ const ASSETS: Record<string, { file: string; type: string; cache: string }> = {
   '/index.html': { file: 'index.html', type: 'text/html', cache: 'no-store' },
   '/app.js': { file: 'app.js', type: 'text/javascript', cache: 'public, max-age=300' },
   '/style.css': { file: 'style.css', type: 'text/css', cache: 'public, max-age=300' },
+  '/robots.txt': { file: 'robots.txt', type: 'text/plain', cache: 'public, max-age=3600' },
+  '/sitemap.xml': { file: 'sitemap.xml', type: 'application/xml', cache: 'public, max-age=3600' },
 };
-for (const [path, { file, type }] of Object.entries(DOC_ROUTES)) ASSETS[path] = { file, type, cache: type === 'text/html' ? 'no-store' : 'public, max-age=300' };
+for (const [path, { file, type }] of [...Object.entries(DOC_ROUTES), ...Object.entries(SANDBOX_ROUTES)]) ASSETS[path] = { file, type, cache: type === 'text/html' ? 'no-store' : 'public, max-age=300' };
 function redirect(location: string, status = 308): Response {
   return new Response(null, { status, headers: { location, 'cache-control': 'no-store', ...BASE_HEADERS } });
 }
@@ -75,6 +77,7 @@ export default {
       if (path === '/partners' || path === '/partners/') return redirect(`/LLMLab${url.search}`, 308);
       if (path === '/llmlab' || path === '/llmlab/') return redirect(`/LLMLab${url.search}`, 308);
       if (path.startsWith('/llmlab/docs')) return redirect(`/LLMLab/docs${path.slice('/llmlab/docs'.length)}${url.search}`, 308);
+      if (path.startsWith('/llmlab/sandbox')) return redirect(`/LLMLab/sandbox${path.slice('/llmlab/sandbox'.length)}${url.search}`, 308);
       const asset = ASSETS[path];
       if (!asset) return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', ...BASE_HEADERS } });
       if (method !== 'GET' && method !== 'HEAD') return new Response(JSON.stringify({ error: { code: 'METHOD_NOT_ALLOWED', message: 'GET 또는 HEAD만 허용됩니다.' } }), { status: 405, headers: { 'content-type': 'application/json; charset=utf-8', allow: 'GET, HEAD', ...BASE_HEADERS } });
