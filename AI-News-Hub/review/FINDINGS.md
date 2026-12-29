@@ -71,13 +71,15 @@ Index: [ACC](#acc-accounts) · [POL](#pol-policies-and-legal) · [SEC](#sec-secu
 ### POL-01 No privacy policy, although the live site collects personal data
 - **Severity / basis:** High, fix now. Verified. **Lawyer: yes** (final text).
 - **Evidence:** `https://ainews.vibequant.cc/privacy` returns 404, and no page links to a policy. The live `/LLMLab` form asks for company, contact name, email and message. The code also stores login logs, account data and per-user article views (`src/worker_api.ts:188-191`). `QA-CHECKLIST.md:233` already lists this as open. PIPA [art. 30](https://law.go.kr/LSW/lsLinkCommonInfo.do?lsJoLnkSeq=1033214957) requires a published policy.
+- **Owner decision (2026-12-30):** the inquiry form stays on. The fix is to publish the policy, not to turn the form off.
 - **Fix:** Publish `/privacy` in ko, en and zh, linked from every footer, `/login` and each form. Cover: items, purposes, legal basis and retention for each; destruction; processors (Supabase, Cloudflare; see [art. 26](https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1029331867)); overseas transfers ([art. 28-8](https://www.law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1029334869)); rights and how to use them; automatic collection and how to refuse; privacy officer and contact; change history. Confirm the D1 location first: `DEPLOYMENT_REVIEW.md:14` puts Supabase in Seoul, but no D1 location is recorded. Register the new files in `ASSETS` (`src/worker.ts:12-42`) and `src/server.ts`.
 - **Accept when:** `/privacy` returns 200 in three languages, is linked from every page, and each stored personal field in `migrations/` and `supabase/` maps to a row in the policy.
 
 ### POL-02 The inquiry form gives too little notice and no way to follow up
 - **Severity / basis:** High, fix now. Verified. **Lawyer: yes** (consent versus pre-contract basis).
 - **Evidence:** The only notice is one sentence (`public/partners.html:226`): used for replies and stored in a non-production demo. It omits retention, the right to refuse and contact details. The success text (`public/partners.js:79`) says a reply will come through a "separate channel" but names none. PIPA [art. 15](https://law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1025128631) sets the notice items where consent is the basis and also allows a pre-contract request as a basis.
-- **Fix:** Next to the submit button, state items, purpose, retention, and the right to refuse with its effect; link `/privacy`; add a consent checkbox if counsel chooses consent. Keep marketing separate (POL-11). If nobody is handling inquiries, disable the form and show a contact address.
+- **Owner decision (2026-12-30):** the form stays on. This finding stays open until the notice is complete.
+- **Fix:** Next to the submit button, state items, purpose, retention, and the right to refuse with its effect; link `/privacy`; add a consent checkbox if counsel chooses consent. Keep marketing separate (POL-11). Name a real contact in the success text, and make sure inquiries reach someone (OPS-04).
 - **Accept when:** The notice is readable before submission in all three languages, the server records the notice version, and the success text gives a real contact and expected handling.
 
 ### POL-03 Individual users have no terms, no consent record and no contribution licence
@@ -254,11 +256,12 @@ Index: [ACC](#acc-accounts) · [POL](#pol-policies-and-legal) · [SEC](#sec-secu
 - **Fix:** Label each feature Available, Pilot or Planned. State performance figures as targets until measured. Build in this order: keys and usage, changes feed, webhooks, then MCP.
 - **Accept when:** Every feature named on the page links to working documentation or is marked Planned, and every figure has a dated measurement or the word "target".
 
-### PLAN-02 Prices differ between the proposal and the site
-- **Severity / basis:** High before sending proposals. Verified.
-- **Evidence:** `Doc/07_LLM사업자제안서_한국어.docx` lists annual fees of USD 150,000, 300,000 and 500,000 in three bands and an internal feed at USD 2,000 a month for 100,000 calls. The site lists six monthly bands from USD 999.95 to 99,995 (`public/partners.html:121-126`) and an internal feed at USD 999.95 for 200,000 (`:133`). The page also says small services start without a pilot (`:170`), while its buttons ask for a pilot (`:31,43,205-206,242`).
-- **Fix:** Choose one price list with a version and date. Update or withdraw the other documents. Match the buttons to the buying path.
-- **Accept when:** One versioned source feeds the page and every proposal, and no conflicting figure remains.
+### PLAN-02 The proposals show outdated prices
+- **Severity / basis:** High before sending any proposal. Verified.
+- **Owner decision (2026-12-30):** the prices on the live site are final and are the source of truth. `Doc/07` is outdated.
+- **Evidence:** The outdated `Doc/07_LLM사업자제안서_한국어.docx` lists annual fees of USD 150,000, 300,000 and 500,000 in three bands and an internal feed at USD 2,000 a month for 100,000 calls. The site, which is correct, lists six monthly bands from USD 999.95 to 99,995 (`public/partners.html:121-126`) and an internal feed at USD 999.95 for 200,000 (`:133`). The old annual bands also appear in other files in `Doc/`, including the English and Chinese proposals, `Doc/08` and `Doc/09`. Separately, the page says small services start without a pilot (`:170`), while its buttons ask for a pilot (`:31,43,205-206,242`).
+- **Fix:** Do not change the site's prices. Treat `Doc/07`, and any other proposal with the old bands, as superseded: do not send or quote it. When the owner asks for the documents to be updated, copy the fees, bands, quotas and overage rates from the site. Match the site's buttons to the buying path without changing prices.
+- **Accept when:** Every price in `Doc/07` and any other proposal in use matches `public/partners.html`; the site's prices are unchanged from the baseline; and the buttons for services up to 50 million users no longer ask for a pilot.
 
 ### PLAN-03 The site calls itself both production and non-production
 - **Severity / basis:** Medium. Verified.

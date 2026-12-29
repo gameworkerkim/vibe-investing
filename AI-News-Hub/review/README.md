@@ -16,11 +16,11 @@ Review of the planning documents, code and live demo (<https://ainews.vibequant.
 
 **Suitable as an invite-only demo. Not ready to open sign-up, publish real news or sell the feed.**
 
-1. **Personal data is collected without a privacy policy.** The `/LLMLab` inquiry form is live now (POL-01, POL-02). This is the most urgent item.
+1. **Personal data is collected without a privacy policy.** The `/LLMLab` inquiry form is live now (POL-01, POL-02). The form stays on by owner decision, so publishing the policy is the most urgent item.
 2. **Membership is login only.** There is no sign-up, password reset, consent, age check or withdrawal. Keeping sign-up off is a documented choice, and it should stay off for now (ACC-01 to ACC-06).
 3. **There are no terms for individuals and no takedown process.** The plan's rule against accepting deletion requests conflicts with Korean law as we read it (POL-03, POL-04).
 4. **"Verified" can be reached without verification.** Local tests put an unsupported number and an unverified claim into the feed as `corrected` (DATA-01 to DATA-03).
-5. **The B2B page sells features that do not exist,** at prices that differ from the proposal (PLAN-01, PLAN-02).
+5. **The B2B page describes features that do not exist** (PLAN-01). Its prices are final, and the proposal in `Doc/07` is outdated (PLAN-02).
 
 No Critical issue and no live secret was found in the project. The base is sound: see [What to keep](#what-to-keep).
 
@@ -29,7 +29,7 @@ No Critical issue and no live secret was found in the project. The base is sound
 1. Work in the order below. Use one pull request per group and put the finding IDs in its title.
 2. Confirm each finding against current code before changing it; line numbers are from the baseline.
 3. Read the acceptance criteria first, and add a test that fails before the fix.
-4. Do not decide items under [Owner decisions](#owner-decisions), and do not publish legal text without review. Draft it and mark it as a draft.
+4. Follow the decisions already made under [Owner decisions](#owner-decisions) and do not reopen them. Do not decide the open ones yourself, and do not publish legal text without review. Draft it and mark it as a draft.
 5. Do not turn on sign-up, change production settings, deploy, or contact users without the owner's approval.
 6. For findings marked "Details withheld", ask the owner. Do not write the mechanism in a public issue or pull request.
 7. The Worker (`src/worker*.ts`) is production. `src/server.ts`, `service.ts`, `db.ts` and `auth.ts` are for local development, so a fix made only there does not reach the live site.
@@ -42,10 +42,10 @@ No Critical issue and no live secret was found in the project. The base is sound
 
 | Order | IDs | Action | Needs owner |
 |---|---|---|---|
-| 1 | POL-01, POL-02, POL-05 | Publish a privacy policy, form notice and contact details, or disable the form until they are ready | Company details, counsel |
+| 1 | POL-01, POL-02, POL-05 | Publish the privacy policy, complete the form notice and add contact details. The form stays on | Company details, counsel |
 | 2 | SEC-01 | Confirm which addresses serve production; set routing explicitly | Dashboard check |
 | 3 | SEC-02, OPS-04 | Protect the inquiry form and make sure someone receives inquiries | Turnstile keys, mailbox |
-| 4 | PLAN-01, PLAN-02, PLAN-03 | Mark features as available or planned; use one price list and one status | Pricing |
+| 4 | PLAN-01, PLAN-03 | Mark features as available or planned; use one status. Leave the prices as they are | Beta or production |
 | 5 | OPS-01 | Establish one working, documented deployment route | Secrets |
 
 ### P1: before publishing real articles or connecting an LLM
@@ -78,18 +78,30 @@ No Critical issue and no live secret was found in the project. The base is sound
 
 ### P4: when convenient
 
-UX-03, UX-04, UX-05, UX-06, SEC-08, OPS-05, POL-10, PLAN-05. Do POL-11 before any promotional message.
+UX-03, UX-04, UX-05, UX-06, SEC-08, OPS-05, POL-10, PLAN-05. Do POL-11 before any promotional message, and PLAN-02 before any proposal is sent.
 
 UX-05 moves up to P1 if search traffic matters, because it changes article URLs.
 
 ## Owner decisions
 
+### Decided on 2026-12-30
+
+| Topic | Decision | What it means for the fixing agent | IDs |
+|---|---|---|---|
+| Inquiry form on `/LLMLab` | Stays on | Do not turn it off. Publish the privacy policy and complete the notice; both findings stay open until then | POL-01, POL-02 |
+| Prices | The live site is final and is the source of truth | Do not change site prices. `Doc/07` is the outdated side | PLAN-02 |
+
+### Deferred
+
+| Topic | Status | What it means for the fixing agent |
+|---|---|---|
+| Whether the planning documents in `Doc/` stay public | They stay where they are for now. Some are commercially sensitive, and the repository is public and has history | Do not move, delete or rewrite the history of these files. Raise it again only if the owner asks |
+
+### Open
+
 | Decision | Recommendation | Why it matters |
 |---|---|---|
 | When to open sign-up, and with which methods | Stay invite-only until P2 is done; start with email and Google | Each method adds policy and account-linking work |
-| Keep the inquiry form open now? | Disable it until the P0 policy work is live | It collects names and emails today |
-| Which price list is right? | Pick one and withdraw the other | Customers can see both |
-| Should the planning documents stay public? | Move commercially sensitive ones to a private repository | The repository is public and has history |
 | Points or AI credits | Keep points without cash value for now | Credits raise tax, fraud and minors questions |
 | Beta or production | Call it a beta and treat its data as real | Labels conflict today |
 | Is the EU in scope? | Decide with counsel before EU marketing | It changes the policy and may need a representative |
@@ -116,7 +128,7 @@ UX-05 moves up to P1 if search traffic matters, because it changes article URLs.
 | XP, trust levels, fandom rankings, AI credits | None | None | Missing | PLAN-04 |
 | Payments | None | None | Excluded by the MVP plan | |
 
-**Contradictions:** pricing (PLAN-02), beta versus production (PLAN-03), points versus credits (PLAN-04), planned AWS stack versus Cloudflare (PLAN-05), deletion policy versus law (POL-04), and an MVP plan that excluded consumer screens although a fan site was built.
+**Contradictions:** outdated proposal prices versus the final site prices (PLAN-02), beta versus production (PLAN-03), points versus credits (PLAN-04), planned AWS stack versus Cloudflare (PLAN-05), deletion policy versus law (POL-04), and an MVP plan that excluded consumer screens although a fan site was built.
 
 ## Account lifecycle
 
