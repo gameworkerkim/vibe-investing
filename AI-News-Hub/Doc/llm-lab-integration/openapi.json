@@ -4,7 +4,7 @@
     "title": "AI-News-Hub Lab API",
     "version": "0.1.0-draft",
     "summary": "Draft contract for supplying the verified feed to LLM labs.",
-    "description": "**DRAFT SPECIFICATION. NOT IMPLEMENTED.** Nothing in this file is a promise of\navailability. The only operation that exists today is `GET /claims`, tagged\n\"Existing today\". Every other operation carries\n`x-implementation-status: proposed`.\n\nRead `README.md` in this folder first. It defines the shared rules this file\nrelies on: status model, rights, billing units, rate limits, retention and the\nbuild phases (`x-build-phase`).\n\nAll examples use a fictional artist (NOVALINE) and `example.com` addresses.\n",
+    "description": "**DRAFT SPECIFICATION. NOT IMPLEMENTED.** Nothing in this file is a promise of\navailability. The only operation that exists today is `GET /claims`, tagged\n\"Existing today\". Every other operation carries\n`x-implementation-status: proposed`.\n\nRead the integration guide first. It defines the shared rules this file relies\non: status model, rights, billing units, rate limits, retention and the build\nphases (`x-build-phase`).\n\nAll examples use a fictional artist (NOVALINE) and `example.com` addresses.\n",
     "contact": { "name": "AI-News-Hub partner page", "url": "https://ainews.vibequant.cc/LLMLab" },
     "license": {
       "name": "Draft for review. No licence to the data is granted.",
@@ -35,7 +35,7 @@
         "tags": ["Existing today"],
         "operationId": "listSampleClaims",
         "summary": "Public sample of claims (existing behaviour)",
-        "description": "Exists today without authentication and returns a bare array. It is outside\nthe lab contract. The live partner page reads it, so its shape must not\nchange until that page moves to another source. README section 6.1 has the\nmigration rule. New clients must not build on it.\n",
+        "description": "Exists today without authentication and returns a bare array. It is outside\nthe lab contract. The live partner page reads it, so its shape must not\nchange until that page moves to another source. New clients must not build on it.\n",
         "deprecated": true,
         "x-implementation-status": "existing",
         "security": [],
@@ -804,7 +804,7 @@
         "tags": ["Partner news"],
         "operationId": "searchPartnerNews",
         "summary": "Search partner news articles at answer time",
-        "description": "Available only on the partner news add-on, and only after the publisher\nagreements are signed. Billed per valid document (README section 4.3), not\nper query.\n",
+        "description": "Available only on the partner news add-on, and only after the publisher\nagreements are signed. Billed per valid document, not per query.\n",
         "x-implementation-status": "proposed",
         "x-build-phase": 5,
         "x-required-scope": "news:read",
@@ -1119,7 +1119,7 @@
         "tags": ["Webhooks"],
         "operationId": "verifyWebhookEndpoint",
         "summary": "Send a verification challenge now",
-        "description": "Sends one signed challenge request, as defined in WEBHOOKS.md, and returns the\nendpoint with its new status. A failed challenge returns 422.\n",
+        "description": "Sends one signed challenge request and returns the\nendpoint with its new status. A failed challenge returns 422.\n",
         "x-implementation-status": "proposed",
         "x-build-phase": 3,
         "x-required-scope": "webhooks:manage",
@@ -1599,13 +1599,19 @@
       }
     }
   },
+  "x-webhook-delivery": {
+    "timeout_seconds": 15,
+    "max_body_bytes": 20000,
+    "timestamp_tolerance_seconds": 300,
+    "attempt_delays_seconds": [0, 5, 300, 1800, 7200, 18000, 36000, 50400, 72000, 86400]
+  },
   "webhooks": {
     "change": {
       "post": {
         "tags": ["Webhooks"],
         "operationId": "onChange",
         "summary": "A change-log entry, delivered to a subscribed endpoint",
-        "description": "`type` is any ChangeType and `data` is the same Change object that\n`GET /changes` returns. WEBHOOKS.md defines signing, retries and ordering.\n",
+        "description": "`type` is any ChangeType and `data` is the same Change object that\n`GET /changes` returns. The webhook guide defines signing, retries and ordering.\n",
         "x-implementation-status": "proposed",
         "x-build-phase": 3,
         "security": [],
@@ -1740,7 +1746,7 @@
         "name": "Idempotency-Key",
         "in": "header",
         "required": true,
-        "description": "Unique value per intended operation, kept for 24 hours. See README section 5.3.",
+        "description": "Unique value per intended operation, kept for 24 hours.",
         "schema": { "type": "string", "minLength": 16, "maxLength": 128, "pattern": "^[A-Za-z0-9_-]+$" },
         "example": "5f0c1c1e-3b0c-4d8e-9d7e-2f9b6a1c0001"
       },
@@ -3066,12 +3072,30 @@
           "usage:read",
           "webhooks:manage",
           "keys:manage"
-        ]
+        ],
+        "x-enum-descriptions": {
+          "feed:read": "Search, entities, claims and articles",
+          "changes:read": "Change log",
+          "snapshots:read": "Daily snapshots",
+          "news:read": "Partner news, only with the add-on",
+          "usage:read": "Account, usage and usage logs",
+          "webhooks:manage": "Webhook endpoints, secrets, delivery log and redelivery",
+          "keys:manage": "List, rotate and revoke API keys"
+        }
       },
       "Tier": {
         "type": "string",
         "description": "User tiers of the live partner page, plus the internal enterprise feed.",
-        "enum": ["internal", "up_to_10m", "up_to_50m", "up_to_100m", "up_to_300m", "under_500m", "global"]
+        "enum": ["internal", "up_to_10m", "up_to_50m", "up_to_100m", "up_to_300m", "under_500m", "global"],
+        "x-proposed-query-requests-per-minute": {
+          "internal": 60,
+          "up_to_10m": 60,
+          "up_to_50m": 300,
+          "up_to_100m": 600,
+          "up_to_300m": 2400,
+          "under_500m": 4800,
+          "global": 12000
+        }
       },
       "Account": {
         "type": "object",
@@ -3330,7 +3354,28 @@
           "RATE_LIMITED",
           "UNAVAILABLE",
           "INTERNAL"
-        ]
+        ],
+        "x-http-status": {
+          "INVALID_PARAMETER": 400,
+          "INVALID_CURSOR": 400,
+          "UNAUTHORIZED": 401,
+          "INSUFFICIENT_SCOPE": 403,
+          "PRODUCT_NOT_INCLUDED": 403,
+          "ADDRESS_NOT_ALLOWED": 403,
+          "ACCOUNT_SUSPENDED": 403,
+          "VOLUME_CAP_REACHED": 403,
+          "NOT_FOUND": 404,
+          "INVALID_STATE": 409,
+          "IDEMPOTENCY_IN_PROGRESS": 409,
+          "OBJECT_GONE": 410,
+          "POSITION_EXPIRED": 410,
+          "IDEMPOTENCY_KEY_REUSED": 422,
+          "WEBHOOK_URL_REJECTED": 422,
+          "WEBHOOK_VERIFICATION_FAILED": 422,
+          "RATE_LIMITED": 429,
+          "INTERNAL": 500,
+          "UNAVAILABLE": 503
+        }
       },
       "Error": {
         "type": "object",
