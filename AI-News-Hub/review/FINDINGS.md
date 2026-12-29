@@ -1,6 +1,6 @@
 # AI-News-Hub findings
 
-Baseline: commit `fa461e6b7fc7e887314bae327dd8be7127e29890`, live site checked 2026-12-30 about 03:00–03:15 KST. Read [README.md](README.md) first for scope, status tables and fix order.
+Baseline: commit `04a78d01b857d0401e813041e79efacea713e573`. The first review used `fa461e6b`; every finding was re-checked against the changes since then. Live site checked 2026-12-30, about 03:00–03:15 KST and again about 03:55 KST, when it matched `b774393c` and did not yet have the integration documents. Read [README.md](README.md) first for scope, status tables and fix order.
 
 How to read a finding:
 
@@ -20,25 +20,25 @@ Index: [ACC](#acc-accounts) · [POL](#pol-policies-and-legal) · [SEC](#sec-secu
 
 ### ACC-01 There is no sign-up flow
 - **Severity / basis:** High before opening sign-up; acceptable while invite-only. Verified.
-- **Evidence:** `public/app.js:84-86` renders email and password login only. `src/worker_api.ts` has no sign-up route. Live `/login` has no sign-up link. The plan `Doc/AI가 틀린 K-POP 정보 신고 서비스 기획.md` lines 26–40 specifies Google, Apple and email login with a 6-digit code, a 5-step sign-up, consent and a 14+ check. `DEPLOYMENT_TASKS.md:130,432` deliberately keeps public sign-up off for Phase 1.
+- **Evidence:** `public/app.js:89-91` renders email and password login only. `src/worker_api.ts` has no sign-up route. Live `/login` has no sign-up link. The plan `Doc/AI가 틀린 K-POP 정보 신고 서비스 기획.md` lines 26–40 specifies Google, Apple and email login with a 6-digit code, a 5-step sign-up, consent and a 14+ check. `DEPLOYMENT_TASKS.md:130,432` deliberately keeps public sign-up off for Phase 1.
 - **Fix:** Keep sign-up off until ACC-02 to ACC-06, POL-01, POL-03 and POL-04 are done. Then add `/signup`: email or social identity, email verification, age check, separate consents, handle choice. Configure custom SMTP and Turnstile. Until then, say on `/login` that accounts are by invitation and give a contact.
 - **Accept when:** With sign-up off, `/login` explains how to get an account. With it on, an unverified email cannot obtain an app user, required consents cannot be skipped, and an existing email gets the same response as a new one.
 
 ### ACC-02 No password reset, password change or email change
 - **Severity / basis:** High before opening sign-up; Medium now. Verified.
-- **Evidence:** No such route in `src/worker_api.ts` and no link in `public/app.js:84-86`. The plan (line 30) calls for reset mail. An invited user who forgets a password depends on the operator.
+- **Evidence:** No such route in `src/worker_api.ts` and no link in `public/app.js:89-91`. The plan (line 30) calls for reset mail. An invited user who forgets a password depends on the operator.
 - **Fix:** Add request-reset and set-new-password screens using Supabase recovery, plus change-password and change-email in settings. Always return the same response to a reset request. See [Supabase passwords](https://supabase.com/docs/guides/auth/passwords).
 - **Accept when:** A user can reset by email end to end; known and unknown addresses get identical responses; other sessions are revoked after a change.
 
 ### ACC-03 Sessions end when the access token expires
 - **Severity / basis:** Medium. Verified in code; the 1-hour lifetime is Supabase's default, and the project's setting was not visible.
-- **Evidence:** The API returns `refresh_token` (`src/worker_api.ts:250`), but `setUser` (`public/app.js:10`) keeps only the access token, and the UI never calls `/api/auth/refresh` (`src/worker_api.ts:252-261`). An upstream outage during refresh is also reported as 401 (`:256-259`). The access token is in `sessionStorage` (`public/app.js:4,10`).
+- **Evidence:** The API returns `refresh_token` (`src/worker_api.ts:252`), but `setUser` (`public/app.js:10`) keeps only the access token, and the UI never calls `/api/auth/refresh` (`src/worker_api.ts:254-263`). An upstream outage during refresh is also reported as 401 (`:258-261`). The access token is in `sessionStorage` (`public/app.js:4,10`).
 - **Fix:** Move the session to a Worker-managed `Secure; HttpOnly; SameSite` cookie, add CSRF protection, and refresh on the server. Return 503 for an upstream failure. Preserve unsaved suggestion text if login is needed again.
 - **Accept when:** A session outlives one access token without a new login; no token is readable from page JavaScript; an upstream 5xx does not log the user out.
 
 ### ACC-04 No withdrawal, data export or erasure, and the schema resists erasure
 - **Severity / basis:** High before opening sign-up. Verified. **Lawyer: yes** (what may be retained).
-- **Evidence:** No endpoint or screen. The plan includes account deletion (line 227). `users` (`migrations/0001_init.sql:5-14`) has no deletion state. Append-only triggers (`migrations/0001_init.sql:186-192`) block changes to history tables. PIPA gives data subjects rights of access, correction or deletion, and suspension ([arts. 21, 36–38](https://www.law.go.kr/LSW/lsLinkProc.do?joNo=002100000%5E003600000%5E003700000%5E003800000&lsId=000000&lsNm=%EA%B0%9C%EC%9D%B8%EC%A0%95%EB%B3%B4%EB%B3%B4%ED%98%B8%EB%B2%95&mode=10)).
+- **Evidence:** No endpoint or screen. The plan includes account deletion (line 227). `users` (`migrations/0001_init.sql:5-14`) has no deletion state. Append-only triggers (`migrations/0001_init.sql:186-192`) block changes to history tables. Inquiries cannot be deleted either, and an admin's free-text note on an inquiry goes into that append-only log (`src/worker_domain.ts:551-566`); the screen only asks admins not to enter personal data. PIPA gives data subjects rights of access, correction or deletion, and suspension ([arts. 21, 36–38](https://www.law.go.kr/LSW/lsLinkProc.do?joNo=002100000%5E003600000%5E003700000%5E003800000&lsId=000000&lsNm=%EA%B0%9C%EC%9D%B8%EC%A0%95%EB%B3%B4%EB%B3%B4%ED%98%B8%EB%B2%95&mode=10)).
 - **Fix:** Keep personal data out of append-only tables: store an internal user id there and keep email, handle and similar in an erasable table. Add withdrawal that deletes the Supabase identity, erases or anonymises the profile, ends sessions, and shows what is kept, why, and for how long. Add a personal-data export.
 - **Accept when:** After withdrawal, no table contains the user's email, handle or auth id except documented legal holds; the audit chain still verifies; the email can register again.
 
@@ -50,19 +50,19 @@ Index: [ACC](#acc-accounts) · [POL](#pol-policies-and-legal) · [SEC](#sec-secu
 
 ### ACC-06 App accounts are linked by email without checking that it is confirmed
 - **Severity / basis:** Medium now, High before opening sign-up or social login. Verified in code. Safe today only if sign-up is off and email confirmation is on, which the owner reports in `DEPLOYMENT_REVIEW.md:39-41`.
-- **Evidence:** `ensureAppUser` (`src/worker_api.ts:51-79`) links an existing user and derives the admin role from the token's email. It does not check a confirmed-email signal. `revokeStaleAdmin` (`:81`) uses the email in D1 instead, so the two can disagree after an email change.
+- **Evidence:** `ensureAppUser` (`src/worker_api.ts:53-81`) links an existing user and derives the admin role from the token's email. It does not check a confirmed-email signal. `revokeStaleAdmin` (`:83`) uses the email in D1 instead, so the two can disagree after an email change.
 - **Fix:** Use the Supabase subject id as the identity key. Link by email only once, only when Supabase reports it as confirmed. Prefer an explicit admin subject-id allowlist over email.
 - **Accept when:** Tests show an unconfirmed email can neither link to an existing user nor gain a role, and an email change neither grants nor strands admin rights.
 
 ### ACC-07 The default handle comes from the user's email address
 - **Severity / basis:** Low now; Medium before any public profile or ranking. Verified locally: `fan@example.test` got the handle `fan`.
-- **Evidence:** `src/worker_api.ts:64`. Today the handle is shown to the user and to admins, including in the audit log. The plan adds public rankings. There is no way to change a handle.
+- **Evidence:** `src/worker_api.ts:66`. Today the handle is shown to the user and to admins, including in the audit log. The plan adds public rankings. There is no way to change a handle.
 - **Fix:** Generate a neutral random handle and let the user choose another. Replace existing derived handles.
 - **Accept when:** No new handle contains any part of the email, and users can change theirs.
 
 ### ACC-08 Role and suspension management is incomplete
 - **Severity / basis:** Medium. Verified.
-- **Evidence:** There is a suspend action but no unsuspend (`src/worker_api.ts:410`, `src/worker_domain.ts:493-504`). No endpoint grants the reviewer role. An appeal needs a different decider (`src/worker_domain.ts:267`) and critical items need an admin (`:264`), so one admin alone cannot finish an appealed critical item. MFA applies to admins but not reviewers (`src/worker_api.ts:98`).
+- **Evidence:** There is a suspend action but no unsuspend (`src/worker_api.ts:412`, `src/worker_domain.ts:493-504`). No endpoint grants the reviewer role. An appeal needs a different decider (`src/worker_domain.ts:267`) and critical items need an admin (`:264`), so one admin alone cannot finish an appealed critical item. MFA applies to admins but not reviewers (`src/worker_api.ts:100`).
 - **Fix:** Add audited grant, revoke and unsuspend actions; notify and offer an appeal on suspension; require MFA for reviewers; appoint at least two admins.
 - **Accept when:** All role changes happen without direct SQL and appear in the audit log, and an appealed critical item can be completed.
 
@@ -72,27 +72,27 @@ Index: [ACC](#acc-accounts) · [POL](#pol-policies-and-legal) · [SEC](#sec-secu
 
 ### POL-01 No privacy policy, although the live site collects personal data
 - **Severity / basis:** High, fix now. Verified. **Lawyer: yes** (final text).
-- **Evidence:** `https://ainews.vibequant.cc/privacy` returns 404, and no page links to a policy. The live `/LLMLab` form asks for company, contact name, email and message. The code also stores login logs, account data and per-user article views (`src/worker_api.ts:188-191`). `QA-CHECKLIST.md:233` already lists this as open. PIPA [art. 30](https://law.go.kr/LSW/lsLinkCommonInfo.do?lsJoLnkSeq=1033214957) requires a published policy.
+- **Evidence:** `https://ainews.vibequant.cc/privacy` returns 404, and no page links to a policy. The live `/LLMLab` form asks for company, contact name, email and message. The code also stores login logs, account data and per-user article views (`src/worker_api.ts:190-193`). `QA-CHECKLIST.md:233` already lists this as open. PIPA [art. 30](https://law.go.kr/LSW/lsLinkCommonInfo.do?lsJoLnkSeq=1033214957) requires a published policy.
 - **Owner decision (2026-12-30):** the inquiry form stays on. The fix is to publish the policy, not to turn the form off.
-- **Fix:** Publish `/privacy` in ko, en and zh, linked from every footer, `/login` and each form. Cover: items, purposes, legal basis and retention for each; destruction; processors (Supabase, Cloudflare; see [art. 26](https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1029331867)); overseas transfers ([art. 28-8](https://www.law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1029334869)); rights and how to use them; automatic collection and how to refuse; privacy officer and contact; change history. Confirm the D1 location first: `DEPLOYMENT_REVIEW.md:14` puts Supabase in Seoul, but no D1 location is recorded. Register the new files in `ASSETS` (`src/worker.ts:12-42`) and `src/server.ts`.
+- **Fix:** Publish `/privacy` in ko, en and zh, linked from every footer, `/login` and each form. Cover: items, purposes, legal basis and retention for each; destruction; processors (Supabase, Cloudflare; see [art. 26](https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1029331867)); overseas transfers ([art. 28-8](https://www.law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1029334869)); rights and how to use them; automatic collection and how to refuse; privacy officer and contact; change history. Confirm the D1 location first: `DEPLOYMENT_REVIEW.md:14` puts Supabase in Seoul, but no D1 location is recorded. Register the new files in `ASSETS` (`src/worker.ts:13-43`) and `src/server.ts`.
 - **Accept when:** `/privacy` returns 200 in three languages, is linked from every page, and each stored personal field in `migrations/` and `supabase/` maps to a row in the policy.
 
 ### POL-02 The inquiry form gives too little notice and no way to follow up
 - **Severity / basis:** High, fix now. Verified. **Lawyer: yes** (consent versus pre-contract basis).
-- **Evidence:** The only notice is one sentence (`public/partners.html:226`): used for replies and stored in a non-production demo. It omits retention, the right to refuse and contact details. The success text (`public/partners.js:79`) says a reply will come through a "separate channel" but names none. PIPA [art. 15](https://law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1025128631) sets the notice items where consent is the basis and also allows a pre-contract request as a basis.
+- **Evidence:** The only notice is one sentence (`public/partners.html:227`): used only for replies, and stored to receive and answer Closed Beta inquiries. It omits retention, the right to refuse and contact details. The success text (`public/partners.js:80`) now promises a reply to the visitor's work email, but nothing notifies the team (OPS-04). PIPA [art. 15](https://law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1025128631) sets the notice items where consent is the basis and also allows a pre-contract request as a basis.
 - **Owner decision (2026-12-30):** the form stays on. This finding stays open until the notice is complete.
-- **Fix:** Next to the submit button, state items, purpose, retention, and the right to refuse with its effect; link `/privacy`; add a consent checkbox if counsel chooses consent. Keep marketing separate (POL-11). Name a real contact in the success text, and make sure inquiries reach someone (OPS-04).
-- **Accept when:** The notice is readable before submission in all three languages, the server records the notice version, and the success text gives a real contact and expected handling.
+- **Fix:** Next to the submit button, state items, purpose, retention, and the right to refuse with its effect; link `/privacy`; add a consent checkbox if counsel chooses consent. Keep marketing separate (POL-11). Name a real contact, and make sure inquiries reach someone so that the promised reply is sent (OPS-04).
+- **Accept when:** The notice is readable before submission in all three languages, the server records the notice version, and the page gives a real contact and expected handling.
 
 ### POL-03 Individual users have no terms, no consent record and no contribution licence
 - **Severity / basis:** High before opening sign-up. Verified. **Lawyer: yes.**
-- **Evidence:** `/terms` is a B2B data agreement, and Article 1 excludes individuals who read or suggest corrections. Nothing else covers contributors. Approved suggestions flow into the B2B feed (`src/worker_api.ts:161-174`) without a stated licence. `users` has no terms version or consent time.
+- **Evidence:** `/terms` is a B2B data agreement, and Article 1 excludes individuals who read or suggest corrections. Nothing else covers contributors. Approved suggestions flow into the B2B feed (`src/worker_api.ts:163-176`) without a stated licence. `users` has no terms version or consent time.
 - **Fix:** Add member terms at a separate URL: eligibility, conduct, contribution licence including commercial supply to AI companies, points rules, moderation, suspension and appeal, takedown, withdrawal, liability and governing law. Add a `consents` table (user, document, version, language, time, choice). Ask again after material changes.
 - **Accept when:** No suggestion can be submitted without an accepted current version, and one query shows who accepted what and when.
 
 ### POL-04 No takedown process, and the plan rejects deletion requests
 - **Severity / basis:** High before publishing real articles. Verified. **Lawyer: yes.**
-- **Evidence:** The fan plan says deletion requests are not accepted and only evidence is judged (`Doc/AI가 틀린 K-POP 정보 신고 서비스 기획.md:275`). Network Act [art. 44-2](https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1029562697) lets a person whose rights are infringed request deletion or a rebuttal, requires prompt action and notice to both sides, allows a temporary block of up to 30 days, and requires the procedure to be in the terms. In code, reporting requires login (`src/worker_api.ts:379-382`; an anonymous report returned 401 locally), `resolveReport` only records text (`src/worker_domain.ts:480-491`), and replaced wording stays public in article history and the feed.
+- **Evidence:** The fan plan says deletion requests are not accepted and only evidence is judged (`Doc/AI가 틀린 K-POP 정보 신고 서비스 기획.md:275`). Network Act [art. 44-2](https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1029562697) lets a person whose rights are infringed request deletion or a rebuttal, requires prompt action and notice to both sides, allows a temporary block of up to 30 days, and requires the procedure to be in the terms. In code, reporting requires login (`src/worker_api.ts:381-384`; an anonymous report returned 401 locally), `resolveReport` only records text (`src/worker_domain.ts:480-491`), and replaced wording stays public in article history and the feed.
 - **Fix:** Add a public rights-request form (defamation, privacy, copyright) that needs no account. Give admins block, delete, restore and reject actions with a deadline, notices to both sides and an audit trail. Allow old text to be redacted from public history and the feed. Correct that rule in the fan-service plan: editorial independence can be kept while still honouring statutory requests.
 - **Accept when:** A non-member can file and track a request; a temporary block removes the text from the article, its history and the feed, and expires or is resolved within 30 days; both sides' notices are logged.
 
@@ -110,13 +110,13 @@ Index: [ACC](#acc-accounts) · [POL](#pol-policies-and-legal) · [SEC](#sec-secu
 
 ### POL-07 Copyright and source rights are recorded too thinly
 - **Severity / basis:** High before ingesting real news. Verified. **Lawyer: yes.**
-- **Evidence:** A source has boolean rights flags, and there is no route to edit or revoke them (`src/worker_api.ts:396-397`). No contract reference, scope, territory, period or proof is stored. The site promises that items without a rights basis are not supplied (`public/partners.html:49`). Under the Copyright Act, [art. 7](https://www.law.go.kr/LSW/lsLinkProc.do?joNo=000700&lsClsCd=L&lsNm=%EC%A0%80%EC%9E%91%EA%B6%8C%EB%B2%95&mode=11) excludes only news reports that merely convey facts, quotation is limited ([art. 28](https://www.law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1033063023)), and sources must be indicated ([art. 37](https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1033066689)). Since 2026, art. 125(4) allows up to five times damages for wilful infringement.
+- **Evidence:** A source has boolean rights flags, and there is no route to edit or revoke them (`src/worker_api.ts:398-399`). No contract reference, scope, territory, period or proof is stored. The site promises that items without a rights basis are not supplied (`public/partners.html:49`). Under the Copyright Act, [art. 7](https://www.law.go.kr/LSW/lsLinkProc.do?joNo=000700&lsClsCd=L&lsNm=%EC%A0%80%EC%9E%91%EA%B6%8C%EB%B2%95&mode=11) excludes only news reports that merely convey facts, quotation is limited ([art. 28](https://www.law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1033063023)), and sources must be indicated ([art. 37](https://www.law.go.kr/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1033066689)). Since 2026, art. 125(4) allows up to five times damages for wilful infringement.
 - **Fix:** Add a `source_rights` record: licensor, document reference, permitted uses (display, search, training, resale), languages, territory, start and end dates, and revocation. Check it when publishing and when serving. Compare summaries with the source for copied wording.
 - **Accept when:** Expired or revoked rights remove the affected claims from the site and feed automatically, and each published item traces to a rights record.
 
 ### POL-08 AI-generated content is not disclosed everywhere it appears
 - **Severity / basis:** Medium; High before real AI content goes live. Verified. **Lawyer: yes** (whether each duty applies to this operator).
-- **Evidence:** The notice appears only in article detail (`src/worker_api.ts:194`, `public/app.js:44`). It is missing from the list (`public/app.js:37`) and from `/api/v1/claims`. AI Basic Act [art. 31](https://www.law.go.kr/LSW/lsLinkCommonInfo.do?lsJoLnkSeq=1031810723) (in force 2026-01-22) covers prior notice and labelling of generative AI output; the government [announced](https://www.korea.kr/news/policyNewsView.do?newsId=148958380) a grace period of at least one year for fines. [EU AI Act art. 50(4)](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32024R1689) covers public-interest text, with an exception for human review plus editorial responsibility.
+- **Evidence:** The notice appears only in article detail (`src/worker_api.ts:196`, `public/app.js:49`). It is missing from the list (`public/app.js:42`) and from `/api/v1/claims`. AI Basic Act [art. 31](https://www.law.go.kr/LSW/lsLinkCommonInfo.do?lsJoLnkSeq=1031810723) (in force 2026-01-22) covers prior notice and labelling of generative AI output; the government [announced](https://www.korea.kr/news/policyNewsView.do?newsId=148958380) a grace period of at least one year for fines. [EU AI Act art. 50(4)](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32024R1689) covers public-interest text, with an exception for human review plus editorial responsibility.
 - **Fix:** Label list cards, detail pages and shared previews. Add machine-readable `ai_generated`, `model`, `human_reviewed` and `reviewed_at` to the feed. Explain the method and its limits on a public page.
 - **Accept when:** Every place that shows generated text shows a label in the page language, and every feed item has the fields.
 
@@ -128,7 +128,7 @@ Index: [ACC](#acc-accounts) · [POL](#pol-policies-and-legal) · [SEC](#sec-secu
 
 ### POL-10 Browser storage and analytics are undisclosed
 - **Severity / basis:** Low now; Medium if analytics is turned on. Verified.
-- **Evidence:** No page set a cookie during testing. The site stores `ai-news-hub-lang` in localStorage and a login token in sessionStorage. Logged-in article views are stored per user (`src/worker_api.ts:188-191`). Cloudflare Web Analytics is injected but blocked by the CSP (OPS-05).
+- **Evidence:** No page set a cookie during testing. The site stores `ai-news-hub-lang` in localStorage and a login token in sessionStorage. Logged-in article views are stored per user (`src/worker_api.ts:190-193`). Cloudflare Web Analytics is injected but blocked by the CSP (OPS-05).
 - **Fix:** List these in `/privacy`. Shorten or aggregate view events. If analytics is allowed, disclose it first and decide on EU consent. A cookie banner is not needed merely for the current language setting.
 - **Accept when:** An automated check of storage and third-party requests matches the policy.
 
@@ -162,9 +162,9 @@ Index: [ACC](#acc-accounts) · [POL](#pol-policies-and-legal) · [SEC](#sec-secu
 
 ### SEC-02 The public inquiry form lacks abuse controls in the application
 - **Severity / basis:** High. Verified in code. An edge rule is reported but untested (`DEPLOYMENT_REVIEW.md:23`). **Details withheld.**
-- **Evidence:** `src/worker_api.ts:412-414`, `src/worker_domain.ts:578-594`.
+- **Evidence:** `src/worker_api.ts:414-416`, `src/worker_domain.ts:620-635`. Since `b774393c` the server checks types, lengths, email format, control characters and markup, and SQL-like text is stored as plain data through bound parameters. That is sound input checking, but it does not limit how often the form can be used.
 - **Fix:** Verify Turnstile on the server, add a per-client and a global quota in the application, reject duplicates, and keep anonymous writes separate from the admin audit log.
-- **Accept when:** Requests without a valid challenge store nothing; exceeding the quota returns 429; anonymous traffic cannot slow or block admin actions in a local concurrency test.
+- **Accept when:** Requests without a valid challenge store nothing; exceeding the quota returns 429; anonymous traffic cannot slow or block admin actions, including inquiry status changes, in a local concurrency test. Ordinary text that mentions SQL is still accepted.
 
 ### SEC-03 Login throttling needs a per-account and per-client layer
 - **Severity / basis:** High before opening sign-up; Medium now. Verified in code; the live provider setting is not visible. **Details withheld.**
@@ -174,7 +174,7 @@ Index: [ACC](#acc-accounts) · [POL](#pol-policies-and-legal) · [SEC](#sec-secu
 
 ### SEC-04 Authentication logs can misstate what happened
 - **Severity / basis:** Medium. Verified locally. **Details withheld.**
-- **Evidence:** Event handling in `src/worker_api.ts:225-270`. One harmless example: a correct password that still needs MFA is stored as `login_failed` (`:246`), which inflates failure counts.
+- **Evidence:** Event handling in `src/worker_api.ts:227-272`. One harmless example: a correct password that still needs MFA is stored as `login_failed` (`:248`), which inflates failure counts.
 - **Fix:** Take logged identities only from verified sessions, record the provider's actual result, and add an `mfa_required` event.
 - **Accept when:** Every logged identity comes from a verified token, provider failures are recorded as failures, and MFA steps are not counted as failed passwords.
 
@@ -186,7 +186,7 @@ Index: [ACC](#acc-accounts) · [POL](#pol-policies-and-legal) · [SEC](#sec-secu
 
 ### SEC-06 The commercial feed is public and its cost grows with content
 - **Severity / basis:** High before real content is published. Verified; the platform limit comes from vendor documentation.
-- **Evidence:** `/api/v1/claims` needs no key and returns 200 to anyone (currently `[]`). `publicClaims` (`src/worker_api.ts:161-174`) runs 1 + 2N queries; a local run with 3 claims made 7. At its 500-row limit that is 1,001, above the [D1 limit](https://developers.cloudflare.com/d1/platform/limits/) of 1,000 per invocation on the Free plan (10,000 on Paid). `queueList` and `flagsOf` (`src/worker_domain.ts:92-99,226-237`) follow the same pattern.
+- **Evidence:** `/api/v1/claims` needs no key and returns 200 to anyone (currently `[]`). `publicClaims` (`src/worker_api.ts:163-176`) runs 1 + 2N queries; a local run with 3 claims made 7. At its 500-row limit that is 1,001, above the [D1 limit](https://developers.cloudflare.com/d1/platform/limits/) of 1,000 per invocation on the Free plan (10,000 on Paid). `queueList` and `flagsOf` (`src/worker_domain.ts:92-99,226-237`) follow the same pattern.
 - **Fix:** Require a per-customer key, stored hashed, with scopes, quota, expiry and revocation. Keep a small sample public. Replace the loops with joins or `IN` queries, and paginate.
 - **Accept when:** Requests without a key get only the sample; the number of queries is constant from 1 to 500 claims; usage is recorded per key.
 
@@ -220,7 +220,7 @@ Index: [ACC](#acc-accounts) · [POL](#pol-policies-and-legal) · [SEC](#sec-secu
 
 ### DATA-02 Any approved edit marks the whole claim as verified
 - **Severity / basis:** High before real use. Verified by a local test.
-- **Evidence:** Approval always sets `status='corrected'` (`src/worker_domain.ts:280-281`). The feed excludes only `unverified` (`src/worker_api.ts:165`). In the local test, adding a full stop to an unverified claim put it in the feed as `corrected`.
+- **Evidence:** Approval always sets `status='corrected'` (`src/worker_domain.ts:280-281`). The feed excludes only `unverified` (`src/worker_api.ts:167`). In the local test, adding a full stop to an unverified claim put it in the feed as `corrected`.
 - **Fix:** Separate edit history from verification status. A wording edit keeps the previous status; only an evidence check changes it. Add the planned `disputed` state and exclude it by default.
 - **Accept when:** A typo fix on an unverified claim leaves it out of the feed.
 
@@ -232,19 +232,19 @@ Index: [ACC](#acc-accounts) · [POL](#pol-policies-and-legal) · [SEC](#sec-secu
 
 ### DATA-04 Feed labels and disclosures are incomplete
 - **Severity / basis:** Medium. Verified.
-- **Evidence:** The sample UI always shows "search and display allowed" (`public/partners.js:27,271`), but the API does not return `allow_display`. `related_party` is shown in article detail (`public/app.js:46`) but missing from the feed.
+- **Evidence:** The sample UI always shows "search and display allowed" (`public/partners.js:28,274`), but the API does not return `allow_display`. `related_party` is shown in article detail (`public/app.js:51`) but missing from the feed.
 - **Fix:** Return each permitted use, rights expiry and `related_party`, and render only what the API returns.
 - **Accept when:** A source without display rights is not labelled as displayable, and related-party status appears in both places.
 
 ### DATA-05 Feed customers cannot learn about corrections and retractions
 - **Severity / basis:** High before selling the feed. Verified.
-- **Evidence:** The feed returns the oldest 500 claims (`ORDER BY c.id LIMIT 500`) with no cursor. In the local test a retracted article's claims simply disappeared. `Doc/02_MVP_플랫폼_개발계획서.docx` specifies `GET /v1/changes?since=`, snapshots and webhooks; none exists.
+- **Evidence:** The feed returns the oldest 500 claims (`ORDER BY c.id LIMIT 500`) with no cursor. In the local test a retracted article's claims simply disappeared. `Doc/02_MVP_플랫폼_개발계획서.docx` specifies `GET /v1/changes?since=`, snapshots and webhooks; none exists. The draft contract in `Doc/llm-lab-integration/` now describes them.
 - **Fix:** Add a monotonic change log with `created`, `corrected`, `disputed` and `retracted` events, cursor pagination and a changes endpoint. Send retractions as explicit records. Build webhooks on the same log later.
 - **Accept when:** A client that starts empty and follows changes ends up identical to a full snapshot, including retractions, with more than 500 claims.
 
 ### DATA-06 Points behave differently from what the UI says
 - **Severity / basis:** Medium. Verified.
-- **Evidence:** The UI says points are confirmed seven days after approval (`public/app.js:52`), but confirmation runs only when an admin clicks (`src/worker_domain.ts:464-475`). Every user is assigned the `points` cohort (`src/worker_api.ts:68`), so the planned control group never exists.
+- **Evidence:** The UI says points are confirmed seven days after approval (`public/app.js:57`), but confirmation runs only when an admin clicks (`src/worker_domain.ts:464-475`). Every user is assigned the `points` cohort (`src/worker_api.ts:70`), so the planned control group never exists.
 - **Fix:** Schedule confirmation, or change the text. Assign cohorts randomly, or remove the experiment and its metrics.
 - **Accept when:** An eligible award is confirmed without manual action, and the metrics page does not show an experiment that is not running.
 
@@ -253,9 +253,10 @@ Index: [ACC](#acc-accounts) · [POL](#pol-policies-and-legal) · [SEC](#sec-secu
 ## PLAN: plan, demo and code mismatches
 
 ### PLAN-01 `/LLMLab` describes products that are not built
-- **Severity / basis:** High. Verified. **Lawyer: yes** (advertising law).
-- **Evidence:** The page presents an API, MCP, webhooks, daily snapshots and a 60-minute P95 (`public/partners.html:47,61-72`). The code has one read-only claims endpoint and no ingestion, translation, keys, metering, webhooks, MCP or snapshots. The page does say it is a demo (`:51,226,238`), but does not mark which features are missing. The Labeling and Advertising Act [arts. 3 and 5](https://www.law.go.kr/LSW/lsInfoR.do?chrClsCd=010202&efYd=20250121&lsiSeq=268659) prohibit deceptive claims and require substantiation.
-- **Fix:** Label each feature Available, Pilot or Planned. State performance figures as targets until measured. Build in this order: keys and usage, changes feed, webhooks, then MCP.
+- **Severity / basis:** Medium (was High). Verified. **Lawyer: yes** (advertising law).
+- **Progress:** #214 added a draft contract in `Doc/llm-lab-integration/`, and #215 added draft pages at `/LLMLab/docs` in three languages. Each page says it is a draft and that the features are not available. `/LLMLab` now says the same next to the delivery list (`public/partners.html:74`).
+- **Evidence:** The rest of `/LLMLab` still describes the products and a 60-minute P95 in the present tense, with no status label (`public/partners.html:47,61-72`). The code has one read-only claims endpoint and no ingestion, translation, keys, metering, webhooks, MCP or snapshots. The Labeling and Advertising Act [arts. 3 and 5](https://www.law.go.kr/LSW/lsInfoR.do?chrClsCd=010202&efYd=20250121&lsiSeq=268659) prohibit deceptive claims and require substantiation.
+- **Fix:** Label each feature Available, Pilot or Planned. State performance figures as targets until measured. Build from the draft contract, in this order: keys and usage, changes feed, webhooks, then MCP. After changing the specifications or the prices in `public/partners.js`, run `npm run docs:build` and commit the result, or `npm test` fails.
 - **Accept when:** Every feature named on the page links to working documentation or is marked Planned, and every figure has a dated measurement or the word "target".
 
 ### PLAN-02 Proposal prices differ from the site (resolved)
@@ -263,27 +264,28 @@ Index: [ACC](#acc-accounts) · [POL](#pol-policies-and-legal) · [SEC](#sec-secu
 - **Decision:** Investment proposals, including `Doc/07_LLM사업자제안서_한국어.docx`, are living drafts and not a source of truth. The live site wins where they differ, and its prices are final. A difference between a proposal and the site is not a defect by itself.
 - **For the fixing agent:** Do not edit `Doc/07` or change site prices because of a difference. The site's own wording about prices is covered by PLAN-06.
 
-### PLAN-03 The site calls itself both production and non-production
-- **Severity / basis:** Medium. Verified.
-- **Evidence:** The teaser says "비운영 베타" (`public/teaser.html:111`) and `/LLMLab` says "비운영 시연" (`public/partners.html:51,238`), while the console says it is the production environment, `ENVIRONMENT` is `production`, and `/api/health` reports it.
-- **Fix:** Choose one status and use it everywhere. "Beta" is fine if real data is stored, but do not imply that submitted data is throwaway.
-- **Accept when:** Status wording is identical on all pages and matches the environment.
+### PLAN-03 Status wording is not yet the same everywhere
+- **Severity / basis:** Low (was Medium). Verified.
+- **Progress:** Mostly fixed by `d2701b94`. The landing page and `/LLMLab` now say "Closed Beta" in all three languages instead of "비운영" (non-production).
+- **Evidence:** `/news`, `/login` and `/terms` do not mention the beta. The console says it is the production environment (`public/app.js:111`), and `/api/health` reports `production`. Those two describe the deployment and are correct, but the difference is not explained anywhere.
+- **Fix:** Show the same "Closed Beta" label on `/news`, `/login` and `/terms`. Keep `ENVIRONMENT=production`. Note in `readme.md` that the service is a closed beta running on production infrastructure with real data.
+- **Accept when:** Every public page shows the same status in its language, and no page implies that submitted data is throwaway.
 
 ### PLAN-04 Most of the fan programme is unbuilt, and planned credits contradict the live rule
 - **Severity / basis:** Medium. Verified. **Lawyer: yes** (credits, prizes, tax).
-- **Evidence:** The fan plan includes XP, trust levels, fandom rankings, AI credits in dollars, phone verification, seven languages and user-post translation. None exists. The UI says points have no cash value and cannot be exchanged (`public/app.js:53,138`).
+- **Evidence:** The fan plan includes XP, trust levels, fandom rankings, AI credits in dollars, phone verification, seven languages and user-post translation. None exists. The UI says points have no cash value and cannot be exchanged (`public/app.js:58,143`).
 - **Fix:** Decide whether credits stay. If yes, define value, expiry, fraud checks, minors and tax before changing the UI. Mark unbuilt parts of the plan as later phases.
 - **Accept when:** Plan, member terms and UI state the same rule for points and credits.
 
 ### PLAN-05 Architecture and status documents are out of date
 - **Severity / basis:** Low. Verified.
-- **Evidence:** `Doc/02` specifies AWS Seoul, PostgreSQL and FastAPI; the code uses Cloudflare Workers and D1. `readme.md:68` says Cloudflare and real login are not connected, and `readme.md:15-17` gives old routes. `DEPLOYMENT_REVIEW.md:5` says the application is not deployed. The root `AGENTS.md` does not list AI-News-Hub. Three names are in use: AI News Hub, K-Verified and AI 뉴스 허브.
+- **Evidence:** `Doc/02` specifies AWS Seoul, PostgreSQL and FastAPI; the code uses Cloudflare Workers and D1. `readme.md:70` says Cloudflare and real login are not connected, and `readme.md:15-17` gives old routes. `DEPLOYMENT_REVIEW.md:5` says the application is not deployed. The root `AGENTS.md` does not list AI-News-Hub. Three names are in use: AI News Hub, K-Verified and AI 뉴스 허브.
 - **Fix:** Record the architecture decision, correct the current-state documents, add the project to `AGENTS.md`, and define how the names relate.
 - **Accept when:** A new agent can find the right stack, routes and deployment status from `readme.md` alone.
 
 ### PLAN-06 The site's own price note and pilot buttons contradict its terms
 - **Severity / basis:** Medium. Verified. This concerns the site only, not the proposals.
-- **Evidence:** The `/LLMLab` note says prices and thresholds come from the proposal and must be confirmed (`public/partners.html:51`; `public/partners.js:13,93,173`), and the landing page calls them proposed prices (`public/teaser.html:111`). The owner has decided that the site's prices are final. Separately, the page says services with up to 50 million users start monthly without a pilot (`public/partners.html:170`), but its main buttons ask for a pilot (`:31,43,205-206,242`).
+- **Evidence:** The `/LLMLab` note says prices and thresholds come from the proposal and must be confirmed (`public/partners.html:51`; `public/partners.js:13,94,175`), and the landing page calls them proposed prices (`public/teaser.html:111`). The owner has decided that the site's prices are final. Separately, the page says services with up to 50 million users start monthly without a pilot (`public/partners.html:171`), but its main buttons ask for a pilot (`:31,43,206-207,243`).
 - **Fix:** Reword the notes in all three languages so they do not point to a proposal as the basis for prices. Keep any statement that a signed contract governs. Offer a "start monthly" inquiry for small services and a pilot inquiry for larger ones. Do not change any price.
 - **Accept when:** No page names a proposal as the source of prices, each customer size sees the matching inquiry option, and all prices equal the baseline.
 
@@ -293,7 +295,7 @@ Index: [ACC](#acc-accounts) · [POL](#pol-policies-and-legal) · [SEC](#sec-secu
 
 ### UX-01 A failed first request leaves `/news` blank
 - **Severity / basis:** Medium. Verified by blocking `/api/types` in the reviewer's own browser.
-- **Evidence:** `public/app.js:197` awaits the request before drawing and has no error handling. With JavaScript off, `/news` is also empty and has no `noscript` text.
+- **Evidence:** `public/app.js:221` awaits the request before drawing and has no error handling. With JavaScript off, `/news` is also empty and has no `noscript` text.
 - **Fix:** Draw the shell first, show an error with a retry button, and add `noscript` text.
 - **Accept when:** With that request failing, header, message and retry are visible, and retry recovers.
 
@@ -305,41 +307,41 @@ Index: [ACC](#acc-accounts) · [POL](#pol-policies-and-legal) · [SEC](#sec-secu
 
 ### UX-03 The empty news page blames the filters
 - **Severity / basis:** Low. Verified.
-- **Evidence:** With no articles at all, live `/news` says no articles match and suggests changing the filters (`public/app.js:37`).
+- **Evidence:** With no articles at all, live `/news` says no articles match and suggests changing the filters (`public/app.js:42`).
 - **Fix:** Use a different message when no filter is active, such as "No articles published yet", with a link to how verification works.
 - **Accept when:** The two cases show different messages.
 
 ### UX-04 Mobile navigation hides key pages, and flags stand for languages
-- **Severity / basis:** Low. Verified at 390 px.
-- **Evidence:** The landing header shows the brand, LLM Lab and three flags. News, pricing and login are only in the footer. Flags have accessible names but no visible text.
+- **Severity / basis:** Low. Verified at 390 and 320 px.
+- **Evidence:** The landing header shows the brand, LLM Lab and three flags. News, pricing and login are only in the footer. Flags have accessible names but no visible text. At 320 px the last flag extends 12 px past the right edge.
 - **Fix:** Add a menu with News and Login. Use "한국어 / English / 中文" as visible labels.
-- **Accept when:** News and Login are reachable from the header at 320–390 px, and languages are shown as text.
+- **Accept when:** News and Login are reachable from the header at 320–390 px, languages are shown as text, and nothing extends past the screen edge.
 
 ### UX-05 Search and sharing metadata is missing
 - **Severity / basis:** Medium. Verified.
-- **Evidence:** No page has a canonical URL, `hreflang` or Open Graph tags. `public/index.html` and `public/partners.html` have no meta description. `/news` and `/login` share a title. `/sitemap.xml` is 404. Articles use hash routes, so they cannot be indexed separately. `robots.txt` holds only Cloudflare content-signal comments.
+- **Evidence:** Apart from the new `/LLMLab/docs` pages, which have a canonical URL and `hreflang`, no page has a canonical URL, `hreflang` or Open Graph tags. `public/index.html` and `public/partners.html` have no meta description. `/news` and `/login` share a title. `/sitemap.xml` is 404. Articles use hash routes, so they cannot be indexed separately. `robots.txt` holds only Cloudflare content-signal comments.
 - **Fix:** Give articles real URLs with server-rendered title, summary, dates and structured data. Add per-page metadata, separate language URLs, a sitemap and an explicit `robots.txt`. State the AI-crawler policy deliberately, since data licensing is the business.
 - **Accept when:** An article URL returns its title and summary without JavaScript, and the sitemap lists only published pages.
 
 ### UX-06 Minor accessibility and error-page issues
 - **Severity / basis:** Low. Verified.
-- **Evidence:** axe-core found no WCAG A/AA violations on the public pages tested in three languages and two sizes. It reported one best-practice issue: `.mobile-cta` (`public/partners.html:242`) is outside any landmark. Unknown URLs return unstyled "Not found".
-- **Fix:** Put the element in a labelled landmark. Add a branded 404 page with links. Test signed-in screens with a keyboard and a screen reader.
-- **Accept when:** The axe rule passes, and a 404 keeps its status while offering a way back.
+- **Evidence:** axe-core reported one WCAG 2.1 A issue on `/LLMLab`: the brand link's label is "K-Verified", but its visible text also has a subtitle (`public/partners.html:14`, criterion 2.5.3). The first version of this review missed it because that rule group was not switched on. It also reported one best-practice issue: `.mobile-cta` (`:243`), once shown by scrolling, is outside any landmark. No other violations were found on the public pages tested. Unknown URLs return unstyled "Not found".
+- **Fix:** Remove the brand link's `aria-label` or make it match the visible text. Put `.mobile-cta` in a labelled landmark. Add a branded 404 page with links. Test signed-in screens with a keyboard and a screen reader.
+- **Accept when:** Both axe rules pass, including after scrolling at 390 px, and a 404 keeps its status while offering a way back.
 
 ---
 
 ## OPS: operations
 
 ### OPS-01 The documented deployment pipeline has not deployed successfully
-- **Severity / basis:** High. Verified for the two runs named below; that the live site was deployed another way is inferred.
-- **Evidence:** Run [52575239094](https://github.com/gameworkerkim/vibe-investing/actions/runs/52575239094) (manual) failed at the D1 migration step because the Cloudflare token was empty. Run [52580319280](https://github.com/gameworkerkim/vibe-investing/actions/runs/52580319280) (push to `main`) passed tests and skipped deployment. The live static files are nevertheless identical to `main`.
-- **Fix:** Configure the secrets in the `production` environment and set the deploy variable, or document the manual process as the official one. Show the deployed commit in `/api/health`.
+- **Severity / basis:** High. Verified for the runs named below. That the live site is deployed another way is inferred, because no run deployed it.
+- **Evidence:** Run [52575239094](https://github.com/gameworkerkim/vibe-investing/actions/runs/52575239094) (manual) failed at the D1 migration step because the Cloudflare token was empty. Run [52580319280](https://github.com/gameworkerkim/vibe-investing/actions/runs/52580319280) (push to `main`) passed tests and skipped deployment, as did the later pushes checked, up to `04a78d01`. The live scripts and styles nevertheless match `b774393c`.
+- **Fix:** Configure the secrets in the `production` environment and set the deploy variable, or document the manual process as the official one. Use one route only, so that an older copy cannot overwrite a newer deployment. Show the deployed commit in `/api/health`.
 - **Accept when:** One run deploys from `main`, and `/api/health` reports that commit.
 
 ### OPS-02 Type checking fails and is not in CI
 - **Severity / basis:** Medium. Verified on a temporary copy.
-- **Evidence:** `package.json` declares no development dependencies, so `tsc` fails at once. With TypeScript 5 and `@types/node` installed, errors remain, including `src/worker_auth.ts:99` and several test files. All 66 tests pass, and CI runs only the tests and a dry run.
+- **Evidence:** `package.json` declares no development dependencies, so `tsc` fails at once. With TypeScript 5 and `@types/node` installed, errors remain, including `src/worker_auth.ts:99` and several test files. All 80 tests pass, and CI runs only the tests and a dry run.
 - **Fix:** Add pinned `typescript`, `@types/node` and `wrangler`, a lockfile and a `typecheck` script. Fix the errors and run it in CI.
 - **Accept when:** `npm ci && npm run typecheck && npm test` passes locally and in CI.
 
@@ -351,8 +353,9 @@ Index: [ACC](#acc-accounts) · [POL](#pol-policies-and-legal) · [SEC](#sec-secu
 
 ### OPS-04 Business inquiries can go unanswered
 - **Severity / basis:** High while the form is live. Verified.
-- **Evidence:** `partner_inquiries` has a status column (`migrations/0001_init.sql:174-184`), but there is no endpoint to change it, no notification, no assignee and no retention.
-- **Fix:** Notify a monitored address, add status, owner and notes, alert on overdue items, and set retention (SEC-05).
+- **Progress:** `b774393c` added an admin screen with filters, search, a detail endpoint and an audited status change (new, contacted, closed), and it is live. Keep it.
+- **Evidence:** There is still no notification, assignee, overdue alert or retention, so an inquiry waits until an admin happens to open the console. The form now promises a reply by email (`public/partners.js:80`).
+- **Fix:** Notify a monitored address, add an owner, alert on overdue items, and set retention (SEC-05). Keep notes free of personal data or store them where they can be erased (ACC-04).
 - **Accept when:** A staging inquiry triggers a notification, can be closed in the console, and is deleted on schedule.
 
 ### OPS-05 Every page logs two CSP errors, and no analytics is collected
@@ -363,6 +366,12 @@ Index: [ACC](#acc-accounts) · [POL](#pol-policies-and-legal) · [SEC](#sec-secu
 
 ### OPS-06 Monitoring and incident response are not in place
 - **Severity / basis:** Medium. Verified in the repository; dashboards were not visible.
-- **Evidence:** `DEPLOYMENT_TASKS.md` lists alerts for login spikes, Supabase and D1 errors and Worker exceptions as open work. `/api/health` does not check D1 or Supabase. `auditData` loads the whole audit log on each view (`src/worker_domain.ts:526-537`).
+- **Evidence:** `DEPLOYMENT_TASKS.md` lists alerts for login spikes, Supabase and D1 errors and Worker exceptions as open work. `/api/health` does not check D1 or Supabase. `auditData` loads the whole audit log on each view (`src/worker_domain.ts:568-579`).
 - **Fix:** Add an uptime check, dependency-aware readiness, and the listed alerts with an owner. Write a short incident plan that covers personal-data breach notification. Paginate the audit log and verify it in a scheduled job.
 - **Accept when:** A simulated D1 failure alerts someone, and the plan names who decides and who notifies.
+
+### OPS-07 Inquiry search fails on longer terms
+- **Severity / basis:** Low. Verified locally on the Workers runtime with local D1.
+- **Evidence:** `listInquiries` (`src/worker_domain.ts:523-544`) accepts up to 100 characters and wraps them in `%…%`. D1 allows at most [50 bytes](https://developers.cloudflare.com/d1/platform/limits/) in a `LIKE` pattern. A term over 48 bytes, about 17 Korean characters or 49 English letters, returned a 500 error with a generic message. `npm test` does not catch this, because its emulator has no such limit. The list also stops at 100 rows, and the count shown (`public/app.js:183`) is the number returned, not the total.
+- **Fix:** Use `instr(lower(column), lower(?)) > 0` with a bound value instead of `LIKE`, or limit the term by bytes with a clear message. Add pagination and a real total. Add the case to `scripts/dev07-local-regression.mjs`.
+- **Accept when:** A 100-character Korean search returns 200 on the Workers runtime, `%` and `_` are still matched literally, and the count is right with more than 100 inquiries.

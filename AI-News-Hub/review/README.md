@@ -7,8 +7,8 @@ Review of the planning documents, code and live demo (<https://ainews.vibequant.
 
 | | |
 |---|---|
-| Baseline | `main` at `fa461e6b7fc7e887314bae327dd8be7127e29890` |
-| Live check | 2026-12-30, about 03:00–03:15 KST, passive only |
+| Baseline | `main` at `04a78d01b857d0401e813041e79efacea713e573` (first reviewed at `fa461e6b`, then updated for the changes since) |
+| Live check | 2026-12-30, about 03:00–03:15 KST and again about 03:55 KST, passive only |
 | Repository | Public, no licence file |
 | Changes made | None outside `AI-News-Hub/review/` |
 
@@ -20,7 +20,7 @@ Review of the planning documents, code and live demo (<https://ainews.vibequant.
 2. **Membership is login only.** There is no sign-up, password reset, consent, age check or withdrawal. Keeping sign-up off is a documented choice, and it should stay off for now (ACC-01 to ACC-06).
 3. **There are no terms for individuals and no takedown process.** The plan's rule against accepting deletion requests conflicts with Korean law as we read it (POL-03, POL-04).
 4. **"Verified" can be reached without verification.** Local tests put an unsupported number and an unverified claim into the feed as `corrected` (DATA-01 to DATA-03).
-5. **The B2B page describes features that do not exist:** an API product, MCP, webhooks and daily snapshots (PLAN-01).
+5. **The B2B page describes features that do not exist:** an API product, MCP, webhooks and daily snapshots. The new documentation pages and a note beside the delivery list say so, but the rest of the page does not (PLAN-01).
 
 No Critical issue and no live secret was found in the project. The base is sound: see [What to keep](#what-to-keep).
 
@@ -43,7 +43,7 @@ By owner decision (2026-12-30):
 6. For findings marked "Details withheld", ask the owner. Do not write the mechanism in a public issue or pull request.
 7. The Worker (`src/worker*.ts`) is production. `src/server.ts`, `service.ts`, `db.ts` and `auth.ts` are for local development, so a fix made only there does not reach the live site.
 8. A new static page must be added to `ASSETS` in `src/worker.ts` and to `src/server.ts`.
-9. Check with `npm test` in `AI-News-Hub/` (66 tests pass at baseline).
+9. Check with `npm test` in `AI-News-Hub/` (80 tests pass at baseline). For Worker or D1 changes also run `npm run test:worker-runtime`, which needs Wrangler in the npm cache (154 checks pass at baseline).
 
 ## Prioritised fix list
 
@@ -53,8 +53,8 @@ By owner decision (2026-12-30):
 |---|---|---|---|
 | 1 | POL-01, POL-02, POL-05 | Publish the privacy policy, complete the form notice and add contact details. The form stays on | Company details, counsel |
 | 2 | SEC-01 | Confirm which addresses serve production; set routing explicitly | Dashboard check |
-| 3 | SEC-02, OPS-04 | Protect the inquiry form and make sure someone receives inquiries | Turnstile keys, mailbox |
-| 4 | PLAN-01, PLAN-03, PLAN-06 | Mark features as available or planned; use one status; correct the price note and pilot buttons. Leave the prices as they are | Beta or production |
+| 3 | SEC-02, OPS-04, OPS-07 | Protect the inquiry form, notify someone of each inquiry, and fix the search. Keep the existing inquiry admin | Turnstile keys, mailbox |
+| 4 | PLAN-01, PLAN-03, PLAN-06 | Mark features as available or planned; show "Closed Beta" on the remaining pages; correct the price note and pilot buttons. Leave the prices as they are | |
 | 5 | OPS-01 | Establish one working, documented deployment route | Secrets |
 
 ### P1: before publishing real articles or connecting an LLM
@@ -100,6 +100,7 @@ UX-05 moves up to P1 if search traffic matters, because it changes article URLs.
 | Topic | Decision | What it means for the fixing agent | IDs |
 |---|---|---|---|
 | Inquiry form on `/LLMLab` | Stays on | Do not turn it off. Publish the privacy policy and complete the notice; both findings stay open until then | POL-01, POL-02 |
+| Inquiry feature in the code | Must not be removed | Keep the inquiry code in `src/worker_api.ts`, `src/worker_domain.ts`, `src/rules.ts` and `public/app.js` when merging or refactoring. Improvements are fine | SEC-02, OPS-04, OPS-07 |
 | Prices | The live site is final and is the source of truth | Do not change site prices. No edit to `Doc/07` is required | PLAN-02 (resolved), PLAN-06 |
 | Investment proposals in `Doc/` | Living drafts, not a source of truth. The owner accepts their current visibility | Do not report differences from the site, and do not move or delete them | None |
 
@@ -109,7 +110,6 @@ UX-05 moves up to P1 if search traffic matters, because it changes article URLs.
 |---|---|---|
 | When to open sign-up, and with which methods | Stay invite-only until P2 is done; start with email and Google | Each method adds policy and account-linking work |
 | Points or AI credits | Keep points without cash value for now | Credits raise tax, fraud and minors questions |
-| Beta or production | Call it a beta and treat its data as real | Labels conflict today |
 | Is the EU in scope? | Decide with counsel before EU marketing | It changes the policy and may need a representative |
 | Who is the second admin? | Appoint one before real use | Appeals and separation of duties need two people |
 
@@ -123,18 +123,19 @@ UX-05 moves up to P1 if search traffic matters, because it changes article URLs.
 | News list and article detail | Empty list | Yes | Built, no content | UX-03 |
 | Correction, review, appeal, rollback | Needs login | Yes | Built, rules too weak | DATA-01, DATA-02 |
 | Admin console with MFA | Behind Access | Yes | Built, gaps | ACC-08 |
+| Business inquiries: form and admin handling | Form live; console behind Access | Yes | Built; no notification or retention | OPS-04, OPS-07 |
 | Points and badges | Needs login | Manual confirmation | Partial | DATA-06 |
 | Claims API | Returns `[]` | One open endpoint | Partial | SEC-06, DATA-05 |
 | Rights management | Not visible | Flags only | Partial | POL-07 |
 | Fan interface in seven languages | Korean only | Korean only | Missing | UX-02 |
 | News ingestion, AI summary, translation | None | Mock generator | Missing | SEC-09 |
-| Entities, changes, snapshots, webhooks, usage, MCP | Described | None | Missing | PLAN-01 |
+| Entities, changes, snapshots, webhooks, usage, MCP | Described; draft documents not yet live at the check | Draft specification only | Missing | PLAN-01 |
 | Customer keys and metering | Described | None | Missing | SEC-06 |
 | Disputed status | None | None | Missing | DATA-02 |
 | XP, trust levels, fandom rankings, AI credits | None | None | Missing | PLAN-04 |
 | Payments | None | None | Excluded by the MVP plan | |
 
-**Contradictions:** the site's price note and pilot buttons versus its own terms (PLAN-06), beta versus production (PLAN-03), points versus credits (PLAN-04), planned AWS stack versus Cloudflare (PLAN-05), deletion policy versus law (POL-04), and an MVP plan that excluded consumer screens although a fan site was built.
+**Contradictions:** the site's price note and pilot buttons versus its own terms (PLAN-06), points versus credits (PLAN-04), planned AWS stack versus Cloudflare (PLAN-05), deletion policy versus law (POL-04), and an MVP plan that excluded consumer screens although a fan site was built.
 
 ## Account lifecycle
 
@@ -184,13 +185,14 @@ Do not weaken these while fixing other things:
 - Approvals run in guarded D1 batches with idempotency keys, and concurrent approval is tested.
 - Login logs store keyed hashes of address data, with row-level security.
 - There are no runtime npm dependencies and no CORS headers. Login, admin and API responses are `noindex`.
-- Public pages are light (about 21–29 KB transferred) and had no WCAG A/AA violations in axe-core.
+- Inquiry text is stored through bound parameters, markup is refused, and email links are built only from checked addresses. Status changes are admin-only and audited.
+- Public pages are light (about 21–29 KB transferred at the first check), and axe-core found only one WCAG A/AA issue (UX-06).
 
 ## How this was checked
 
 - **Read:** the code, configuration, migrations, tests and status documents in `AI-News-Hub/`, the root `AGENTS.md` and the deployment workflow. The MVP and fan-service plans were read closely; the other proposals and slide decks were text-extracted and searched for product, price, rights and policy statements.
-- **Ran locally:** the test suite; a type check; and reproductions of DATA-01, DATA-02, DATA-03, DATA-05, SEC-04, SEC-06 and ACC-07 against the project's own D1 emulator, on a temporary copy.
-- **Browsed the live site:** public pages in ko, en and zh at 1360 and 390 px, some also at 320 px; response headers, console, storage, page weight and axe-core. Live static files matched `main`, apart from the script Cloudflare injects.
+- **Ran locally:** the test suite, the Workers runtime regression and a type check, all repeated on the new baseline; a reproduction of OPS-07 on the Workers runtime; and, on the first baseline, reproductions of DATA-01, DATA-02, DATA-03, DATA-05, SEC-04, SEC-06 and ACC-07 against the project's own D1 emulator. The code behind those seven has not changed since. All on a temporary copy.
+- **Browsed the live site:** public pages in ko, en and zh at 1360 and 390 px, some also at 320 px; response headers, console, storage, page weight and axe-core. Layout and axe-core were repeated after the redesign. Live scripts and styles matched `main` at the first check and `b774393c` at the second. The `/LLMLab/docs` pages were not live yet, so only their code and tests were checked.
 - **Law and platforms:** statute text and vendor documentation, linked in each finding.
 - **Not done, on purpose:** no account created, no form submitted, no attack, load test or address guessing.
 
@@ -199,7 +201,8 @@ Do not weaken these while fixing other things:
 - Signed-in and admin screens on the live site, and article pages (no articles are published).
 - Supabase and Cloudflare settings: sign-up switch, email confirmation, token lifetime, Access policy, rate limits, plan and D1 location. Statements about these come from the project's own documents.
 - Whether the Worker answers on addresses other than the custom domain (SEC-01).
-- What happens after an inquiry is submitted, and whether anyone reads it.
+- Whether anyone reads submitted inquiries, and the inquiry console with live data.
+- Owner-reported results in `HANDOFF_TASKS.md` section 1.2: two-factor login works live, and the login-log table exists.
 - D1 contents, backups, cost and real traffic.
 - Screen readers, real phones, and browsers other than Chrome.
 - Translation quality of the legal text; only structure was compared.
