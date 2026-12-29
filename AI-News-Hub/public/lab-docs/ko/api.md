@@ -1,6 +1,6 @@
 # API 명세
 
-> **시험 키로 지금 호출해 볼 수 있습니다.** 검색, 엔터티, 문장, 기사, 계정, 사용량, 키 주소는 anh_test_ 시험 키로 호출할 수 있고 가상 데이터를 돌려주며 과금하지 않습니다. 실데이터 키, 변경 기록, 스냅샷, 웹훅, MCP는 개발 단계 순서로 열리며 열리는 대로 여기에 표시합니다. 예시의 아티스트와 주소는 모두 가상입니다. 명세 버전 0.2.0, 2026년 12월 30일. API 모의 시험에서 보내 보기: https://ainews.vibequant.cc/LLMLab/sandbox
+> **실데이터 키와 시험 키로 지금 호출할 수 있습니다.** 검색, 엔터티, 문장, 기사, 계정, 사용량, 키 주소가 제공 중입니다. 계약 고객의 anh_live_ 키는 게시된 검증 문장을 받고 요금 구간의 분당 제한과 월 포함량으로 집계되며, anh_test_ 시험 키는 가상 데이터를 받고 과금되지 않습니다. 변경 기록, 스냅샷, 웹훅, MCP는 단계 순서로 열리며 열리는 대로 여기에 표시합니다. 예시의 아티스트와 주소는 모두 가상입니다. 명세 버전 0.3.0, 2026년 12월 30일. API 모의 시험에서 보내 보기: https://ainews.vibequant.cc/LLMLab/sandbox
 
 검증된 문장을 검색하고, 변경을 따라가고, 스냅샷과 사용량을 받는 REST API입니다.
 
@@ -8,7 +8,7 @@
 
 ## 기본 규칙
 
-기준 주소는 `https://ainews.vibequant.cc/api/v1`입니다. 샘플 `GET /claims`는 키 없이, 조회·계정 주소는 `anh_test_` 시험 키로 지금 호출할 수 있습니다. [API 모의 시험](https://ainews.vibequant.cc/LLMLab/sandbox)에서 브라우저로 보내 볼 수 있습니다.
+기준 주소는 `https://ainews.vibequant.cc/api/v1`입니다. 조회·계정·키 주소는 계약 고객의 `anh_live_` 키와 `anh_test_` 시험 키로 지금 호출할 수 있고, 샘플 `GET /claims`는 키 없이 읽습니다. [API 모의 시험](https://ainews.vibequant.cc/LLMLab/sandbox)에서 브라우저로 보내 볼 수 있습니다.
 
 - HTTPS와 JSON만 씁니다. 시각은 UTC이고 RFC 3339 형식입니다.
 - 키는 `Authorization` 헤더로 보냅니다. 서버 간 호출 전용이라 브라우저에서 부를 수 없습니다(CORS 미지원).
@@ -35,13 +35,13 @@ Content-Type: application/json
 | 메서드와 경로 | 용도 | 필요 권한 | 사용량 집계 | 개발 단계 |
 | --- | --- | --- | --- | --- |
 | [`GET /claims`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-listSampleClaims) | 공개 샘플 문장 목록(현재 동작) | 인증 없음 | 세지 않음 | 현재 있음 |
-| [`POST /search`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-searchFeed) | 답변 시점에 엔터티와 문장 검색 | `feed:read` | 조회 1건 | 1 · 시험 키로 제공 중 |
-| [`GET /entities`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-listEntities) | 이름이나 별칭으로 엔터티 찾기 | `feed:read` | 조회 1건 | 1 · 시험 키로 제공 중 |
-| [`GET /entities/{entity_id}`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-getEntity) | 엔터티 하나 조회 | `feed:read` | 조회 1건 | 1 · 시험 키로 제공 중 |
-| [`GET /entities/{entity_id}/claims`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-listEntityClaims) | 엔터티에 관한 현재 문장 목록 | `feed:read` | 조회 1건 | 1 · 시험 키로 제공 중 |
-| [`GET /claims/{claim_id}`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-getClaim) | 문장의 현재 버전 조회 | `feed:read` | 조회 1건 | 1 · 시험 키로 제공 중 |
-| [`GET /claims/{claim_id}/versions`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-listClaimVersions) | 문장의 버전과 정정 이력 조회 | `feed:read` | 조회 1건 | 1 · 시험 키로 제공 중 |
-| [`GET /articles/{article_id}`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-getArticle) | AI-News-Hub 기사와 그 문장 조회 | `feed:read` | 조회 1건 | 1 · 시험 키로 제공 중 |
+| [`POST /search`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-searchFeed) | 답변 시점에 엔터티와 문장 검색 | `feed:read` | 조회 1건 | 1 · 제공 중 |
+| [`GET /entities`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-listEntities) | 이름이나 별칭으로 엔터티 찾기 | `feed:read` | 조회 1건 | 1 · 제공 중 |
+| [`GET /entities/{entity_id}`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-getEntity) | 엔터티 하나 조회 | `feed:read` | 조회 1건 | 1 · 제공 중 |
+| [`GET /entities/{entity_id}/claims`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-listEntityClaims) | 엔터티에 관한 현재 문장 목록 | `feed:read` | 조회 1건 | 1 · 제공 중 |
+| [`GET /claims/{claim_id}`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-getClaim) | 문장의 현재 버전 조회 | `feed:read` | 조회 1건 | 1 · 제공 중 |
+| [`GET /claims/{claim_id}/versions`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-listClaimVersions) | 문장의 버전과 정정 이력 조회 | `feed:read` | 조회 1건 | 1 · 제공 중 |
+| [`GET /articles/{article_id}`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-getArticle) | AI-News-Hub 기사와 그 문장 조회 | `feed:read` | 조회 1건 | 1 · 제공 중 |
 | [`GET /changes`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-listChanges) | 지정한 순번 이후의 변경 기록 읽기 | `changes:read` | 세지 않음 | 2 |
 | [`GET /snapshots`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-listSnapshots) | 이용할 수 있는 일별 스냅샷 목록 | `snapshots:read` | 세지 않음 | 2 |
 | [`GET /snapshots/{date}`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-getSnapshot) | 스냅샷 목록 파일(manifest) 조회 | `snapshots:read` | 세지 않음 | 2 |
@@ -58,12 +58,12 @@ Content-Type: application/json
 | [`POST /webhooks/{endpoint_id}/test`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-sendTestWebhook) | 확인된 수신 주소로 `endpoint.test` 이벤트 보내기 | `webhooks:manage` | 세지 않음 | 3 |
 | [`GET /webhooks/{endpoint_id}/deliveries`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-listWebhookDeliveries) | 전송 기록 읽기 | `webhooks:manage` | 세지 않음 | 3 |
 | [`POST /webhooks/{endpoint_id}/redeliver`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-redeliverWebhooks) | 메시지 다시 보내기 | `webhooks:manage` | 세지 않음 | 3 |
-| [`GET /account`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-getAccount) | 호출한 키의 요금 구간, 권한, 포함량, 제한 조회 | `usage:read` | 세지 않음 | 1 · 시험 키로 제공 중 |
-| [`GET /usage`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-getUsage) | 청구 월의 사용량 조회 | `usage:read` | 세지 않음 | 1 · 시험 키로 제공 중 |
-| [`GET /usage/logs/{date}`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-downloadUsageLog) | 한국 날짜 하루의 요청 기록 내려받기 | `usage:read` | 세지 않음 | 1 |
-| [`GET /keys`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-listKeys) | 비밀값을 뺀 API 키 목록 | `keys:manage` | 세지 않음 | 1 · 시험 키로 제공 중 |
-| [`POST /keys/{key_id}/rotate`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-rotateKey) | 교체용 키 발급 | `keys:manage` | 세지 않음 | 1 |
-| [`DELETE /keys/{key_id}`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-revokeKey) | 키 즉시 폐기 | `keys:manage` | 세지 않음 | 1 · 시험 키로 제공 중 |
+| [`GET /account`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-getAccount) | 호출한 키의 요금 구간, 권한, 포함량, 제한 조회 | `usage:read` | 세지 않음 | 1 · 제공 중 |
+| [`GET /usage`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-getUsage) | 청구 월의 사용량 조회 | `usage:read` | 세지 않음 | 1 · 제공 중 |
+| [`GET /usage/logs/{date}`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-downloadUsageLog) | 한국 날짜 하루의 요청 기록 내려받기 | `usage:read` | 세지 않음 | 1 · 제공 중 |
+| [`GET /keys`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-listKeys) | 비밀값을 뺀 API 키 목록 | `keys:manage` | 세지 않음 | 1 · 제공 중 |
+| [`POST /keys/{key_id}/rotate`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-rotateKey) | 교체용 키 발급 | `keys:manage` | 세지 않음 | 1 · 제공 중 |
+| [`DELETE /keys/{key_id}`](https://ainews.vibequant.cc/LLMLab/docs/api.md#op-revokeKey) | 키 즉시 폐기 | `keys:manage` | 세지 않음 | 1 · 제공 중 |
 
 개발 단계의 뜻은 [개요](https://ainews.vibequant.cc/LLMLab/docs.md#status)에 있습니다.
 
@@ -173,7 +173,7 @@ Content-Type: application/json
 
 **공개 샘플 문장 목록(현재 동작)**
 
-지금 인증 없이 열려 있으며 배열을 그대로 돌려줍니다. LLM 연동 계약에는 포함되지 않습니다. 현재 파트너 페이지가 읽고 있어, 페이지가 다른 주소로 옮겨 갈 때까지 형식을 바꾸지 않습니다. 새 클라이언트는 이 주소를 기반으로 만들지 마십시오.
+지금도 인증 없이 응답하며 배열만 돌려줍니다. 랩 계약 밖의 주소입니다. 파트너 페이지는 이제 같은 데이터를 `/api/public/sample-claims`에서 읽고, 이 주소는 2027년 12월 31일까지 `Deprecation`·`Sunset` 헤더와 함께 계속 응답합니다. 새 클라이언트는 여기에 의존하면 안 됩니다.
 
 - 필요 권한: 인증 없음
 - 사용량 집계: 세지 않음
@@ -208,7 +208,7 @@ K-컬처 검증 피드의 엔터티, 문장, 기사입니다.
 
 - 필요 권한: `feed:read`
 - 사용량 집계: 조회 1건
-- 개발 단계: 1 · 시험 키로 제공 중
+- 개발 단계: 1 · 제공 중
 
 #### 요청 본문
 
@@ -351,7 +351,7 @@ K-컬처 검증 피드의 엔터티, 문장, 기사입니다.
 
 - 필요 권한: `feed:read`
 - 사용량 집계: 조회 1건
-- 개발 단계: 1 · 시험 키로 제공 중
+- 개발 단계: 1 · 제공 중
 
 #### 매개변수
 
@@ -431,7 +431,7 @@ K-컬처 검증 피드의 엔터티, 문장, 기사입니다.
 
 - 필요 권한: `feed:read`
 - 사용량 집계: 조회 1건
-- 개발 단계: 1 · 시험 키로 제공 중
+- 개발 단계: 1 · 제공 중
 
 #### 매개변수
 
@@ -503,7 +503,7 @@ K-컬처 검증 피드의 엔터티, 문장, 기사입니다.
 
 - 필요 권한: `feed:read`
 - 사용량 집계: 조회 1건
-- 개발 단계: 1 · 시험 키로 제공 중
+- 개발 단계: 1 · 제공 중
 
 #### 매개변수
 
@@ -635,7 +635,7 @@ K-컬처 검증 피드의 엔터티, 문장, 기사입니다.
 
 - 필요 권한: `feed:read`
 - 사용량 집계: 조회 1건
-- 개발 단계: 1 · 시험 키로 제공 중
+- 개발 단계: 1 · 제공 중
 
 #### 매개변수
 
@@ -758,7 +758,7 @@ K-컬처 검증 피드의 엔터티, 문장, 기사입니다.
 
 - 필요 권한: `feed:read`
 - 사용량 집계: 조회 1건
-- 개발 단계: 1 · 시험 키로 제공 중
+- 개발 단계: 1 · 제공 중
 
 #### 매개변수
 
@@ -816,7 +816,7 @@ K-컬처 검증 피드의 엔터티, 문장, 기사입니다.
 
 - 필요 권한: `feed:read`
 - 사용량 집계: 조회 1건
-- 개발 단계: 1 · 시험 키로 제공 중
+- 개발 단계: 1 · 제공 중
 
 #### 매개변수
 
@@ -1971,7 +1971,7 @@ K-컬처 검증 피드의 엔터티, 문장, 기사입니다.
 
 - 필요 권한: `usage:read`
 - 사용량 집계: 세지 않음
-- 개발 단계: 1 · 시험 키로 제공 중
+- 개발 단계: 1 · 제공 중
 
 #### 응답
 
@@ -2034,7 +2034,7 @@ K-컬처 검증 피드의 엔터티, 문장, 기사입니다.
 
 - 필요 권한: `usage:read`
 - 사용량 집계: 세지 않음
-- 개발 단계: 1 · 시험 키로 제공 중
+- 개발 단계: 1 · 제공 중
 
 #### 매개변수
 
@@ -2094,7 +2094,7 @@ K-컬처 검증 피드의 엔터티, 문장, 기사입니다.
 
 - 필요 권한: `usage:read`
 - 사용량 집계: 세지 않음
-- 개발 단계: 1
+- 개발 단계: 1 · 제공 중
 
 #### 매개변수
 
@@ -2120,7 +2120,7 @@ K-컬처 검증 피드의 엔터티, 문장, 기사입니다.
 
 - 필요 권한: `keys:manage`
 - 사용량 집계: 세지 않음
-- 개발 단계: 1 · 시험 키로 제공 중
+- 개발 단계: 1 · 제공 중
 
 #### 응답
 
@@ -2169,7 +2169,7 @@ K-컬처 검증 피드의 엔터티, 문장, 기사입니다.
 
 - 필요 권한: `keys:manage`
 - 사용량 집계: 세지 않음
-- 개발 단계: 1
+- 개발 단계: 1 · 제공 중
 
 #### 매개변수
 
@@ -2237,7 +2237,7 @@ K-컬처 검증 피드의 엔터티, 문장, 기사입니다.
 
 - 필요 권한: `keys:manage`
 - 사용량 집계: 세지 않음
-- 개발 단계: 1 · 시험 키로 제공 중
+- 개발 단계: 1 · 제공 중
 
 #### 매개변수
 

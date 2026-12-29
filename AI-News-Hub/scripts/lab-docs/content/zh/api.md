@@ -4,7 +4,7 @@ nav: API
 ---
 ## 基本规则 {#basics}
 
-基础地址为 `https://ainews.vibequant.cc/api/v1`。样例 `GET /claims` 无需密钥，查询与账户地址现在可用 `anh_test_` 测试密钥调用。可在 [API 模拟测试](page:sandbox)页面从浏览器发送请求。
+基础地址为 `https://ainews.vibequant.cc/api/v1`。查询、账户与密钥地址现在可用签约客户的 `anh_live_` 密钥和 `anh_test_` 测试密钥调用；样例 `GET /claims` 无需密钥。可在 [API 模拟测试](page:sandbox)页面从浏览器发送请求。
 
 - 仅使用 HTTPS 与 JSON。时间为 UTC，采用 RFC 3339 格式。
 - 密钥通过 `Authorization` 请求头发送。仅供服务器之间调用，不能从浏览器调用（不支持 CORS）。

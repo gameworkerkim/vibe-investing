@@ -1,12 +1,12 @@
 # AI-News-Hub: LLM lab integration specification
 
-> Version 0.2.0, 30 December 2026 (KST). **What answers today:** the unauthenticated sample in section 6.1, and the test environment in section 6.1a, where `anh_test_` keys receive a fixed fictional data set from the lookup and account operations. Everything marked `proposed` in `openapi.json` is not callable yet and may change before release.
+> Version 0.3.0, 30 December 2026 (KST). **What answers today:** the unauthenticated sample in section 6.1, and every operation marked `live` in `openapi.json` (section 6.1a): `anh_live_` keys of contracted customers receive the published verified claims with per-minute limits and monthly metering, and `anh_test_` keys receive a fixed fictional data set without billing. Everything marked `proposed` is not callable yet and may change before release.
 
 ## 한국어 개요
 
 LLM 회사가 AI-News-Hub의 검증 데이터를 받아 쓰는 데 필요한 API, MCP 서버, 웹훅의 명세입니다. [파트너 페이지](https://ainews.vibequant.cc/LLMLab)가 약속한 전달 방식 네 가지(실시간 API, MCP 서버, 변경 푸시, 일 1회 스냅샷)를 만들 때의 기준이며, 단계 순서로 구현합니다.
 
-- **지금 있는 것:** 인증 없이 읽는 샘플 주소 `GET /api/v1/claims`, 그리고 **시험 환경**입니다. 관리자가 발급한 `anh_test_` 시험 키로 검색·엔터티·문장·기사·계정·사용량·키 주소를 호출하면 가상 데이터(정정, 근거 충돌, 철회, 공급 중단 포함)를 돌려주며 과금하지 않습니다(6.1a절). 실데이터 키, 변경 기록, MCP, 웹훅, 스냅샷은 아직 없습니다.
+- **지금 있는 것:** 1단계(키·집계·조회)가 제공 중입니다. 관리자가 계약 고객에게 발급한 `anh_live_` 키는 게시된 검증 문장·엔터티·기사를 받고, 요금 구간의 분당 제한과 월 포함량으로 집계됩니다(6.1a절). `anh_test_` 시험 키는 같은 주소에서 가상 데이터(정정, 근거 충돌, 철회, 공급 중단 포함)를 받고 과금되지 않습니다. 인증 없이 읽는 샘플 주소도 남아 있습니다. 변경 기록, 스냅샷, 웹훅, MCP, 제휴 뉴스는 아직 없습니다.
 - **핵심 구조:** 문장(claim) 하나가 검증 단위입니다. 정정, 분쟁, 철회, 권리 종료는 모두 변경 기록 하나에 순서대로 쌓이고, API·웹훅·스냅샷·MCP가 이 기록을 함께 씁니다.
 - **검증 상태와 정정 여부를 나눕니다.** 정정된 문장도 "공식 발표 확인"인지 "교차 확인"인지 알 수 있습니다.
 - **요금과 포함량은 파트너 페이지와 같습니다.** 분당 요청 제한은 페이지에 없어 제안값으로 표시했습니다.
@@ -27,7 +27,7 @@ MUST, SHOULD and MAY have the meaning of [BCP 14](https://www.rfc-editor.org/inf
 
 | Capability named on the partner page | Today | Proposed here |
 |---|---|---|
-| Real-time API | One unauthenticated sample array, `GET /api/v1/claims`, plus the **test environment**: `anh_test_` keys issued by an administrator get a fixed fictional data set from `POST /search`, `GET /entities*`, `GET /claims/{id}*`, `GET /articles/{id}`, `GET /account`, `GET /usage`, `GET /keys` and `DELETE /keys/{id}` (section 6.1a) | Live keys with real data, metering and key rotation (phase 1) |
+| Real-time API | **Phase 1 is live** (section 6.1a): `anh_live_` keys read the published claims through `POST /search`, `GET /entities*`, `GET /claims/{id}*` and `GET /articles/{id}`, with `GET /account`, `GET /usage`, `GET /usage/logs/{date}`, `GET /keys`, `POST /keys/{id}/rotate` and `DELETE /keys/{id}`; `anh_test_` keys get the fictional data set from the same addresses. The unauthenticated sample stays at `/api/public/sample-claims` (and the legacy `GET /api/v1/claims` until 31 December 2027) | Entity registry, facts and translations (phase 0 data work); change log and snapshots (phase 2) |
 | Correction history | Kept in `article_versions`, shown in the sample | Versions, reason codes, change log with cursors (phase 2) |
 | Daily snapshot | None | One full snapshot per KST day (phase 2) |
 | Change push (webhook) | None | Signed events with retries and redelivery (phase 3) |
@@ -182,7 +182,7 @@ Going over the included volume is billed and is **not** an error. The service an
 | `under_500m` | 4,800 | 463 |
 | `global` | 12,000 | 1,157 |
 
-Sync calls are limited to 60 per minute and management calls to 30 per minute on every tier. Limits apply per customer, across API and MCP. They protect the service and are not a sales unit. A `429` answer has `Retry-After`. Cloudflare's rate-limit binding counts per location and only approximately, so clients can see slightly more than the limit pass.
+Sync calls are limited to 60 per minute and management calls to 30 per minute on every tier. Limits apply per customer, across API and MCP. They protect the service and are not a sales unit. A `429` answer has `Retry-After`. Today the counter is a D1 row per customer, class and UTC minute, so the limit is exact; if it moves to Cloudflare's rate-limit binding, which counts per location and only approximately, clients can see slightly more than the limit pass.
 
 ### 4.5 Reconciliation
 
@@ -279,17 +279,21 @@ This extends the `{"error":{"code","message"}}` shape that the Worker returns to
 
 Base URL: `https://ainews.vibequant.cc/api/v1`. Full parameters, schemas and examples are in [`openapi.json`](openapi.json).
 
-### 6.1 The endpoint that exists today
+### 6.1 The sample endpoint
 
 `GET /api/v1/claims` answers without a key. It returns a bare array of at most 500 claims, oldest first, with no paging. On 30 December 2026 (KST) the live site returned `[]`. The partner page's own script reads it.
 
-Migration rule: phase 1 adds `GET /api/public/sample-claims`, with the same item shape and at most 20 sample items, and moves the page's script to it in the same release. `GET /api/v1/claims` then answers with the same small sample and a `Deprecation` header, and is removed later. It never becomes an authenticated list, so one path never has two meanings.
+Done on 30 December 2026: `GET /api/public/sample-claims` returns the same item shape with at most 20 sample items, and the partner page's script reads it. `GET /api/v1/claims` keeps answering until 31 December 2027 with `Deprecation: true`, `Sunset` and a `Link` to the successor. New clients must not build on either; the lab contract starts at `/api/v1` with a key.
 
-### 6.1a The test environment
+### 6.1a Live keys and the test environment
 
-Administrators issue `anh_test_` keys from the admin console (`/p/admin#labkeys`). Such a key passes the same checks as a live key will (missing, malformed, unknown, expired or revoked keys get one `401`; a key without the scope gets `403 INSUFFICIENT_SCOPE`; a key in a URL is rejected), but every answer comes from the fixed fictional data set in `src/lab_fixture.ts` and nothing is billed. The set is the group NOVALINE and contains a corrected claim (`clm_501`), a disputed claim (`clm_504`, only with `include_disputed`), a retracted claim (`clm_505`, `410` with `stop_using`), a withdrawn claim (`clm_377`, `410` with `delete_copies`), a merged namesake entity (`ent_90` into `ent_88`) and a second entity with the same Korean name (`ent_91`). The browser page [`/LLMLab/sandbox`](https://ainews.vibequant.cc/LLMLab/sandbox) sends these requests with a pasted key.
+Administrators issue keys from the admin console (`/p/admin#labkeys`): `anh_live_` keys for contracted customers, with the customer's tier and overage policy, and `anh_test_` keys for anyone evaluating the API. Both pass the same checks (missing, malformed, unknown, expired or revoked keys get one `401`; a key without the scope gets `403 INSUFFICIENT_SCOPE`; a key in a URL is rejected; at most 10 active keys per customer and environment).
 
-Operations marked `x-implementation-status: test` in `openapi.json` answer test keys today. `GET /usage` counts test requests as `unbilled_requests`; `GET /account` reports `environment: test`, `overage_policy: block` and the tier's proposed per-minute limit, which is not enforced yet. Key rotation, `Idempotency-Key`, `/changes`, snapshots, webhooks, partner news and MCP answer `404` until their phase opens. Live keys cannot be issued yet; a live key would get `503 UNAVAILABLE`.
+**Live keys** read the editorial tables through `src/lab_live.ts`, which applies section 2.4: `announced` and `cross_checked` claims are supplied as they are; a `corrected` claim is `announced` when its approved evidence includes grade A, `cross_checked` when it has grade B evidence from two independent hosts, and otherwise held back; `unverified` claims are never supplied. The source article is the first evidence record (grade B, `independent_report`), approved suggestion evidence follows. A retracted article answers `410` with `stop_using`; an item whose source lost `rights_confirmed` or `allow_search` answers `410` with `delete_copies`. Entities are the artists named in articles (`ent_` plus a hash of the name) until the entity registry of phase 0 exists; `fact` is `null` and `translations` is empty for the same reason. Per-minute limits (section 4.4) are enforced per customer and class from a D1 counter: `429` with `Retry-After`. Metering follows section 4.3: one billable query per successful `200` query-class call for live keys, counted in `lab_usage_daily` and one `UsageEvent` per request in `lab_usage_events`; `GET /usage/logs/{date}` returns the day as gzip NDJSON. A customer on `overage_policy: block` gets `403 VOLUME_CAP_REACHED` once the month's billable queries reach the tier's included volume. `POST /keys/{id}/rotate` requires `Idempotency-Key` (section 5.3) and gives the new key the old key's lifetime, scopes and label.
+
+**Test keys** pass the same path, but every answer comes from the fixed fictional data set in `src/lab_fixture.ts` and nothing is billed. The set is the group NOVALINE and contains a corrected claim (`clm_501`), a disputed claim (`clm_504`, only with `include_disputed`), a retracted claim (`clm_505`, `410` with `stop_using`), a withdrawn claim (`clm_377`, `410` with `delete_copies`), a merged namesake entity (`ent_90` into `ent_88`) and a second entity with the same Korean name (`ent_91`). The browser page [`/LLMLab/sandbox`](https://ainews.vibequant.cc/LLMLab/sandbox) sends these requests with a pasted key.
+
+Operations marked `x-implementation-status: live` in `openapi.json` answer both key kinds today. `GET /usage` counts test requests as `unbilled_requests`; `GET /account` reports `environment: test`, `overage_policy: block` and the tier's per-minute limit, which is enforced for both kinds. `/changes`, snapshots, webhooks, partner news and MCP answer `404` until their phase opens.
 
 ### 6.2 Endpoints (all proposed)
 
@@ -413,10 +417,10 @@ Each phase is released behind a switch that is off by default. A capability is s
 
 - [x] Every lab path refuses a missing, wrong, expired or revoked key, a key without the scope, and a user session. (Test environment, 30 December 2026; the lab router has no session path.)
 - [x] Revocation works within 60 seconds. No log or database row contains a full key. (Immediate: the key hash is checked on every request; the audit log records only the key id.)
-- [ ] A test with two customers proves that neither sees the other's account, usage or keys.
-- [ ] The number of D1 queries per request stays constant from 1 to 100 results.
-- [ ] `/usage` matches a scripted client's own count exactly, and differs by less than 1% under retries and failures.
-- [ ] The partner page still shows its sample after the script moves (section 6.1).
+- [x] A test with two customers proves that neither sees the other's account, usage or keys. (`test/lab_api.test.ts`, 30 December 2026.)
+- [x] The number of D1 queries per request stays constant from 1 to 100 results. (Measured in `test/lab_api.test.ts` with a counting D1 wrapper.)
+- [x] `/usage` matches a scripted client's own count exactly, and differs by less than 1% under retries and failures. (Exact in the test; a failed write of the usage batch is the remaining source of difference and is logged, not retried.)
+- [x] The partner page still shows its sample after the script moves (section 6.1). (`/api/public/sample-claims`; the legacy address sends `Deprecation` and `Sunset`.)
 - [x] Responses validate against `openapi.json` in CI. (`test/lab_api.test.ts` validates every test-environment answer against the response schemas.)
 
 **Phase 2: change log and snapshot.**

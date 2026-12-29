@@ -4,11 +4,11 @@ nav: Overview
 ---
 ## What exists and what is planned {#status}
 
-Two things answer today: the sample address `GET /claims`, which needs no key, and the lookup and account addresses, which return fictional data to `anh_test_` test keys. The rest is built in the order of the phases below.
+The lookup, account and key addresses are live. A contracted customer's `anh_live_` key receives the published verified claims, and an `anh_test_` test key receives fictional data from the same addresses. The sample address `GET /claims`, which needs no key, remains. The rest is built in the order of the phases below.
 
 | Capability | Today | Build phase |
 |---|---|---|
-| Lookup API for claims, entities and articles, with a key per customer | Fictional data with test keys. No live keys yet | 1 |
+| Lookup API for claims, entities and articles, with a key per customer | Live. Live keys are metered with per-minute limits and the monthly included volume; test keys get fictional data | 1 |
 | Change log `GET /changes` and one snapshot per day | None | 2 |
 | Webhooks (change push) | None | 3 |
 | MCP server | None | 4 |

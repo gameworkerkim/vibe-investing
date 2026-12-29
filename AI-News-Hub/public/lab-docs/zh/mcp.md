@@ -1,6 +1,6 @@
 # MCP 服务器规范
 
-> **现在即可用测试密钥调用。** 检索、实体、句子、文章、账户、用量与密钥地址可用 anh_test_ 测试密钥调用，返回虚构数据且不计费。正式数据密钥、变更记录、快照、Webhook 与 MCP 将按开发阶段依次开放，并在此标明。示例中的艺人与地址均为虚构。 规范版本 0.2.0，2026年12月30日. 在 API 模拟测试中发送: https://ainews.vibequant.cc/LLMLab/sandbox/zh
+> **现在即可用正式数据密钥或测试密钥调用。** 检索、实体、句子、文章、账户、用量与密钥地址已上线。签约客户的 anh_live_ 密钥获取已发布的已验证句子，并按其档位的每分钟限制与每月包含量计量；anh_test_ 测试密钥获取虚构数据且不计费。变更记录、快照、Webhook 与 MCP 将按阶段依次开放，并在此标明。示例中的艺人与地址均为虚构。 规范版本 0.3.0，2026年12月30日. 在 API 模拟测试中发送: https://ainews.vibequant.cc/LLMLab/sandbox/zh
 
 只读 MCP 服务器，供 AI 代理以工具方式检索已核实句子并读取变更。
 
@@ -246,7 +246,7 @@ Mcp-Name: kculture_search
       "io.modelcontextprotocol/serverInfo": {
         "name": "ainews-hub",
         "title": "AI-News-Hub Lab Server",
-        "version": "0.2.0"
+        "version": "0.3.0"
       }
     }
   }
@@ -274,7 +274,7 @@ Mcp-Name: kculture_search
       "io.modelcontextprotocol/serverInfo": {
         "name": "ainews-hub",
         "title": "AI-News-Hub Lab Server",
-        "version": "0.2.0"
+        "version": "0.3.0"
       }
     }
   }
@@ -314,7 +314,7 @@ Mcp-Name: kculture_search
       "io.modelcontextprotocol/serverInfo": {
         "name": "ainews-hub",
         "title": "AI-News-Hub Lab Server",
-        "version": "0.2.0"
+        "version": "0.3.0"
       }
     }
   }

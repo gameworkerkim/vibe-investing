@@ -1,6 +1,6 @@
 # API specification
 
-> **You can call this now with a test key.** The search, entity, claim, article, account, usage and key addresses answer anh_test_ test keys with fictional data and are never billed. Live keys, the change log, snapshots, webhooks and MCP open phase by phase and are marked here as they open. The artist and addresses in the examples are fictional. Specification version 0.2.0, 30 December 2026. Try it in the API sandbox: https://ainews.vibequant.cc/LLMLab/sandbox/en
+> **You can call this now with a live key or a test key.** The search, entity, claim, article, account, usage and key addresses are live. A contracted customer's anh_live_ key receives the published verified claims, with the per-minute limit and monthly included volume of its tier; an anh_test_ key receives fictional data and is never billed. The change log, snapshots, webhooks and MCP open phase by phase and are marked here as they open. The artist and addresses in the examples are fictional. Specification version 0.3.0, 30 December 2026. Try it in the API sandbox: https://ainews.vibequant.cc/LLMLab/sandbox/en
 
 A REST API to search checked claims, follow changes, and get snapshots and usage.
 
@@ -8,7 +8,7 @@ A REST API to search checked claims, follow changes, and get snapshots and usage
 
 ## Basic rules
 
-The base address is `https://ainews.vibequant.cc/api/v1`. The sample `GET /claims` answers without a key, and the lookup and account addresses answer `anh_test_` test keys today. You can send requests from your browser in the [API sandbox](https://ainews.vibequant.cc/LLMLab/sandbox/en).
+The base address is `https://ainews.vibequant.cc/api/v1`. The lookup, account and key addresses answer a contracted customer's `anh_live_` key and `anh_test_` test keys today; the sample `GET /claims` answers without a key. You can send requests from your browser in the [API sandbox](https://ainews.vibequant.cc/LLMLab/sandbox/en).
 
 - HTTPS and JSON only. Times are in UTC, in RFC 3339 format.
 - Send the key in the `Authorization` header. The API is for server-to-server calls and cannot be called from a browser (no CORS).
@@ -35,13 +35,13 @@ The answer has a relevance score and the full [`Claim`](https://ainews.vibequant
 | Method and path | Purpose | Scope | Counts as | Build phase |
 | --- | --- | --- | --- | --- |
 | [`GET /claims`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-listSampleClaims) | Public sample of claims (existing behaviour) | None | Not counted | Exists today |
-| [`POST /search`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-searchFeed) | Search entities and claims at answer time | `feed:read` | 1 query | 1 · answers test keys |
-| [`GET /entities`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-listEntities) | Find entities by name or alias | `feed:read` | 1 query | 1 · answers test keys |
-| [`GET /entities/{entity_id}`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-getEntity) | Get one entity | `feed:read` | 1 query | 1 · answers test keys |
-| [`GET /entities/{entity_id}/claims`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-listEntityClaims) | List current claims about an entity | `feed:read` | 1 query | 1 · answers test keys |
-| [`GET /claims/{claim_id}`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-getClaim) | Get the current version of a claim | `feed:read` | 1 query | 1 · answers test keys |
-| [`GET /claims/{claim_id}/versions`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-listClaimVersions) | Get the version and correction history of a claim | `feed:read` | 1 query | 1 · answers test keys |
-| [`GET /articles/{article_id}`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-getArticle) | Get an AI-News-Hub article with its claims | `feed:read` | 1 query | 1 · answers test keys |
+| [`POST /search`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-searchFeed) | Search entities and claims at answer time | `feed:read` | 1 query | 1 · Live |
+| [`GET /entities`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-listEntities) | Find entities by name or alias | `feed:read` | 1 query | 1 · Live |
+| [`GET /entities/{entity_id}`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-getEntity) | Get one entity | `feed:read` | 1 query | 1 · Live |
+| [`GET /entities/{entity_id}/claims`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-listEntityClaims) | List current claims about an entity | `feed:read` | 1 query | 1 · Live |
+| [`GET /claims/{claim_id}`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-getClaim) | Get the current version of a claim | `feed:read` | 1 query | 1 · Live |
+| [`GET /claims/{claim_id}/versions`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-listClaimVersions) | Get the version and correction history of a claim | `feed:read` | 1 query | 1 · Live |
+| [`GET /articles/{article_id}`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-getArticle) | Get an AI-News-Hub article with its claims | `feed:read` | 1 query | 1 · Live |
 | [`GET /changes`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-listChanges) | Read the change log after a sequence number | `changes:read` | Not counted | 2 |
 | [`GET /snapshots`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-listSnapshots) | List available daily snapshots | `snapshots:read` | Not counted | 2 |
 | [`GET /snapshots/{date}`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-getSnapshot) | Get a snapshot manifest | `snapshots:read` | Not counted | 2 |
@@ -58,12 +58,12 @@ The answer has a relevance score and the full [`Claim`](https://ainews.vibequant
 | [`POST /webhooks/{endpoint_id}/test`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-sendTestWebhook) | Send an `endpoint.test` event to a verified endpoint | `webhooks:manage` | Not counted | 3 |
 | [`GET /webhooks/{endpoint_id}/deliveries`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-listWebhookDeliveries) | Read the delivery log | `webhooks:manage` | Not counted | 3 |
 | [`POST /webhooks/{endpoint_id}/redeliver`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-redeliverWebhooks) | Send messages again | `webhooks:manage` | Not counted | 3 |
-| [`GET /account`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-getAccount) | Get the plan, scopes, quotas and limits of the calling key | `usage:read` | Not counted | 1 · answers test keys |
-| [`GET /usage`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-getUsage) | Get metered usage for a billing month | `usage:read` | Not counted | 1 · answers test keys |
-| [`GET /usage/logs/{date}`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-downloadUsageLog) | Download the request log of one KST day | `usage:read` | Not counted | 1 |
-| [`GET /keys`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-listKeys) | List API keys without their secrets | `keys:manage` | Not counted | 1 · answers test keys |
-| [`POST /keys/{key_id}/rotate`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-rotateKey) | Issue a replacement key | `keys:manage` | Not counted | 1 |
-| [`DELETE /keys/{key_id}`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-revokeKey) | Revoke a key immediately | `keys:manage` | Not counted | 1 · answers test keys |
+| [`GET /account`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-getAccount) | Get the plan, scopes, quotas and limits of the calling key | `usage:read` | Not counted | 1 · Live |
+| [`GET /usage`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-getUsage) | Get metered usage for a billing month | `usage:read` | Not counted | 1 · Live |
+| [`GET /usage/logs/{date}`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-downloadUsageLog) | Download the request log of one KST day | `usage:read` | Not counted | 1 · Live |
+| [`GET /keys`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-listKeys) | List API keys without their secrets | `keys:manage` | Not counted | 1 · Live |
+| [`POST /keys/{key_id}/rotate`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-rotateKey) | Issue a replacement key | `keys:manage` | Not counted | 1 · Live |
+| [`DELETE /keys/{key_id}`](https://ainews.vibequant.cc/LLMLab/docs/api/en.md#op-revokeKey) | Revoke a key immediately | `keys:manage` | Not counted | 1 · Live |
 
 The [overview](https://ainews.vibequant.cc/LLMLab/docs/en.md#status) explains the build phases.
 
@@ -173,7 +173,7 @@ The unauthenticated sample that the live partner page reads.
 
 **Public sample of claims (existing behaviour)**
 
-Exists today without authentication and returns a bare array. It is outside the lab contract. The live partner page reads it, so its shape must not change until that page moves to another source. New clients must not build on it.
+Exists today without authentication and returns a bare array. It is outside the lab contract. The partner page now reads the same data from `/api/public/sample-claims`; this address keeps answering until 31 December 2027 with `Deprecation` and `Sunset` headers. New clients must not build on it.
 
 - Scope: None
 - Counts as: Not counted
@@ -208,7 +208,7 @@ One successful call is one billable query. The query travels in the body so that
 
 - Scope: `feed:read`
 - Counts as: 1 query
-- Build phase: 1 · answers test keys
+- Build phase: 1 · Live
 
 #### Request body
 
@@ -351,7 +351,7 @@ One successful call is one billable query. Each page is a separate call.
 
 - Scope: `feed:read`
 - Counts as: 1 query
-- Build phase: 1 · answers test keys
+- Build phase: 1 · Live
 
 #### Parameters
 
@@ -431,7 +431,7 @@ One successful call is one billable query. Each page is a separate call.
 
 - Scope: `feed:read`
 - Counts as: 1 query
-- Build phase: 1 · answers test keys
+- Build phase: 1 · Live
 
 #### Parameters
 
@@ -503,7 +503,7 @@ One successful call is one billable query. Each page is a separate call.
 
 - Scope: `feed:read`
 - Counts as: 1 query
-- Build phase: 1 · answers test keys
+- Build phase: 1 · Live
 
 #### Parameters
 
@@ -635,7 +635,7 @@ Returns the claim whatever its verification status, including `disputed`. A retr
 
 - Scope: `feed:read`
 - Counts as: 1 query
-- Build phase: 1 · answers test keys
+- Build phase: 1 · Live
 
 #### Parameters
 
@@ -758,7 +758,7 @@ Newest first. Text removed for rights or takedown reasons is null.
 
 - Scope: `feed:read`
 - Counts as: 1 query
-- Build phase: 1 · answers test keys
+- Build phase: 1 · Live
 
 #### Parameters
 
@@ -816,7 +816,7 @@ An article never carries a verification status. Status belongs to each claim. Th
 
 - Scope: `feed:read`
 - Counts as: 1 query
-- Build phase: 1 · answers test keys
+- Build phase: 1 · Live
 
 #### Parameters
 
@@ -1971,7 +1971,7 @@ Plan, usage and API keys.
 
 - Scope: `usage:read`
 - Counts as: Not counted
-- Build phase: 1 · answers test keys
+- Build phase: 1 · Live
 
 #### Responses
 
@@ -2034,7 +2034,7 @@ Plan, usage and API keys.
 
 - Scope: `usage:read`
 - Counts as: Not counted
-- Build phase: 1 · answers test keys
+- Build phase: 1 · Live
 
 #### Parameters
 
@@ -2094,7 +2094,7 @@ Supports the monthly reconciliation that the partner page describes. Each line i
 
 - Scope: `usage:read`
 - Counts as: Not counted
-- Build phase: 1
+- Build phase: 1 · Live
 
 #### Parameters
 
@@ -2120,7 +2120,7 @@ Supports the monthly reconciliation that the partner page describes. Each line i
 
 - Scope: `keys:manage`
 - Counts as: Not counted
-- Build phase: 1 · answers test keys
+- Build phase: 1 · Live
 
 #### Responses
 
@@ -2169,7 +2169,7 @@ The new key has the same scopes, environment and address rules as the old one, s
 
 - Scope: `keys:manage`
 - Counts as: Not counted
-- Build phase: 1
+- Build phase: 1 · Live
 
 #### Parameters
 
@@ -2237,7 +2237,7 @@ The new key has the same scopes, environment and address rules as the old one, s
 
 - Scope: `keys:manage`
 - Counts as: Not counted
-- Build phase: 1 · answers test keys
+- Build phase: 1 · Live
 
 #### Parameters
 

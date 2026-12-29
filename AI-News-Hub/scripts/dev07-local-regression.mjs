@@ -101,7 +101,7 @@ async function main() {
     db = new DatabaseSync(dbPath);
     db.exec('PRAGMA busy_timeout=8000');
     const migrations = db.prepare('SELECT name FROM d1_migrations ORDER BY name').all().map(r => r.name);
-    check(migrations.includes('0001_init.sql') && migrations.includes('0002_worker_tx.sql') && migrations.includes('0003_lab_keys.sql'), 'D1 local migrations 0001→0003 applied', JSON.stringify(migrations));
+    check(migrations.includes('0001_init.sql') && migrations.includes('0002_worker_tx.sql') && migrations.includes('0003_lab_keys.sql') && migrations.includes('0004_lab_live.sql'), 'D1 local migrations 0001→0004 applied', JSON.stringify(migrations));
     check(db.prepare("SELECT count(*) n FROM sqlite_master WHERE name IN ('_tx_assert','uq_audit_prev')").get().n === 2, 'D1 local has _tx_assert and uq_audit_prev');
 
     mock = spawn(process.execPath, [path.join(root, 'scripts', 'dev07-mock-supabase.mjs')], { cwd: work, env: { ...process.env, MOCK_PORT: String(mockPort), MOCK_PUBLISHABLE_KEY: MOCK_PUBLISHABLE, MOCK_SECRET_KEY: MOCK_SECRET }, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
@@ -171,8 +171,8 @@ async function main() {
     const noKey = await call('/api/v1/account'); check(noKey.status === 401 && noKey.json?.error?.code === 'UNAUTHORIZED' && /^req_/.test(noKey.json?.error?.request_id ?? ''), 'Lab: no key → 401 with request_id');
     const issued = await call('/api/admin/lab/keys', { method: 'POST', token: admin.token, body: { customer: 'dev07 고객', label: '회귀', scopes: ['feed:read', 'usage:read'], expires_in_days: 30, environment: 'test' } });
     check(issued.status === 200 && /^anh_test_[A-Za-z0-9_-]{43}$/.test(issued.json?.secret ?? '') && issued.json?.customer?.name === 'dev07 고객', 'Lab: admin issues a test key', JSON.stringify(issued.json).slice(0, 200));
-    const liveKey = await call('/api/admin/lab/keys', { method: 'POST', token: admin.token, body: { customer: 'dev07 고객', label: 'x', scopes: ['feed:read'], environment: 'live' } });
-    check(liveKey.status === 400, 'Lab: live keys cannot be issued yet');
+    const badEnv = await call('/api/admin/lab/keys', { method: 'POST', token: admin.token, body: { customer: 'dev07 고객', label: 'x', scopes: ['feed:read'], environment: 'prod' } });
+    check(badEnv.status === 400, 'Lab: unknown environment rejected');
     const labKey = issued.json.secret, bearer = { authorization: `Bearer ${labKey}` };
     const search = await call('/api/v1/search', { method: 'POST', headers: bearer, body: { query: '노바라인 공연 도시' } });
     check(search.status === 200 && search.json?.data?.[0]?.claim?.id === 'clm_501' && search.headers.get('x-request-id')?.startsWith('req_'), 'Lab: search answers the fixture to a test key', JSON.stringify(search.json).slice(0, 200));
@@ -371,6 +371,33 @@ async function main() {
     check(mockLogs.some(l => l.event === 'login_success') && mockLogs.some(l => l.event === 'login_failed'), 'Logs: login_success and login_failed captured');
     check(mockLogs.every(l => !('email' in l) && !('password' in l) && !('token' in l) && (l.email_hash === null || /^[0-9a-f]{64}$/.test(l.email_hash))), 'Logs: identifiers hashed, no raw email/token/password keys');
     const dash = await call('/api/admin/dashboard', { token: admin.token });
+    // Live keys: real published claims, metering, limits, rotation.
+    const liveIssued = await call('/api/admin/lab/keys', { method: 'POST', token: admin.token, body: { customer: 'dev07 계약 고객', label: '실데이터', scopes: ['feed:read', 'usage:read', 'keys:manage'], expires_in_days: 30, environment: 'live', tier: 'up_to_10m', overage_policy: 'bill' } });
+    check(liveIssued.status === 200 && /^anh_live_[A-Za-z0-9_-]{43}$/.test(liveIssued.json?.secret ?? '') && liveIssued.json?.customer?.tier === 'up_to_10m', 'Lab live: admin issues a live key with tier', JSON.stringify(liveIssued.json).slice(0, 200));
+    const liveBearer = { authorization: `Bearer ${liveIssued.json.secret}` };
+    const liveAccount = await call('/api/v1/account', { headers: liveBearer });
+    check(liveAccount.status === 200 && liveAccount.json?.environment === 'live' && liveAccount.json?.limits?.query_requests_per_minute === 60 && liveAccount.json?.included_per_month?.queries === 200000, 'Lab live: account shows tier limits', JSON.stringify(liveAccount.json).slice(0, 200));
+    const liveEntities = await call('/api/v1/entities?q=DEV07', { headers: liveBearer });
+    check(liveEntities.status === 200 && liveEntities.json?.data?.length >= 1 && /^ent_[0-9a-f]{20}$/.test(liveEntities.json.data[0].id), 'Lab live: entities come from published articles', JSON.stringify(liveEntities.json).slice(0, 200));
+    const liveClaims = await call(`/api/v1/entities/${liveEntities.json?.data?.[0]?.id}/claims`, { headers: liveBearer });
+    check(liveClaims.status === 200 && liveClaims.json?.data?.every(c => /^clm_\d+$/.test(c.id) && c.evidence.length >= 1 && ['announced', 'cross_checked'].includes(c.verification_status)), 'Lab live: entity claims are published verified sentences with evidence', JSON.stringify(liveClaims.json).slice(0, 300));
+    const liveSearch = await call('/api/v1/search', { method: 'POST', headers: liveBearer, body: { query: 'DEV07' } });
+    check(liveSearch.status === 200 && Array.isArray(liveSearch.json?.data), 'Lab live: search answers');
+    check((await call('/api/v1/claims/clm_999999', { headers: liveBearer })).status === 404, 'Lab live: unknown claim 404');
+    const liveUsage = await call('/api/v1/usage?month=' + new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 7), { headers: liveBearer });
+    check(liveUsage.status === 200 && liveUsage.json?.totals?.billable_queries === 3 && liveUsage.json?.included?.queries === 200000, 'Lab live: three successful query calls billed, errors not', JSON.stringify(liveUsage.json?.totals));
+    const rotated = await call(`/api/v1/keys/${liveIssued.json.id}/rotate`, { method: 'POST', headers: { ...liveBearer, 'idempotency-key': 'dev07-rotate-000000001' }, body: { overlap_seconds: 0 } });
+    check(rotated.status === 201 && /^anh_live_/.test(rotated.json?.secret ?? '') && rotated.json?.replaces?.key_id === liveIssued.json.id, 'Lab live: rotation issues a new secret', JSON.stringify(rotated.json).slice(0, 200));
+    check((await call('/api/v1/account', { headers: liveBearer })).status === 401, 'Lab live: overlap 0 revokes the old key at once');
+    const replayed = await call(`/api/v1/keys/${liveIssued.json.id}/rotate`, { method: 'POST', headers: { authorization: `Bearer ${rotated.json.secret}`, 'idempotency-key': 'dev07-rotate-000000001' }, body: { overlap_seconds: 0 } });
+    check(replayed.status === 201 && replayed.json?.secret === null && replayed.headers.get('idempotency-replayed') === 'true', 'Lab live: idempotent replay returns no secret');
+    const logRes = await fetch(BASE + '/api/v1/usage/logs/' + new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10), { headers: { authorization: `Bearer ${rotated.json.secret}` } });
+    check(logRes.status === 200 && logRes.headers.get('content-type') === 'application/gzip' && (await logRes.arrayBuffer()).byteLength > 20, 'Lab live: usage log downloads as gzip');
+    let limitedStatus = 0;
+    for (let i = 0; i < 31; i++) { const r = await call('/api/v1/account', { headers: { authorization: `Bearer ${rotated.json.secret}` } }); limitedStatus = r.status; if (r.status === 429) { check(r.headers.get('retry-after') !== null && r.json?.error?.code === 'RATE_LIMITED', 'Lab live: 429 carries Retry-After'); break; } }
+    check(limitedStatus === 429, 'Lab live: management calls limited to 30 per minute');
+    const sample = await call('/api/public/sample-claims');
+    check(sample.status === 200 && Array.isArray(sample.json) && sample.json.length <= 20, 'Public: /api/public/sample-claims serves the partner sample');
     check(dash.status === 200 && dash.json.articles && dash.json.metrics, 'Dashboard: read model responds');
 
     await forceStop(dev); dev = null;

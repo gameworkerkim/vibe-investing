@@ -1,6 +1,6 @@
 # Integration overview
 
-> **You can call this now with a test key.** The search, entity, claim, article, account, usage and key addresses answer anh_test_ test keys with fictional data and are never billed. Live keys, the change log, snapshots, webhooks and MCP open phase by phase and are marked here as they open. The artist and addresses in the examples are fictional. Specification version 0.2.0, 30 December 2026. Try it in the API sandbox: https://ainews.vibequant.cc/LLMLab/sandbox/en
+> **You can call this now with a live key or a test key.** The search, entity, claim, article, account, usage and key addresses are live. A contracted customer's anh_live_ key receives the published verified claims, with the per-minute limit and monthly included volume of its tier; an anh_test_ key receives fictional data and is never billed. The change log, snapshots, webhooks and MCP open phase by phase and are marked here as they open. The artist and addresses in the examples are fictional. Specification version 0.3.0, 30 December 2026. Try it in the API sandbox: https://ainews.vibequant.cc/LLMLab/sandbox/en
 
 How to connect the K-culture verified feed by API, MCP and webhooks, with its data model, prices and terms of use.
 
@@ -8,11 +8,11 @@ How to connect the K-culture verified feed by API, MCP and webhooks, with its da
 
 ## What exists and what is planned
 
-Two things answer today: the sample address `GET /claims`, which needs no key, and the lookup and account addresses, which return fictional data to `anh_test_` test keys. The rest is built in the order of the phases below.
+The lookup, account and key addresses are live. A contracted customer's `anh_live_` key receives the published verified claims, and an `anh_test_` test key receives fictional data from the same addresses. The sample address `GET /claims`, which needs no key, remains. The rest is built in the order of the phases below.
 
 | Capability | Today | Build phase |
 | --- | --- | --- |
-| Lookup API for claims, entities and articles, with a key per customer | Fictional data with test keys. No live keys yet | 1 |
+| Lookup API for claims, entities and articles, with a key per customer | Live. Live keys are metered with per-minute limits and the monthly included volume; test keys get fictional data | 1 |
 | Change log `GET /changes` and one snapshot per day | None | 2 |
 | Webhooks (change push) | None | 3 |
 | MCP server | None | 4 |

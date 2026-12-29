@@ -163,11 +163,11 @@ async function meData(env: WorkerEnv, user: AppUser): Promise<Row> {
   const notifications = (await db.prepare('SELECT message,created_at FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 20').bind(user.id).all()).results ?? [];
   return { handle: user.handle, role: user.role, email: user.email, points: { pending: points?.pending ?? 0, confirmed: points?.confirmed ?? 0 }, badges, suggestions, ledger, notifications };
 }
-async function publicClaims(env: WorkerEnv): Promise<Row[]> {
+async function publicClaims(env: WorkerEnv, limit = 500): Promise<Row[]> {
   const db = env.DB;
   const rows = (await db.prepare(`SELECT c.id,c.text,c.status,c.version,c.checked_at,a.lang,a.source_url,s.name sname,s.allow_training
     FROM claims c JOIN articles a ON a.id=c.article_id JOIN sources s ON s.id=a.source_id
-    WHERE a.status IN('published','corrected') AND c.status<>'unverified' AND s.rights_confirmed=1 AND s.allow_search=1 ORDER BY c.id LIMIT 500`).all<Row>()).results ?? [];
+    WHERE a.status IN('published','corrected') AND c.status<>'unverified' AND s.rights_confirmed=1 AND s.allow_search=1 ORDER BY c.id LIMIT ?`).bind(limit).all<Row>()).results ?? [];
   const out: Row[] = [];
   for (const c of rows) {
     const history = (await db.prepare('SELECT version article_version,old_text,new_text,suggestion_id,created_at FROM article_versions WHERE claim_id=? ORDER BY version').bind(c.id).all()).results ?? [];
@@ -351,8 +351,9 @@ export async function handleApi(request: Request, env: WorkerEnv, ctx: Execution
       const { user } = await requireUser(request, env, deps);
       return json(200, await meData(env, user));
     }
-    /* Legacy public sample. It stays until the partner page moves to /api/public/sample-claims (spec 6.1). */
-    if (path === '/api/v1/claims' && method === 'GET') return json(200, await publicClaims(env), { deprecation: 'true', link: '</LLMLab/docs/api>; rel="deprecation"' });
+    /* Public sample for the partner page (spec 6.1). The legacy address keeps answering for 12 months with Deprecation and Sunset headers. */
+    if (path === '/api/public/sample-claims' && method === 'GET') return json(200, await publicClaims(env, 20), { 'cache-control': 'public, max-age=300' });
+    if (path === '/api/v1/claims' && method === 'GET') return json(200, await publicClaims(env), { deprecation: 'true', sunset: 'Fri, 31 Dec 2027 00:00:00 GMT', link: '</api/public/sample-claims>; rel="successor-version", </LLMLab/docs/api>; rel="deprecation"' });
     if (path.startsWith('/api/v1/')) return handleLab(request, env, ctx, nowMs);
 
     if (path === '/api/articles' && method === 'GET') {

@@ -55,12 +55,12 @@ const checked = async (lab: Awaited<ReturnType<typeof setup>>['lab'], method: st
   return r;
 };
 
-test('Lab 키 발급: 관리자만, 시험 환경만, 비밀값은 한 번만 보이고 해시만 저장된다', async () => {
+test('Lab 키 발급: 관리자만, test·live 환경만, 비밀값은 한 번만 보이고 해시만 저장된다', async () => {
   const { em, admin, issue } = await setup();
   assert.equal((await admin('/api/admin/lab/keys', undefined, 'none')).status, 401);
   assert.equal((await admin('/api/admin/lab/keys', undefined, 'aal1')).json.error.code, 'MFA_REQUIRED');
-  const live = await admin('/api/admin/lab/keys', { customer: 'A', label: 'x', scopes: ['feed:read'], environment: 'live' });
-  assert.equal(live.status, 400); assert.match(live.json.error.message, /시험 키만/);
+  const prod = await admin('/api/admin/lab/keys', { customer: 'A', label: 'x', scopes: ['feed:read'], environment: 'prod' });
+  assert.equal(prod.status, 400); assert.match(prod.json.error.message, /test 또는 live/);
   assert.equal((await admin('/api/admin/lab/keys', { customer: 'A', label: 'x', scopes: ['root'] })).status, 400);
   assert.equal((await admin('/api/admin/lab/keys', { customer: 'A', label: 'x', scopes: ['feed:read'], expires_in_days: 400 })).status, 400);
   const k = await issue();
@@ -164,7 +164,7 @@ test('Lab 조회: 가상 데이터 응답이 모두 OpenAPI 응답 스키마에 
   const foreign = await issue(['keys:manage'], '남의 고객');
   assert.equal((await lab(`/api/v1/keys/${id}`, { key: foreign.secret, method: 'DELETE' })).status, 404, 'another customer cannot see or revoke the key');
   assert.equal((await lab('/api/v1/changes?after=0', { key })).json.error.code, 'NOT_FOUND');
-  assert.equal((await lab('/api/v1/keys/' + id + '/rotate', { key, body: { overlap_seconds: 0 } })).status, 404, 'rotation opens with phase 1');
+  assert.equal((await lab('/api/v1/keys/' + id + '/rotate', { key, body: { overlap_seconds: 0 } })).status, 400, 'rotation needs an Idempotency-Key');
   const legacy = await lab('/api/v1/claims');
   assert.equal(legacy.status, 200); assert.ok(Array.isArray(legacy.json)); assert.equal(legacy.headers.get('deprecation'), 'true');
 });

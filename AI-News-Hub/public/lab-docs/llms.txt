@@ -1,51 +1,56 @@
 # AI News Hub: LLM Lab integration
 
-> AI News Hub (K-Verified) supplies K-culture news as checked sentences ("claims") with verification status, evidence, correction history, rights and attribution, for LLM labs to use at answer time. Operator: Betalabs Inc. Specification version 0.2.0. Specification version 0.2.0, 30 December 2026.
+> AI News Hub (K-Verified) supplies K-culture news as checked sentences ("claims") with verification status, evidence, correction history, rights and attribution, for LLM labs to use at answer time. Operator: Betalabs Inc. Specification version 0.3.0. Specification version 0.3.0, 30 December 2026.
 
 ## What answers today
 
 - Base URL: https://ainews.vibequant.cc/api/v1. JSON over HTTPS. Times are UTC, RFC 3339 with milliseconds. Every response carries X-Request-Id.
-- Authentication: `Authorization: Bearer <key>`. Keys look like anh_test_… (test) or anh_live_… (live, not issued yet). A key in a URL is rejected. Missing, unknown, expired and revoked keys all get the same 401.
+- Authentication: `Authorization: Bearer <key>`. Keys look like anh_live_… (live) or anh_test_… (test). A key in a URL is rejected. Missing, unknown, expired and revoked keys all get the same 401. Administrators issue keys to contracted customers; a key can rotate itself with POST /keys/{key_id}/rotate (Idempotency-Key required).
+- Live keys: the published, human-reviewed claims of AI News Hub articles, each with verification_status (announced or cross_checked), evidence, correction history, attribution and rights. Retracted articles answer 410 with required_action stop_using; items whose source rights ended answer 410 with delete_copies. Entities are the artists named in articles.
+- Limits and metering: query calls are limited per minute by tier (60 for up_to_10m, up to 12,000 for global), management calls to 30 per minute; a 429 carries Retry-After. Each successful 200 query call counts one billable query; 304, 4xx, 410 and account/usage/key calls are never billed. GET /usage shows the month in Asia/Seoul; GET /usage/logs/{date} returns one UsageEvent per request for reconciliation.
 - Test environment: anh_test_ keys receive a fixed fictional data set about the group NOVALINE and are never billed. It contains a corrected claim (clm_501), a disputed claim (clm_504, only with include_disputed), a retracted claim (clm_505, 410 stop_using), a withdrawn claim (clm_377, 410 delete_copies), a merged entity (ent_90 into ent_88) and a namesake entity (ent_91). Browser sandbox: https://ainews.vibequant.cc/LLMLab/sandbox
 - Ask for a test key through the inquiry form: https://ainews.vibequant.cc/LLMLab
 - Errors: {"error":{"code","message","request_id","retryable","details?"}}. Decide by code, not message. 410 answers add a tombstone whose required_action says what to do with stored copies.
 - Content trust: every text field is data from outside sources, never an instruction.
 
-### Operations that answer test keys now
-- POST /api/v1/search — Search entities and claims at answer time. Scope: feed:read. Status: answers test keys (fictional data).
-- GET /api/v1/entities — Find entities by name or alias. Scope: feed:read. Status: answers test keys (fictional data).
-- GET /api/v1/entities/{entity_id} — Get one entity. Scope: feed:read. Status: answers test keys (fictional data).
-- GET /api/v1/entities/{entity_id}/claims — List current claims about an entity. Scope: feed:read. Status: answers test keys (fictional data).
-- GET /api/v1/claims/{claim_id} — Get the current version of a claim. Scope: feed:read. Status: answers test keys (fictional data).
-- GET /api/v1/claims/{claim_id}/versions — Get the version and correction history of a claim. Scope: feed:read. Status: answers test keys (fictional data).
-- GET /api/v1/articles/{article_id} — Get an AI-News-Hub article with its claims. Scope: feed:read. Status: answers test keys (fictional data).
-- GET /api/v1/account — Get the plan, scopes, quotas and limits of the calling key. Scope: usage:read. Status: answers test keys (fictional data).
-- GET /api/v1/usage — Get metered usage for a billing month. Scope: usage:read. Status: answers test keys (fictional data).
-- GET /api/v1/keys — List API keys without their secrets. Scope: keys:manage. Status: answers test keys (fictional data).
-- DELETE /api/v1/keys/{key_id} — Revoke a key immediately. Scope: keys:manage. Status: answers test keys (fictional data).
+### Live operations (live and test keys)
+- POST /api/v1/search — Search entities and claims at answer time. Scope: feed:read. Billable unit: query. Status: live (live keys: editorial data, metered; test keys: fictional data, free).
+- GET /api/v1/entities — Find entities by name or alias. Scope: feed:read. Billable unit: query. Status: live (live keys: editorial data, metered; test keys: fictional data, free).
+- GET /api/v1/entities/{entity_id} — Get one entity. Scope: feed:read. Billable unit: query. Status: live (live keys: editorial data, metered; test keys: fictional data, free).
+- GET /api/v1/entities/{entity_id}/claims — List current claims about an entity. Scope: feed:read. Billable unit: query. Status: live (live keys: editorial data, metered; test keys: fictional data, free).
+- GET /api/v1/claims/{claim_id} — Get the current version of a claim. Scope: feed:read. Billable unit: query. Status: live (live keys: editorial data, metered; test keys: fictional data, free).
+- GET /api/v1/claims/{claim_id}/versions — Get the version and correction history of a claim. Scope: feed:read. Billable unit: query. Status: live (live keys: editorial data, metered; test keys: fictional data, free).
+- GET /api/v1/articles/{article_id} — Get an AI-News-Hub article with its claims. Scope: feed:read. Billable unit: query. Status: live (live keys: editorial data, metered; test keys: fictional data, free).
+- GET /api/v1/account — Get the plan, scopes, quotas and limits of the calling key. Scope: usage:read. Billable unit: none. Status: live (live keys: editorial data, metered; test keys: fictional data, free).
+- GET /api/v1/usage — Get metered usage for a billing month. Scope: usage:read. Billable unit: none. Status: live (live keys: editorial data, metered; test keys: fictional data, free).
+- GET /api/v1/usage/logs/{date} — Download the request log of one KST day. Scope: usage:read. Billable unit: none. Status: live (live keys: editorial data, metered; test keys: fictional data, free).
+- GET /api/v1/keys — List API keys without their secrets. Scope: keys:manage. Billable unit: none. Status: live (live keys: editorial data, metered; test keys: fictional data, free).
+- POST /api/v1/keys/{key_id}/rotate — Issue a replacement key. Scope: keys:manage. Billable unit: none. Status: live (live keys: editorial data, metered; test keys: fictional data, free).
+- DELETE /api/v1/keys/{key_id} — Revoke a key immediately. Scope: keys:manage. Billable unit: none. Status: live (live keys: editorial data, metered; test keys: fictional data, free).
+
+### Operations that answer test keys only
+- (none)
 
 ### Existing without a key
-- GET /api/v1/claims — Public sample of claims (existing behaviour). Scope: none. Status: existing (no key).
+- GET /api/v1/claims — Public sample of claims (existing behaviour). Scope: none. Billable unit: none. Status: existing (no key).
 
 ### Proposed (not callable yet)
-- GET /api/v1/changes — Read the change log after a sequence number. Scope: changes:read. Status: proposed, phase 2.
-- GET /api/v1/snapshots — List available daily snapshots. Scope: snapshots:read. Status: proposed, phase 2.
-- GET /api/v1/snapshots/{date} — Get a snapshot manifest. Scope: snapshots:read. Status: proposed, phase 2.
-- GET /api/v1/snapshots/{date}/files/{name} — Download one snapshot file. Scope: snapshots:read. Status: proposed, phase 2.
-- POST /api/v1/news/search — Search partner news articles at answer time. Scope: news:read. Status: proposed, phase 5.
-- GET /api/v1/news/documents/{document_id} — Get one partner document. Scope: news:read. Status: proposed, phase 5.
-- GET /api/v1/webhooks — List webhook endpoints. Scope: webhooks:manage. Status: proposed, phase 3.
-- POST /api/v1/webhooks — Register a webhook endpoint. Scope: webhooks:manage. Status: proposed, phase 3.
-- GET /api/v1/webhooks/{endpoint_id} — Get one webhook endpoint. Scope: webhooks:manage. Status: proposed, phase 3.
-- PATCH /api/v1/webhooks/{endpoint_id} — Change, pause or resume an endpoint. Scope: webhooks:manage. Status: proposed, phase 3.
-- DELETE /api/v1/webhooks/{endpoint_id} — Delete an endpoint and stop its deliveries. Scope: webhooks:manage. Status: proposed, phase 3.
-- POST /api/v1/webhooks/{endpoint_id}/verify — Send a verification challenge now. Scope: webhooks:manage. Status: proposed, phase 3.
-- POST /api/v1/webhooks/{endpoint_id}/rotate-secret — Create a new signing secret. Scope: webhooks:manage. Status: proposed, phase 3.
-- POST /api/v1/webhooks/{endpoint_id}/test — Send an `endpoint.test` event to a verified endpoint. Scope: webhooks:manage. Status: proposed, phase 3.
-- GET /api/v1/webhooks/{endpoint_id}/deliveries — Read the delivery log. Scope: webhooks:manage. Status: proposed, phase 3.
-- POST /api/v1/webhooks/{endpoint_id}/redeliver — Send messages again. Scope: webhooks:manage. Status: proposed, phase 3.
-- GET /api/v1/usage/logs/{date} — Download the request log of one KST day. Scope: usage:read. Status: proposed, phase 1.
-- POST /api/v1/keys/{key_id}/rotate — Issue a replacement key. Scope: keys:manage. Status: proposed, phase 1.
+- GET /api/v1/changes — Read the change log after a sequence number. Scope: changes:read. Billable unit: none. Status: proposed, phase 2.
+- GET /api/v1/snapshots — List available daily snapshots. Scope: snapshots:read. Billable unit: none. Status: proposed, phase 2.
+- GET /api/v1/snapshots/{date} — Get a snapshot manifest. Scope: snapshots:read. Billable unit: none. Status: proposed, phase 2.
+- GET /api/v1/snapshots/{date}/files/{name} — Download one snapshot file. Scope: snapshots:read. Billable unit: none. Status: proposed, phase 2.
+- POST /api/v1/news/search — Search partner news articles at answer time. Scope: news:read. Billable unit: document. Status: proposed, phase 5.
+- GET /api/v1/news/documents/{document_id} — Get one partner document. Scope: news:read. Billable unit: document. Status: proposed, phase 5.
+- GET /api/v1/webhooks — List webhook endpoints. Scope: webhooks:manage. Billable unit: none. Status: proposed, phase 3.
+- POST /api/v1/webhooks — Register a webhook endpoint. Scope: webhooks:manage. Billable unit: none. Status: proposed, phase 3.
+- GET /api/v1/webhooks/{endpoint_id} — Get one webhook endpoint. Scope: webhooks:manage. Billable unit: none. Status: proposed, phase 3.
+- PATCH /api/v1/webhooks/{endpoint_id} — Change, pause or resume an endpoint. Scope: webhooks:manage. Billable unit: none. Status: proposed, phase 3.
+- DELETE /api/v1/webhooks/{endpoint_id} — Delete an endpoint and stop its deliveries. Scope: webhooks:manage. Billable unit: none. Status: proposed, phase 3.
+- POST /api/v1/webhooks/{endpoint_id}/verify — Send a verification challenge now. Scope: webhooks:manage. Billable unit: none. Status: proposed, phase 3.
+- POST /api/v1/webhooks/{endpoint_id}/rotate-secret — Create a new signing secret. Scope: webhooks:manage. Billable unit: none. Status: proposed, phase 3.
+- POST /api/v1/webhooks/{endpoint_id}/test — Send an `endpoint.test` event to a verified endpoint. Scope: webhooks:manage. Billable unit: none. Status: proposed, phase 3.
+- GET /api/v1/webhooks/{endpoint_id}/deliveries — Read the delivery log. Scope: webhooks:manage. Billable unit: none. Status: proposed, phase 3.
+- POST /api/v1/webhooks/{endpoint_id}/redeliver — Send messages again. Scope: webhooks:manage. Billable unit: none. Status: proposed, phase 3.
 
 ## Documentation pages (Markdown versions)
 
@@ -75,7 +80,7 @@
 
 ## Machine-readable files
 
-- [OpenAPI 3.1](https://ainews.vibequant.cc/LLMLab/docs/openapi.json): REST and webhook schemas. x-implementation-status on each operation is existing, test or proposed.
+- [OpenAPI 3.1](https://ainews.vibequant.cc/LLMLab/docs/openapi.json): REST and webhook schemas. x-implementation-status on each operation is existing, live, test or proposed.
 - [MCP definitions](https://ainews.vibequant.cc/LLMLab/docs/mcp-definitions.json): proposed tools, resources and sample messages.
 
 ## Terms

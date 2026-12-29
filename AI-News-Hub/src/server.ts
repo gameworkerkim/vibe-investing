@@ -33,6 +33,7 @@ export function makeServer(s: Service, devLogin: boolean) {
     ['GET', /^\/api\/types$/, () => TYPES],
     ['GET', /^\/api\/articles$/, (u, _i, _b, _e, q) => s.listArticles(q, u)],
     ['GET', /^\/api\/articles\/(\d+)$/, (u, i) => s.article(u, i)],
+    ['GET', /^\/api\/public\/sample-claims$/, () => s.publicClaims().slice(0, 20)],
     ['GET', /^\/api\/v1\/claims$/, () => s.publicClaims()],
     ['POST', /^\/api\/auth\/login$/, (_u, _i, b) => s.loginWithPassword(b.email, b.password)],
     ['POST', /^\/api\/auth\/logout$/, u => s.logout(u)],

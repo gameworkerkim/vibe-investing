@@ -73,6 +73,12 @@ Added 2026-12-30. Administrators issue `anh_test_` keys from `/p/admin#labkeys` 
 
 Not done yet (phase B = spec §7.3 phase 1 proper): live keys with real data from the editorial tables, enforced per-minute limits, key rotation, `Idempotency-Key`, metering of billable queries, `/changes`, snapshots, webhooks, MCP, partner news. Remote D1 needs migration 0003 (`npm run d1:migrate:remote`) before or with the deploy of this change.
 
+### 1.5 LLM Lab phase 1: live keys, metering, limits (spec §7.3 phase 1)
+
+Added 2026-12-30 after 1.4. `migrations/0004_lab_live.sql` adds `lab_customers.overage_policy`, `lab_api_keys.rotated_from`, `lab_rate_minutes` (per customer/class/UTC minute counter), `lab_idempotency` (24 h outcomes for `Idempotency-Key`) and `lab_usage_events` (one line per authenticated request). `src/lab_live.ts` maps the editorial tables to the spec objects per README §2.4 (corrected claims need grade A evidence or two independent grade B hosts, else held back; retracted → 410 `stop_using`; source rights lost → 410 `delete_copies`; entities derived from `articles.artist`). `src/worker_lab.ts` now serves live keys, enforces the tier's per-minute query limit and 30/min management limit (429 + `Retry-After`), bills one query per successful 200 query-class call for live keys, blocks at the included volume when the customer chose `overage_policy: block` (403 `VOLUME_CAP_REACHED`), serves `GET /usage/logs/{date}` (gzip NDJSON) and `POST /keys/{id}/rotate` (idempotent; replay returns `secret: null` with `Idempotency-Replayed: true`). Admins issue live keys with tier and overage policy from `/p/admin#labkeys`; at most 10 active keys per customer and environment. The partner page sample moved to `/api/public/sample-claims` (20 items); `GET /api/v1/claims` keeps answering with `Deprecation`, `Sunset` (2027-12-31) and `Link`. Spec version 0.3.0; implemented operations carry `x-implementation-status: live`.
+
+Known limits: `fact` is always null and `translations` empty (no entity registry or translation data yet; phase 0 work), the source article is supplied as grade B `independent_report` evidence, and the verification status of intermediate claim versions is inferred from the first suggestion's `prev_claim_status`. Remote D1 needs migration 0004 before the deploy.
+
 ## 2. Task checklist
 
 Check boxes only when the task is completed with evidence. Add date, owner, and a sanitized evidence note; never paste secrets or personal data.
@@ -126,7 +132,8 @@ Check boxes only when the task is completed with evidence. Add date, owner, and 
 - [x] **DEV-07 Worker dev verification** (done 2026-12-30; cached Wrangler 4.177.0 `wrangler dev --local`, isolated temp D1, mock Supabase): 111 runtime checks passed including 0001→0002 migrations, writes, concurrent approvals/writes, forced rollback, daily/monthly caps, audit chain, `_tx_assert` cleanup, mock AAL1 denial/AAL2 allow. Re-run with `npm run test:worker-runtime` (no downloads; uses cached wrangler).
 - [ ] **DEV-08 Observability**: add safe error metrics/counters without PII; ensure logging failures from login log writer surface as sanitized warnings and do not break login.
 - [x] **DEV-10 LLM Lab test environment** (done 2026-12-30; see 1.4): admin-issued `anh_test_` keys, fixture-backed `/api/v1` lookup and account endpoints, sandbox page, docs/llms.txt/SEO pass.
-- [ ] **DEV-11 LLM Lab phase 1 (live keys)**: real data source for claims/entities/articles, live key issue with contract tier, enforced per-minute limits per `Tier.x-proposed-query-requests-per-minute`, rotation with overlap, `Idempotency-Key`, billable metering in `lab_usage_daily`, CI schema validation of live answers. Then `/changes` and snapshots (phase 2).
+- [x] **DEV-11 LLM Lab phase 1 (live keys)** (done 2026-12-30; see 1.5): live data source, live key issue with tier and overage policy, enforced per-minute limits, rotation with overlap and `Idempotency-Key`, billable metering, usage log download, schema-validated tests.
+- [ ] **DEV-12 LLM Lab phase 0 data and phase 2 sync**: entity registry (replace the artist-name hash), facts and translations, evidence records per claim written by editorial actions, then `/changes` cursor log and daily snapshots per spec §6.4 and §6.5.
 - [ ] **DEV-09 Documentation**: update `QA-CHECKLIST.md` with Worker implementation rows and test counts after DEV-01; keep `DEPLOYMENT_TASKS.md`, `DEPLOYMENT_REVIEW.md`, and this file consistent.
 
 ### 2.3 Already verified locally (do not redo unless code changes)

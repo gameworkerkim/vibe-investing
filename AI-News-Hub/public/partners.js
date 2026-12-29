@@ -18,7 +18,7 @@ const I18N = {
     'p3-title': '다국어 정본', 'p3-desc': '한국어 원문을 기준으로 영어, 일본어, 중국어, 스페인어, 인도네시아어 번역과 정정을 연동합니다.', 'p3-buyer': '해외 서비스',
     'p4-title': '평가 서비스', 'p4-desc': 'K-POP 환각 벤치마크, 출시 전 한국 문화 정확성 평가, 상시 모니터링을 제공합니다.', 'p4-buyer': '모든 LLM 사업자',
     'delivery-title': '전달 방식', 'delivery-api': '실시간 API', 'delivery-mcp': 'MCP 서버', 'delivery-webhook': '변경 푸시(웹훅)', 'delivery-snapshot': '일 1회 스냅샷',
-    'docs-link': 'API, MCP, 웹훅 연동 문서 보기', 'docs-note': '조회 API는 시험 키로 지금 호출해 볼 수 있습니다.', 'sandbox-link': 'API 모의 시험', 'docs-short': '연동 문서',
+    'docs-link': 'API, MCP, 웹훅 연동 문서 보기', 'docs-note': '조회 API는 제공 중입니다. 시험 키로 먼저 호출해 볼 수 있습니다.', 'sandbox-link': 'API 모의 시험', 'docs-short': '연동 문서',
     'sample-title': '검증된 문장 샘플',
     'sample-lead': '확인된 문장과 출처, 버전, 정정 이력, 이용 권한을 그대로 보여줍니다. 문장 단위로 상태가 기록되며 기사 전체에 “팩트체크 완료”를 표시하지 않습니다.',
     'sample-refresh': '새로고침', 'sample-license-note': '학습 이용은 기본 불가이며 계약에 따라 별도 협의합니다. 검색과 표시 권한은 출처별로 기록됩니다.',
@@ -99,7 +99,7 @@ const I18N = {
     'p3-title': 'Multilingual canon', 'p3-desc': 'English, Japanese, Chinese, Spanish, and Indonesian translations tied to Korean source texts and corrections.', 'p3-buyer': 'Global services',
     'p4-title': 'Evaluation service', 'p4-desc': 'K-POP hallucination benchmark, pre-launch Korean culture accuracy evaluation, and continuous monitoring.', 'p4-buyer': 'All LLM providers',
     'delivery-title': 'Delivery', 'delivery-api': 'Real-time API', 'delivery-mcp': 'MCP server', 'delivery-webhook': 'Change push (webhook)', 'delivery-snapshot': 'Daily snapshot',
-    'docs-link': 'Read the API, MCP and webhook docs', 'docs-note': 'The lookup API already answers test keys.', 'sandbox-link': 'API sandbox', 'docs-short': 'Integration docs',
+    'docs-link': 'Read the API, MCP and webhook docs', 'docs-note': 'The lookup API is live. Try it first with a test key.', 'sandbox-link': 'API sandbox', 'docs-short': 'Integration docs',
     'sample-title': 'Verified sentence samples',
     'sample-lead': 'See verified sentences with sources, version, correction history, and usage rights. Status is recorded per sentence; we never label an entire article as fully fact-checked.',
     'sample-refresh': 'Refresh', 'sample-license-note': 'Training use is off by default and negotiated separately. Search and display permissions are recorded per source.',
@@ -180,7 +180,7 @@ const I18N = {
     'p3-title': '多语言标准版', 'p3-desc': '以韩语原文为准，联动英语、日语、中文、西班牙语与印尼语翻译及更正。', 'p3-buyer': '海外服务',
     'p4-title': '评估服务', 'p4-desc': '提供 K-POP 幻觉基准、上线前韩国文化准确性评估与持续监测。', 'p4-buyer': '所有 LLM 服务商',
     'delivery-title': '交付方式', 'delivery-api': '实时 API', 'delivery-mcp': 'MCP 服务器', 'delivery-webhook': '变更推送（Webhook）', 'delivery-snapshot': '每日快照',
-    'docs-link': '查看 API、MCP 与 Webhook 接入文档', 'docs-note': '查询 API 现在即可用测试密钥调用。', 'sandbox-link': 'API 模拟测试', 'docs-short': '接入文档',
+    'docs-link': '查看 API、MCP 与 Webhook 接入文档', 'docs-note': '查询 API 已上线，可先用测试密钥试用。', 'sandbox-link': 'API 模拟测试', 'docs-short': '接入文档',
     'sample-title': '已验证句子样例',
     'sample-lead': '直接展示已确认句子及其来源、版本、更正历史与使用权限。状态按句子记录，不会对整篇文章标注“已完成事实核查”。',
     'sample-refresh': '刷新', 'sample-license-note': '训练用途默认不允许，需另行协商。检索与展示权限按来源分别记录。',
@@ -287,7 +287,7 @@ function renderClaims() {
 async function loadClaims() {
   loading = true; renderClaims();
   try {
-    const r = await fetch('/api/v1/claims', { headers: { accept: 'application/json' } });
+    const r = await fetch('/api/public/sample-claims', { headers: { accept: 'application/json' } });
     if (!r.ok) throw new Error('http ' + r.status);
     const j = await r.json(); claims = Array.isArray(j) ? j : [];
   } catch { claims = null; }
