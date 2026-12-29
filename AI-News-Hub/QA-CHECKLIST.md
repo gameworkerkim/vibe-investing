@@ -74,7 +74,7 @@
 
 ## 3. TDD 검수 리스트 (자동 테스트)
 
-실행: `npm test` (34개 통과), `python3 test/browser_e2e.py` (17개 항목 통과, 로컬 계정 환경변수 설정 시 로그인 포함)
+실행: `npm test` (41개 통과), `python3 test/browser_e2e.py` (17개 항목 통과, 로컬 계정 환경변수 설정 시 로그인 포함)
 
 ### 3.1 인증·보안 (`test/auth.test.ts`, `test/auth_http.test.ts`)
 
@@ -157,6 +157,17 @@
 | UI-16 | 로그아웃 후 팬 화면으로 이동 | 통과 |
 | UI-17 | 콘솔 오류와 예기치 않은 다이얼로그 없음 | 통과 |
 
+### 3.5 Cloudflare Worker·마이그레이션 (`test/worker.test.ts`, `test/worker_auth.test.ts`, `test/migrations.test.ts`)
+
+| ID | 검수 시나리오 | 자동 테스트 | 상태 |
+|---|---|---|---|
+| WRK-01 | `/` 티저, `/LLMLab`, `/p/admin`, `/news`, `/login`, 308 리다이렉트, `/api/health`, 404/405가 동작한다 | Worker 라우팅: teaser, /LLMLab, /p/admin, /news, redirects, health, headers | 통과 |
+| WRK-02 | 공개 읽기 API(확인 문장, 기사 목록/상세)와 문의 저장, 관리자 문의 조회 권한이 동작한다 | Worker 공개 데이터·문의 API: D1 읽기, 문의 저장, 권한 | 통과 |
+| WRK-03 | Supabase 로그인·실패·정지 계정·refresh·logout, 역할 매핑, 로그인 로그 해시 저장이 동작한다 | Worker Supabase 인증: 로그인, 감사 로그 해시, 역할 매핑, 보호 API, refresh, logout | 통과 |
+| WRK-04 | JWT 서명·만료·aud·iss·alg 검증과 로그인 로그 HMAC 해시·실패 격리가 동작한다 | Worker JWT / Worker 로그인 로그 테스트 | 통과 |
+| WRK-05 | D1/Supabase 마이그레이션의 테이블, 인덱스, 추가 전용 트리거, RLS·정책·정리 함수가 존재한다 | D1 마이그레이션 / Supabase 마이그레이션 테스트 | 통과 |
+| WRK-06 | Worker dry-run 번들이 성공하고 설정된 바인딩·변수를 확인한다 | `npx wrangler@4 deploy --dry-run` (수동 실행) | 통과 |
+
 ## 4. 보안 체크리스트
 
 ### 4.1 확인 완료
@@ -220,4 +231,4 @@
 | 역할 | 이름 | 확인일 | 서명 |
 |---|---|---|---|
 | 제품 책임 | Dennis Kim | 2026-12-29 | 로컬 화면·자동 검수 확인 |
-| 개발 | OpenCode | 2026-12-29 | 자동 테스트 34건, 브라우저 17개 항목 통과 |
+| 개발 | OpenCode | 2026-12-30 | 자동 테스트 41건, 브라우저 17개 항목 통과, Worker dry-run 빌드 통과 |

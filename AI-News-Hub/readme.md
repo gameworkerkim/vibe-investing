@@ -5,6 +5,7 @@ K-pop 팬덤과 한국 문화 팬이 AI 뉴스의 오류를 근거와 함께 수
 - `Doc/`: 사업·제품·개발 기획서
 - `DEPLOYMENT_TASKS.md`: Supabase + Cloudflare 배포 작업·설정 목록 (영문, 다른 LLM/엔지니어 실행용)
 - `DEPLOYMENT_REVIEW.md`: 2026-12-29 UTC 배포 설정 관찰·검수 보고서와 재검수 체크리스트 (영문)
+- `HANDOFF_TASKS.md`: Worker·Supabase·Cloudflare 구현 현황과 다른 LLM/운영자용 남은 작업 체크리스트 (영문)
 - `QA-CHECKLIST.md`: 기능 체크리스트와 TDD 검수 리스트
 - `src/`, `public/`, `test/`: 비운영 MVP
 - 팬 화면: 기사 열람, 문장 단위 수정 제안, 내 기여(포인트·배지·알림) `/`
@@ -46,6 +47,10 @@ LLM 고객사 페이지는 http://127.0.0.1:8787/partners 이다.
 - `src/draft.ts`: 외부 호출이 없는 모의 AI 초안
 - `public/app.js`, `public/style.css`: 팬 화면과 관리자 콘솔
 - `public/partners.html`, `partners.js`, `partners.css`: LLM 고객사 페이지 (ko/en/zh)
+- `public/teaser.html`, `teaser.css`: Cloudflare 루트 티저 페이지
+- `src/worker.ts`, `worker_api.ts`, `worker_auth.ts`, `worker_types.ts`: Cloudflare Worker 진입점·라우팅·Supabase 인증·로그인 로그
+- `migrations/0001_init.sql`: D1 스키마 / `supabase/migrations/0001_login_logs.sql`: 로그인 로그·RLS
+- `wrangler.jsonc`: Cloudflare Worker·D1·Static Assets 설정 (D1 database_id는 배포 전 실제 값으로 교체)
 - LLM 고객사 문의는 `partner_inquiries` 테이블에 저장되고 관리자 구성원·설정 화면에서 확인한다.
 
 ## 제한
