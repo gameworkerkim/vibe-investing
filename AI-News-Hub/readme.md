@@ -56,6 +56,7 @@ LLM 고객사 페이지는 http://127.0.0.1:8787/partners 이다.
 - `public/teaser.html`, `teaser.css`, `teaser.js`, `teaser-i18n.js`: Cloudflare 루트 소개 페이지(한국어·영어·중국어)
 - `public/motion.js`, `flag-*.svg`: 소개 페이지와 `/LLMLab`이 함께 쓰는 움직임·언어 선택 코드와 국기
 - `public/terms.html`, `terms-en.html`, `terms-zh.html`, `terms.css`: 데이터 이용약관 초안 `/terms`, `/terms/en`, `/terms/zh`
+- `public/privacy.html`, `privacy-en.html`, `privacy-zh.html`: 개인정보 처리방침 초안 `/privacy`, `/privacy/en`, `/privacy/zh`
 - `src/worker.ts`, `worker_api.ts`, `worker_auth.ts`, `worker_domain.ts`, `worker_types.ts`: Cloudflare Worker 진입점·라우팅·Supabase 인증·로그인 로그·팬/관리자 도메인 API·관리자 MFA
 - `migrations/0001_init.sql`, `0002_worker_tx.sql`: D1 스키마와 트랜잭션 가드 / `supabase/migrations/0001_login_logs.sql`: 로그인 로그·RLS
 - `wrangler.jsonc`: Cloudflare Worker·D1·Static Assets 설정 (D1 database_id는 배포 전 실제 값으로 교체)

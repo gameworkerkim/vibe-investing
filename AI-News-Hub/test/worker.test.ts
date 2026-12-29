@@ -150,6 +150,10 @@ test('Worker 라우팅: teaser, /LLMLab, /p/admin, /news, redirects, health, hea
     assert.match(termsHtml, /서울중앙지방법원/); assert.match(termsHtml, /10,000,000달러/); assert.match(termsHtml, /50배/);
     const termsEn = await s.call('/terms/en'); assert.equal(termsEn.status, 200); assert.match(await termsEn.text(), /Seoul Central District Court/);
     const termsZh = await s.call('/terms/zh'); assert.equal(termsZh.status, 200); assert.match(await termsZh.text(), /首尔中央地方法院/);
+    for (const [p, word] of [['/privacy', '개인정보 처리방침'], ['/privacy/en', 'Privacy Policy'], ['/privacy/zh', '隐私政策']]) {
+      const r = await s.call(p); assert.equal(r.status, 200); const html = await r.text();
+      assert.match(html, new RegExp(`<h1>${word}</h1>`)); assert.match(html, /ceo@betalabs\.kr/); assert.equal((html.match(/<section id="p\d+">/g) ?? []).length, 12); assert.doesNotMatch(html, /\sstyle=|<script/);
+    }
     for (const l of ['ko', 'en', 'zh']) assert.match(rootHtml, new RegExp(`data-lang="${l}"`));
     for (const f of ['/flag-kr.svg', '/flag-us.svg', '/flag-cn.svg']) { const r = await s.call(f); assert.equal(r.status, 200); assert.match(r.headers.get('content-type') ?? '', /image\/svg\+xml/); }
     for (const f of ['/teaser.js', '/teaser-i18n.js', '/motion.js', '/terms.css']) assert.equal((await s.call(f)).status, 200);

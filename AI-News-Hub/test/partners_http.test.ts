@@ -52,7 +52,7 @@ test('HTTP: 소개 페이지 문구가 3개 언어에 모두 있다', async () =
     for (const k of keys) assert.ok(T[l][k], `번역 없음: ${l} ${k}`);
     assert.deepEqual(Object.keys(T[l]), Object.keys(T.ko)); assert.equal(GAME[l].lines.length, 5); assert.equal(PAIRS[l].length, PAIRS.ko.length);
   }
-  for (const f of ['/motion.js', '/teaser-i18n.js', '/flag-kr.svg', '/flag-us.svg', '/flag-cn.svg', '/terms/zh']) assert.equal((await call(f)).status, 200);
+  for (const f of ['/motion.js', '/teaser-i18n.js', '/flag-kr.svg', '/flag-us.svg', '/flag-cn.svg', '/terms/zh', '/privacy', '/privacy/en', '/privacy/zh']) assert.equal((await call(f)).status, 200);
 });
 
 test('HTTP: LLM 고객사 문의 API와 관리자 조회 권한', async () => {

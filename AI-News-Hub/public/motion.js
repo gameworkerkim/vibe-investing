@@ -86,5 +86,5 @@ export function rememberLang(lang) {
   try { localStorage.setItem('ai-news-hub-lang', lang); } catch {}
   try { const u = new URL(location.href); u.searchParams.set('lang', lang); history.replaceState(null, '', u); } catch {}
   document.querySelectorAll('#lang [data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
-  document.querySelectorAll('[data-terms]').forEach(a => { a.href = lang === 'ko' ? '/terms' : `/terms/${lang}`; });
+  for (const k of ['terms', 'privacy']) document.querySelectorAll(`[data-${k}]`).forEach(a => { a.href = lang === 'ko' ? `/${k}` : `/${k}/${lang}`; });
 }
