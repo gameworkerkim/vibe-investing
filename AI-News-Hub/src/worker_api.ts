@@ -1,7 +1,7 @@
 import { AppError, BADGES, TYPES, forbid } from './rules.ts';
 import type { AppUser, ExecutionCtx, JwtPayload, Row, WorkerEnv } from './worker_types.ts';
 import {
-  adminEmails, decodeJwtPayload, isEmail, isUuid, supabaseApiHeaders, supabaseJwksUrl, supabaseIssuer, supabaseLogout, supabasePublishableKey, supabaseToken, verifySupabaseJwt, writeLoginLog,
+  adminEmails, decodeJwtPayload, isEmail, isUuid, supabaseApiHeaders, supabaseJwksUrl, supabaseIssuer, supabaseLogout, supabasePublishableKey, supabaseToken, upstreamTimeout, verifySupabaseJwt, writeLoginLog,
 } from './worker_auth.ts';
 import * as domain from './worker_domain.ts';
 
@@ -104,7 +104,7 @@ async function supabaseAuthedFetch(env: WorkerEnv, path: string, opts: { method?
   if (!base || !key) throw new AppError(503, 'AUTH_NOT_CONFIGURED', '인증 서비스가 아직 설정되지 않았습니다.');
   const headers: Record<string, string> = supabaseApiHeaders(key, opts.token);
   if (opts.body !== undefined) headers['content-type'] = 'application/json';
-  const res = await fetchImpl(`${base}/auth/v1${path}`, { method: opts.method ?? 'GET', headers, body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined });
+  const res = await fetchImpl(`${base}/auth/v1${path}`, { method: opts.method ?? 'GET', headers, body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined, signal: upstreamTimeout() });
   let data: any = null;
   try { data = await res.json(); } catch { /* empty */ }
   return { status: res.status, ok: res.ok, data };
@@ -210,6 +210,11 @@ export async function handleApi(request: Request, env: WorkerEnv, ctx: Execution
         throw new AppError(400, 'INVALID', '이메일과 비밀번호를 확인해 주세요.');
       }
       const r = await supabaseToken(env, 'password', { email, password }, fetchImpl);
+      // 설정 누락이나 장애를 비밀번호 오류로 안내하지 않는다.
+      if (r.status >= 500) {
+        schedule(ctx, writeLoginLog(env, { event: 'login_failed', email, ip, userAgent, reason: 'auth_unavailable' }, fetchImpl));
+        throw r.status === 503 ? new AppError(503, 'AUTH_NOT_CONFIGURED', '로그인을 아직 사용할 수 없습니다.') : new AppError(502, 'AUTH_UNAVAILABLE', '인증 서비스가 응답하지 않습니다. 잠시 후 다시 시도해 주세요.');
+      }
       const access = r.data.access_token ?? '';
       let payload: JwtPayload | null = null;
       if (r.ok && access) {

@@ -16,6 +16,9 @@ export function supabaseApiHeaders(apiKey: string, userToken?: string | null): R
   return headers;
 }
 
+/** 인증 서비스가 응답하지 않을 때 요청이 끝없이 기다리지 않게 한다. */
+export const upstreamTimeout = () => AbortSignal.timeout(10_000);
+
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
@@ -55,7 +58,7 @@ export function clearJwksCache(): void { jwksCache.clear(); }
 export async function fetchJwks(url: string, fetchImpl: typeof fetch = fetch, now: () => number = Date.now, force = false): Promise<Jwk[]> {
   const cached = jwksCache.get(url);
   if (!force && cached && now() - cached.fetchedAt < JWKS_TTL) return cached.keys;
-  const res = await fetchImpl(url, { headers: { accept: 'application/json' } });
+  const res = await fetchImpl(url, { headers: { accept: 'application/json' }, signal: upstreamTimeout() });
   if (!res.ok) throw new Error('JWKS_FETCH_FAILED');
   const data = await res.json() as { keys?: Jwk[] };
   if (!data || !Array.isArray(data.keys)) throw new Error('JWKS_INVALID');
@@ -149,7 +152,7 @@ export async function writeLoginLog(env: WorkerEnv, input: LoginLogInput, fetchI
     const res = await fetchImpl(`${base}/rest/v1/login_logs`, {
       method: 'POST',
       headers: { ...supabaseApiHeaders(service), 'content-type': 'application/json', prefer: 'return=minimal' },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(payload), signal: upstreamTimeout(),
     });
     return res.ok;
   } catch { return false; }
@@ -165,7 +168,7 @@ export async function supabaseToken(env: WorkerEnv, grantType: 'password' | 'ref
   if (!base || !anon) return { ok: false, status: 503, data: {} };
   try {
     const res = await fetchImpl(`${base}/auth/v1/token?grant_type=${grantType}`, {
-      method: 'POST', headers: { ...supabaseApiHeaders(anon), 'content-type': 'application/json' }, body: JSON.stringify(body),
+      method: 'POST', headers: { ...supabaseApiHeaders(anon), 'content-type': 'application/json' }, body: JSON.stringify(body), signal: upstreamTimeout(),
     });
     let data: SupabaseTokenResult['data'] = {};
     try { data = await res.json() as SupabaseTokenResult['data']; } catch { /* ignore */ }
@@ -177,7 +180,7 @@ export async function supabaseLogout(env: WorkerEnv, accessToken: string, fetchI
   const base = (env.SUPABASE_URL ?? '').replace(/\/+$/, ''), anon = supabasePublishableKey(env);
   if (!base || !anon) return false;
   try {
-    const res = await fetchImpl(`${base}/auth/v1/logout?scope=local`, { method: 'POST', headers: supabaseApiHeaders(anon, accessToken) });
+    const res = await fetchImpl(`${base}/auth/v1/logout?scope=local`, { method: 'POST', headers: supabaseApiHeaders(anon, accessToken), signal: upstreamTimeout() });
     return res.ok;
   } catch { return false; }
 }
