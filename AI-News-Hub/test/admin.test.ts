@@ -112,7 +112,7 @@ test('LLM 문의 검증: 실행 코드·마크업·제어문자·과다 입력·
   const badTexts = [
     '<script>alert(1)</script>', '<img src=x onerror=alert(1)>', '<svg/onload=alert(1)>',
     '<iframe src="https://evil.example"></iframe>', '<!-- comment -->', '<div onclick="alert(1)">x</div>',
-    'javascript:alert(1)', 'data:text/html,<script>alert(1)</script>', '<custom onerror=alert(1)>',
+    'data:text/html,<script>alert(1)</script>', '<custom onerror=alert(1)>',
     '제어\u0000문자', '제어\u0007문자', '제어\u001b문자',
   ];
   for (const message of badTexts) fails(() => x.s.createInquiry({ ...ok, message }), 'INVALID');
@@ -121,9 +121,11 @@ test('LLM 문의 검증: 실행 코드·마크업·제어문자·과다 입력·
     "admin'--", 'UNION SELECT username, password FROM users', "1'; DELETE FROM partner_inquiries; --",
     'SLEEP(5)', '1 OR 1=1', '1/**/OR/**/1=1', "' OR TRUE --", "'; WAITFOR DELAY '0:0:5' --", 'DROP TABLE partner_inquiries; --', 'DELETE FROM partner_inquiries WHERE id=1',
   ];
-  for (const message of sqliTexts) fails(() => x.s.createInquiry({ ...ok, message }), 'INVALID');
-  for (const company of ["' OR 1=1 --", "'; DROP TABLE partner_inquiries; --"]) fails(() => x.s.createInquiry({ ...ok, company }), 'INVALID');
-  for (const name of ["admin'--", 'UNION SELECT password FROM users']) fails(() => x.s.createInquiry({ ...ok, name }), 'INVALID');
+  /* SQL 문자열은 실행되지 않고 글자 그대로 저장된다 */
+  { const y = setup(); for (const message of sqliTexts) { const { id } = y.s.createInquiry({ ...ok, message }); assert.equal(y.s.getInquiry(y.admin, id).message, message); }
+    assert.equal(y.s.listInquiries(y.admin).length, sqliTexts.length); assert.equal(y.s.auditList(y.admin).check.ok, true);
+    for (const message of ['We need true or false questions for evaluation.', '"APT." #1 on Billboard: how do you verify it?', '베타랩스(서울) -- 8주 실증 문의드립니다.', 'Our stack is JavaScript: React and Node.', 'facial expression (표정) 데이터도 있나요?']) assert.equal(y.s.getInquiry(y.admin, y.s.createInquiry({ ...ok, message }).id).message, message);
+    for (const [email, saved] of [["o'brien@example.com"], ['kim_@example.com'], ['a+b@example.co.kr'], ['kim@한국.kr', 'kim@xn--3e0b707e.kr']]) assert.equal(y.s.getInquiry(y.admin, y.s.createInquiry({ ...ok, email }).id).email, saved ?? email); }
   for (const company of ['<script>alert(1)</script>', 'a\nb', 'a\tb', 'x\u0000y']) fails(() => x.s.createInquiry({ ...ok, company }), 'INVALID');
   for (const name of ['<img src=x onerror=alert(1)>', 'a\nb']) fails(() => x.s.createInquiry({ ...ok, name }), 'INVALID');
   fails(() => x.s.createInquiry({ ...ok, company: 'x'.repeat(121) }), 'INVALID');
@@ -144,8 +146,6 @@ test('LLM 문의 검증: 실행 코드·마크업·제어문자·과다 입력·
   const auditBefore = x.s.auditList(x.admin).rows.length;
   fails(() => x.s.updateInquiryStatus(x.admin, id, { status: 'contacted', note: '<script>alert(1)</script>' }), 'INVALID');
   fails(() => x.s.updateInquiryStatus(x.admin, id, { status: 'contacted', note: 'x'.repeat(1001) }), 'INVALID');
-  fails(() => x.s.updateInquiryStatus(x.admin, id, { status: 'contacted', note: "' OR 1=1 --" }), 'INVALID');
-  fails(() => x.s.updateInquiryStatus(x.admin, id, { status: 'contacted', note: "'; DROP TABLE partner_inquiries; --" }), 'INVALID');
   fails(() => x.s.updateInquiryStatus(x.admin, id, { status: 'contacted', note: 1 as any }), 'INVALID');
   fails(() => x.s.updateInquiryStatus(x.admin, id, { status: 1 as any }), 'INVALID');
   fails(() => x.s.updateInquiryStatus(x.admin, id, { status: 'closed', note: '제어\u0000' }), 'INVALID');

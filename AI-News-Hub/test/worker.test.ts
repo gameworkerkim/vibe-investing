@@ -892,15 +892,15 @@ test('LLM 문의 보안: 요청 크기·타입·마크업 거절, SQL 바인딩 
     assert.deepEqual((await underSearch.json() as any[]).map(x => x.id), [created[4]]);
     const slashSearch = await s.api('/api/admin/inquiries?q=' + encodeURIComponent('\\'), { token: t.adminToken });
     assert.deepEqual((await slashSearch.json() as any[]).map(x => x.id), [created[4]]);
-    for (const message of ['<script>alert(1)</script>', '<img src=x onerror=alert(1)>', '<svg/onload=alert(1)>', '<!-- x -->', 'javascript:alert(1)', '제어\u0000문자']) {
+    for (const message of ['<script>alert(1)</script>', '<img src=x onerror=alert(1)>', '<svg/onload=alert(1)>', '<!-- x -->', '제어\u0000문자']) {
       const r = await create({ message }); assert.equal(r.status, 400, message); assert.equal((await r.json()).error.code, 'INVALID');
     }
-    for (const message of ["' OR 1=1 --", "'; DROP TABLE partner_inquiries; --", "1' OR '1'='1", '" OR "1"="1"', "admin'--", 'UNION SELECT username, password FROM users', "1'; DELETE FROM partner_inquiries; --", 'SLEEP(5)', '1/**/OR/**/1=1', "' OR TRUE --", "'; WAITFOR DELAY '0:0:5' --", 'DROP TABLE partner_inquiries; --', 'DELETE FROM partner_inquiries WHERE id=1']) {
-      const r = await create({ message }); assert.equal(r.status, 400, message); assert.equal((await r.json()).error.code, 'INVALID');
+    /* SQL 문자열과 평범한 문의는 거절하지 않고 글자 그대로 저장한다 */
+    for (const message of [...["' OR 1=1 --", "'; DROP TABLE partner_inquiries; --", "1' OR '1'='1", '" OR "1"="1"', "admin'--", 'UNION SELECT username, password FROM users', "1'; DELETE FROM partner_inquiries; --", 'SLEEP(5)', '1/**/OR/**/1=1', "' OR TRUE --", "'; WAITFOR DELAY '0:0:5' --", 'DROP TABLE partner_inquiries; --', 'DELETE FROM partner_inquiries WHERE id=1'], ...['We need true or false questions for evaluation.', '"APT." #1 on Billboard: how do you verify it?', '베타랩스(서울) -- 8주 실증 문의드립니다.', 'Our stack is JavaScript: React and Node.', 'facial expression (표정) 데이터도 있나요?']]) {
+      const r = await create({ message }); assert.equal(r.status, 200, message);
+      assert.equal((s.em.db.prepare('SELECT message FROM partner_inquiries WHERE id=?').get((await r.json() as any).id) as any).message, message);
     }
-    for (const over of [{ company: "' OR 1=1 --" }, { company: "'; DROP TABLE partner_inquiries; --" }, { name: "admin'--" }, { name: 'UNION SELECT password FROM users' }]) {
-      assert.equal((await create(over)).status, 400, JSON.stringify(over));
-    }
+    assert.equal((s.em.db.prepare("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name='partner_inquiries'").get() as any).n, 1);
     for (const over of [{ company: '<div>bad</div>' }, { name: 'a\nb' }, { company: 'x'.repeat(121) }, { name: 'x'.repeat(81) }, { message: 'x'.repeat(2001) }, { company: 1 }, { lang: {} }, { product: [] }]) {
       assert.equal((await create(over)).status, 400, JSON.stringify(over).slice(0, 40));
     }
@@ -912,7 +912,7 @@ test('LLM 문의 보안: 요청 크기·타입·마크업 거절, SQL 바인딩 
     const arrayBody = await s.call('/api/partners/inquiries', { method: 'POST', body: '[]', headers: { 'content-type': 'application/json' } });
     assert.equal(arrayBody.status, 400);
     const id = created[0], auditBefore = (s.em.db.prepare('SELECT count(*) n FROM audit_log').get() as any).n;
-    for (const note of ['<script>alert(1)</script>', "' OR 1=1 --", "'; DROP TABLE partner_inquiries; --", 'x'.repeat(1001), '제어\u0000']) {
+    for (const note of ['<script>alert(1)</script>', 'x'.repeat(1001), '제어\u0000']) {
       const r = await s.api(`/api/admin/inquiries/${id}/status`, { token: t.adminToken, body: { status: 'contacted', note } });
       assert.equal(r.status, 400, note.slice(0, 30));
     }

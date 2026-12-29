@@ -47,47 +47,27 @@ const TAG_RE = new RegExp(`<\\/?(${TAG_NAMES})(?=[\\s/>])[^<>]*>`, 'i');
 const ACTIVE_TAG_START_RE = /<\/?(?:script|iframe|object|embed|applet|svg|math|style|link|meta|form|base|body|html|frameset|frame|portal|template|noscript|marquee|img|image|input|button|textarea|select|video|audio|source|canvas|details|dialog)\b/i;
 const EVENT_ATTR_RE = /<\/?[a-z][a-z0-9-]*\s[^<>]*\bon[a-z]+\s*=/i;
 const MARKUP_DECL_RE = /<!--|<!\[CDATA\[|<!doctype\b|<\?/i;
-const EXEC_SCHEME_RE = /\b(?:javascript|vbscript)\s*:|\bdata\s*:\s*(?:text\/html|image\/svg\+xml|application\/(?:xhtml\+xml|javascript))/i;
-const CSS_EXPR_RE = /\bexpression\s*\(/i;
-
 export function hasActiveContent(s: string): boolean {
-  return TAG_RE.test(s) || ACTIVE_TAG_START_RE.test(s) || EVENT_ATTR_RE.test(s) || MARKUP_DECL_RE.test(s) || EXEC_SCHEME_RE.test(s) || CSS_EXPR_RE.test(s);
+  return TAG_RE.test(s) || ACTIVE_TAG_START_RE.test(s) || EVENT_ATTR_RE.test(s) || MARKUP_DECL_RE.test(s);
 }
 
-const SQLI_PATTERNS: RegExp[] = [
-  /\b(?:or|and)\s+\(*\s*(?:\d+\s*=\s*\d+|'[^']*'\s*(?:=|like)\s*'[^']*|"[^"]*"\s*(?:=|like)\s*"[^"]*|`[^`]*`\s*(?:=|like)\s*`[^`]*|true\b|false\b)/i,
-  /\bunion\s+(?:all\s+)?select\b/i,
-  /['"`)]\s*;?\s*(?:--|#|\/\*)/i,
-  /['"`)]\s*;\s*(?:select|drop|truncate|delete|insert|update|alter|create|grant|revoke|exec|execute|call)\b/i,
-  /;\s*(?:(?:drop|truncate)\s+(?:table|database|schema|view|index|trigger|user)\b|delete\s+from\b|insert\s+into\b|update\s+[a-z0-9_`".]+\s+set\b|alter\s+(?:table|database|user)\b|create\s+(?:table|database|user|index|view|trigger|procedure|function)\b|grant\s+\S+\s+on\b|revoke\s+\S+\s+on\b|exec(?:ute)?\s+\S+|call\s+\w+\s*\()/i,
-  /\b(?:drop|truncate)\s+(?:table|database|schema|view|index|trigger|user)\s+[a-z0-9_`".]+\s*(?:;|--|#)/i,
-  /\bdelete\s+from\s+[a-z0-9_`".]+\s*(?:;|--|#|\bwhere\b)/i,
-  /\binsert\s+into\s+[a-z0-9_`".]+\s*(?:\(|values\b|;|--|#)/i,
-  /\bupdate\s+[a-z0-9_`".]+\s+set\s+[a-z0-9_`".]+\s*=/i,
-  /\b(?:sleep|pg_sleep|benchmark|load_file)\s*\(/i,
-  /\bwaitfor\s+delay\b/i,
-  /\bxp_cmdshell\b/i,
-  /\binto\s+(?:outfile|dumpfile)\b/i,
-  /\/\*!\d*/i,
-];
-
-export function hasSqlInjectionPattern(s: string): boolean {
-  const probe = s.replace(/\/\*[\s\S]*?\*\//g, ' ');
-  return SQLI_PATTERNS.some(re => re.test(s) || (probe !== s && re.test(probe)));
-}
-
+/* SQL처럼 보이는 글은 막지 않는다. 모든 값은 바인딩되어 글자로만 저장되고, 문자열 필터는 공격은 놓치면서
+   "true or false", '"APT." #1' 같은 정상 문의를 거절했다. */
 export function plainText(v: unknown, name: string, max: number, opts: { multiline?: boolean } = {}): string {
   const s = str(v, name, max).replace(/\r\n?/g, '\n');
   if (s.length > max) throw bad(`${name}은(는) ${max}자까지 입력할 수 있습니다.`);
   if ((opts.multiline ? CONTROL_MULTI : CONTROL_ONE).test(s)) throw bad(`${name}에 사용할 수 없는 문자가 포함되어 있습니다.`);
   if (hasActiveContent(s)) throw bad(`${name}에 실행 코드나 마크업은 포함할 수 없습니다.`);
-  if (hasSqlInjectionPattern(s)) throw bad(`${name}에 SQL 주입으로 보이는 문자열은 포함할 수 없습니다.`);
   return s;
 }
 
-const EMAIL_RE = /^[a-z0-9]+(?:[._+-][a-z0-9]+)*@[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*\.[a-z]{2,63}$/;
+/* o'brien@, kim_@ 같은 실제 주소를 받는다. ?, &, %는 mailto 링크를 바꿀 수 있어 받지 않는다. */
+const EMAIL_RE = /^[a-z0-9_'+-]+(?:\.[a-z0-9_'+-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/;
 export function normalizeEmail(v: unknown, name = '이메일'): string {
-  const s = str(v, name, 200).toLowerCase();
+  let s = str(v, name, 200).toLowerCase();
+  const at = s.lastIndexOf('@');
+  /* 한글 등 국제 도메인은 메일 서버가 쓰는 xn-- 표기로 바꿔 저장한다. */
+  if (at > 0 && /[^\x00-\x7f]/.test(s.slice(at + 1))) { try { s = s.slice(0, at + 1) + new URL('http://' + s.slice(at + 1)).hostname; } catch { throw bad(`${name} 형식을 확인해 주세요.`); } }
   if (!EMAIL_RE.test(s)) throw bad(`${name} 형식을 확인해 주세요.`);
   const [local, domain] = s.split('@');
   if (local.length > 64 || domain.split('.').some(label => label.length > 63)) throw bad(`${name} 형식을 확인해 주세요.`);

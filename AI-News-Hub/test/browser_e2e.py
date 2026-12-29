@@ -34,7 +34,7 @@ try:
         g.goto(U + 'partners?lang=ko'); g.wait_for_timeout(600); assert g.locator('.claim').count() >= 1 and g.get_by_text('검증 데이터 피드').count() >= 1; assert g.evaluate('document.documentElement.scrollWidth<=innerWidth'); print('PASS LLM 고객사 페이지 샘플 데이터')
         g.click('#lang [data-lang=en]'); assert g.evaluate('document.documentElement.lang') == 'en' and 'Verified data feeds' in g.inner_text('h1'); g.click('#lang [data-lang=zh]'); assert g.evaluate('document.documentElement.lang') == 'zh-CN' and '验证数据源' in g.inner_text('h1'); print('PASS LLM 고객사 페이지 한국어·영어·중국어')
         g.fill('[name=company]', 'Acme LLM'); g.fill('[name=name]', 'Lee'); g.fill('[name=email]', 'lee@acme.example'); g.fill('[name=message]', '8주 실증 문의 테스트입니다.')
-        g.click('#submit'); g.get_by_text('已收到测试版咨询').wait_for(); print('PASS LLM 고객사 문의 접수')
+        g.click('#submit'); g.get_by_text('已收到咨询').wait_for(); print('PASS LLM 고객사 문의 접수')
         g.set_viewport_size({'width': 390, 'height': 844}); g.wait_for_timeout(300); assert g.evaluate('document.documentElement.scrollWidth<=innerWidth') and g.locator('.mobile-cta').is_visible(); shot('partners-mobile'); g.set_viewport_size({'width': 1360, 'height': 900}); shot('partners-desktop'); print('PASS LLM 고객사 페이지 모바일')
         go('inquiries'); g.get_by_role('heading', name='LLM 문의').wait_for(); g.get_by_text('Acme LLM').first.wait_for(); assert g.locator('a[href="mailto:lee@acme.example"]').count() == 1; shot('admin-inquiries')
         g.select_option('select[name=status]', 'contacted'); g.fill('input[name=note]', '회신 준비'); g.get_by_role('button', name='상태 저장').click(); g.get_by_text('문의 상태를 저장했습니다.').wait_for(); g.wait_for_timeout(300)

@@ -19,7 +19,7 @@ const card = (t, ...k) => $('section', { class: 'card' }, t && $('h2', {}, t), k
 const field = (l, el) => { const id = 'f' + Math.random().toString(36).slice(2); el.id = id; return [$('label', { for: id }, l), el]; };
 const opts = o => Object.entries(o).map(([v, l]) => $('option', { value: v }, l));
 const safe = u => /^https?:\/\//.test(u) ? u : '#';
-const EMAIL_RE = /^[a-z0-9]+(?:[._+-][a-z0-9]+)*@[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*\.[a-z]{2,63}$/i;
+const EMAIL_RE = /^[a-z0-9_'+-]+(?:\.[a-z0-9_'+-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/i;
 const safeMailto = e => typeof e === 'string' && e.length <= 200 && EMAIL_RE.test(e) ? 'mailto:' + e : null;
 const emailLink = e => { const h = safeMailto(e); return h ? $('a', { href: h, rel: 'noopener noreferrer' }, e) : $('span', {}, e || ''); };
 const out = (u, t) => $('a', { href: safe(u), target: '_blank', rel: 'noopener noreferrer' }, t);
@@ -184,12 +184,12 @@ const V = {
       xs.length ? $('div', {}, xs.map(x => {
         const cur = INQ_STATUS[x.status] ?? [x.status, ''];
         const st = $('select', { name: 'status', 'aria-label': `문의 I-${x.id} 상태` }, Object.entries(INQ_STATUS).map(([v, [l]]) => $('option', { value: v, selected: x.status === v }, l)));
-        const note = $('input', { type: 'text', name: 'note', maxlength: 1000, placeholder: '처리 메모 (선택)', style: 'min-width:180px;flex:1' });
+        const note = $('input', { type: 'text', name: 'note', maxlength: 1000, placeholder: '예: 견적 회신함', title: '메모는 감사 로그에 남아 지울 수 없습니다. 개인정보는 적지 마세요.', style: 'min-width:180px;flex:1' });
         return card('', $('div', { class: 'row' }, tag(cur[0], cur[1]), tag(PRODUCT[x.product] ?? x.product, 'blue'), tag((x.lang || '').toUpperCase()), $('span', { class: 'sub' }, `I-${x.id} · ${time(x.created_at)}`)),
           $('h2', { style: 'margin:8px 0 4px' }, `${x.company} · ${x.name}`),
           $('p', { style: 'margin:0 0 8px' }, emailLink(x.email)),
           $('p', { style: 'white-space:pre-wrap;margin:0 0 12px' }, x.message),
-          $('div', { class: 'row' }, field('상태', st), field('처리 메모', note), $('button', { class: 'btn main', style: 'align-self:flex-end', onclick: act(() => api(`/api/admin/inquiries/${x.id}/status`, { status: st.value, ...(note.value.trim() ? { note: note.value.trim() } : {}) }), '문의 상태를 저장했습니다.') }, '상태 저장')));
+          $('div', { class: 'row' }, field('상태', st), field('처리 메모 (지울 수 없음, 개인정보 금지)', note), $('button', { class: 'btn main', style: 'align-self:flex-end', onclick: act(() => api(`/api/admin/inquiries/${x.id}/status`, { status: st.value, ...(note.value.trim() ? { note: note.value.trim() } : {}) }), '문의 상태를 저장했습니다.') }, '상태 저장')));
       })) : card('', '조건에 맞는 문의가 없습니다. 고객사 페이지는 /LLMLab 입니다.')];
   },
 };

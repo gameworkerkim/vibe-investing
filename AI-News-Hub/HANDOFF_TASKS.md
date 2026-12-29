@@ -52,7 +52,7 @@ Verified locally on 2026-12-30:
 - Supabase factor listing was corrected to the documented `GET /auth/v1/user` response (`user.factors`); `GET /auth/v1/factors` is not a listing endpoint in the official Supabase Auth OpenAPI. Unknown/malformed factor responses now return 502 instead of being treated as an empty list.
 - Actual Supabase project verification is still required for new API keys, `GET /user` factor payloads, MFA enroll/challenge/verify/delete responses, and PostgREST insert with a `sb_secret_...` key.
 - Remaining non-operator items: `token_revoked` log event (DEV-03), optional Turnstile (DEV-04), teaser i18n (DEV-05), production browser smoke tests (DEV-06), `wrangler dev` integration check (DEV-07), observability counters (DEV-08), and doc sync (DEV-09).
-- Local branch `feat/inquiry-admin` (not yet merged/deployed) adds admin LLM inquiry filtering/detail/status handling with audit logging, stricter inquiry input validation, and admin UI/tests.
+- Merged 2026-12-30: admin LLM inquiry filtering/detail/status handling with audit logging, stricter inquiry input validation, and admin UI/tests.
 - Operator setup remains blocked until OPS-01 through OPS-16 are completed (D1 database_id, migrations, Supabase URL/anon/JWKS vars, secrets, admin bootstrap/TOTP enrollment, Access/rate-limit checks, deploy, smoke checks, logs privacy, rollback rehearsal).
 
 ### 1.2 User-confirmed live verification (not independently re-verified in this local worktree)

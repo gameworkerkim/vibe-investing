@@ -100,15 +100,15 @@ test('HTTP: 관리자 LLM 문의 필터·상세·상태 처리와 권한', async
 
 test('HTTP: LLM Lab 문의·개인정보·완료 문구가 3개 언어에서 실제 베타 접수와 이메일 회신에 맞다', async () => {
   const page = (await call('/LLMLab')).j as string, js = (await call('/partners.js')).j as string;
-  assert.match(page, /data-i18n="form-privacy">문의 응답 목적으로만 사용하며 베타 문의 접수와 회신을 위해 저장됩니다\.<\/p>/);
+  assert.match(page, /data-i18n="form-privacy">문의 응답 목적으로만 사용하며 Closed Beta 문의 접수와 회신을 위해 저장됩니다\.<\/p>/);
   assert.doesNotMatch(page, /비운영 시연 환경에 저장됩니다/);
   const blocks = js.split(/\n  (?=(?:ko|en|zh): \{)/).slice(1);
   assert.equal(blocks.length, 3);
   for (const b of blocks) {
     const get = (k: string) => b.match(new RegExp(`'${k}': '([^']*)'`))?.[1] ?? '';
     const privacy = get('form-privacy'), success = get('form-success');
-    assert.match(privacy, /베타|beta|测试版/i);
-    assert.match(success, /베타|beta|测试版/i);
+    assert.match(privacy, /closed beta|封闭测试/i);
+    assert.match(success, /closed beta|封闭测试/i);
     assert.match(success, /이메일|email|邮箱/i);
     assert.match(success, /\{id\}/);
     assert.doesNotMatch(privacy, /비운영|non-production|非生产|演示|demo/i);
@@ -126,15 +126,10 @@ test('HTTP: LLM 문의 보안 검증·요청 크기·권한·SQL 바인딩과 �
   assert.equal(sqlNatural.status, 200); const sqlNaturalId = sqlNatural.j.id;
   const pctRow = await call('/api/partners/inquiries', { ...payload, company: marker + ' PCT', email: 'pct@defense.example', message: marker + ' 100% _ \\ path' });
   assert.equal(pctRow.status, 200); const pctId = pctRow.j.id;
-  for (const message of ['<script>alert(1)</script>', '<img src=x onerror=alert(1)>', '<!-- x -->', 'javascript:alert(1)', '제어\u0000문자']) {
+  for (const message of ['<script>alert(1)</script>', '<img src=x onerror=alert(1)>', '<!-- x -->', '제어\u0000문자']) {
     assert.equal((await call('/api/partners/inquiries', { ...payload, message })).status, 400, message);
   }
-  for (const message of ["' OR 1=1 --", "'; DROP TABLE partner_inquiries; --", "1' OR '1'='1", '" OR "1"="1"', "admin'--", 'UNION SELECT username, password FROM users', "1'; DELETE FROM partner_inquiries; --", 'SLEEP(5)', '1/**/OR/**/1=1', "' OR TRUE --", "'; WAITFOR DELAY '0:0:5' --", 'DROP TABLE partner_inquiries; --', 'DELETE FROM partner_inquiries WHERE id=1']) {
-    assert.equal((await call('/api/partners/inquiries', { ...payload, message })).status, 400, message);
-  }
-  for (const over of [{ company: "' OR 1=1 --" }, { company: "'; DROP TABLE partner_inquiries; --" }, { name: "admin'--" }, { name: 'UNION SELECT password FROM users' }]) {
-    assert.equal((await call('/api/partners/inquiries', { ...payload, ...over })).status, 400, JSON.stringify(over));
-  }
+  for (const message of ['We need true or false questions for evaluation.', '"APT." #1 on Billboard: how do you verify it?', '베타랩스(서울) -- 8주 실증 문의드립니다.', 'Our stack is JavaScript: React and Node.', 'facial expression (표정) 데이터도 있나요?']) assert.equal((await call('/api/partners/inquiries', { ...payload, company: 'Plain', message })).status, 200, message);
   for (const over of [{ company: '<div>x</div>' }, { name: 'a\nb' }, { company: 'x'.repeat(121) }, { name: 'x'.repeat(81) }, { message: 'x'.repeat(2001) }, { email: 'a..b@example.com' }, { email: 'bad?cc=evil@example.com' }, { company: 123 }, { product: 'bogus' }]) {
     assert.equal((await call('/api/partners/inquiries', { ...payload, ...over })).status, 400, JSON.stringify(over).slice(0, 30));
   }
@@ -153,8 +148,6 @@ test('HTTP: LLM 문의 보안 검증·요청 크기·권한·SQL 바인딩과 �
   assert.equal((await call(`/api/admin/inquiries/${id}`, undefined, mia)).status, 403);
   assert.equal((await call('/api/admin/inquiries/999999999999999999999', undefined, adm)).status, 400);
   assert.equal((await call(`/api/admin/inquiries/${id}/status`, { status: 'contacted', note: '<script>alert(1)</script>' }, adm)).status, 400);
-  assert.equal((await call(`/api/admin/inquiries/${id}/status`, { status: 'contacted', note: "' OR 1=1 --" }, adm)).status, 400);
-  assert.equal((await call(`/api/admin/inquiries/${id}/status`, { status: 'contacted', note: "'; DROP TABLE partner_inquiries; --" }, adm)).status, 400);
   assert.equal((await call(`/api/admin/inquiries/${id}/status`, { status: 'contacted', note: 'x'.repeat(1001) }, adm)).status, 400);
   assert.equal((await call(`/api/admin/inquiries/${id}/status`, { status: 'contacted', note: '정상 "메모" \' 확인' }, adm)).status, 200);
   assert.equal((await call(`/api/admin/inquiries/${id}`, undefined, adm)).j.status, 'contacted');

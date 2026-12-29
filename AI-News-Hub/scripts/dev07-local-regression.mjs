@@ -226,16 +226,16 @@ async function main() {
     ]) {
       const field = Object.keys(over)[0];
       const r = await call('/api/partners/inquiries', { method: 'POST', body: { ...inquiryBase, ...over } });
-      check(r.status === 400 && r.json?.error?.code === 'INVALID', `Inquiry: SQL injection pattern rejected (${field})`, r.text);
+      check(r.status === 200 && one(`SELECT ${field} v FROM partner_inquiries WHERE id=?`, r.json.id).v === over[field], `Inquiry: SQL text stored as plain data (${field})`, r.text);
     }
-    check(one('SELECT count(*) n FROM partner_inquiries').n === beforeSql, 'Inquiry: rejected SQL patterns created no rows');
-    check(one("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name='partner_inquiries'").n === 1 && one('SELECT count(*) n FROM partner_inquiries WHERE id=?', inqId).n === 1, 'Inquiry: rejected SQL input did not execute or remove prior rows');
+    check(one('SELECT count(*) n FROM partner_inquiries').n === beforeSql + 9, 'Inquiry: SQL text created exactly its own rows');
+    check(one("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name='partner_inquiries'").n === 1 && one('SELECT count(*) n FROM partner_inquiries WHERE id=?', inqId).n === 1, 'Inquiry: SQL text did not execute or remove prior rows');
     const sqlSearch = await call('/api/admin/inquiries?q=' + encodeURIComponent("' OR 1=1 --"), { token: admin.token });
-    check(sqlSearch.status === 200 && sqlSearch.json.length === 0, 'Inquiry: SQL-like search is bound as literal data', sqlSearch.text);
+    check(sqlSearch.status === 200 && sqlSearch.json.length === 2 && sqlSearch.json.every(x => (x.company + x.message).includes("' OR 1=1 --")), 'Inquiry: SQL-like search is bound as literal data', sqlSearch.text);
     const inqNaturalSql = await call('/api/partners/inquiries', { method: 'POST', body: { ...inquiryBase, company: 'DEV07 SQL Guide', email: 'dev07-sql-safe@example.test', message: 'SQL 인젝션을 막기 위해 파라미터 바인딩과 감사 로그를 문의합니다.' } });
     check(inqNaturalSql.status === 200 && Number.isInteger(inqNaturalSql.json?.id), 'Inquiry: natural SQL-related question accepted', inqNaturalSql.text);
     const beforeMarkup = one('SELECT count(*) n FROM partner_inquiries').n;
-    for (const [field, value] of [['company', '<div onclick=alert(1)>x</div>'], ['name', '<img src=x onerror=alert(1)>'], ['message', '<script>alert(1)</script>'], ['message', '<svg/onload=alert(1)>'], ['message', 'javascript:alert(1)'], ['message', '<!-- comment -->']]) {
+    for (const [field, value] of [['company', '<div onclick=alert(1)>x</div>'], ['name', '<img src=x onerror=alert(1)>'], ['message', '<script>alert(1)</script>'], ['message', '<svg/onload=alert(1)>'], ['message', '<!-- comment -->']]) {
       const r = await call('/api/partners/inquiries', { method: 'POST', body: { ...inquiryBase, [field]: value } });
       check(r.status === 400 && r.json?.error?.code === 'INVALID', `Inquiry: active markup rejected (${field})`, r.text);
     }
