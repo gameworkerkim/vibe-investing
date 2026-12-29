@@ -1,7 +1,7 @@
 export const T = {
   ko: {
     title: 'AI News Hub — 확인된 뉴스를 AI에게', skip: '본문으로 이동', 'nav-price': '가격', 'nav-news': '뉴스 허브', 'nav-login': '로그인', lang: '언어',
-    h1a: '뉴스의 다음 독자는 AI입니다.', h1b: '그래서 먼저 확인합니다.', lead: '떠도는 문장을 원문과 대조해 출처와 정정 이력을 붙입니다. AI는 근거가 있는 뉴스로 답합니다.', cta: '직접 확인해 보기', hint: '빛을 좌우로 움직여 보세요', pause: '움직임 멈추기', play: '움직임 재생하기',
+    h1a: '뉴스의 다음 독자는 AI입니다.', h1b: '그래서 먼저 확인합니다.', lead: '떠도는 문장을 원문과 대조해 출처와 정정 이력을 붙입니다. AI는 근거가 있는 뉴스로 답합니다.', cta: '직접 확인해 보기', hint: '빛을 움직여 보고, 화면을 눌러 파동도 보내 보세요', pause: '움직임 멈추기', play: '움직임 재생하기',
     'try-h': '틀린 문장 두 개를 찾아보세요', 'try-p': 'AI가 요약한 기사와 공식 일정표를 비교해 보세요. 틀린 문장을 누르면 AI의 답이 바뀝니다.', 'art-h': 'AI가 요약한 기사', 'src-h': '공식 일정표',
     s1: '공연 도시', s1v: '14곳', s2: '첫 공연', s2v: '4월 11일, 서울', s3: '서울 공연', s3v: '4월 11~12일', s4: '티켓 판매', s4v: '2월 13일부터', q: '노바라인 티켓은 언제부터 살 수 있어? 몇 개 도시에서 해?', fine: '노바라인과 일정은 가상입니다. 실제 서비스에서는 검토자가 근거를 확인하고 승인해야 문장이 바뀝니다.', again: '다시 하기',
     'net-h': '정정은 한 번,\n전달은 모두에게', 'net-p': '틀린 뉴스는 고쳐도 옛 답변에 남습니다. 연결된 AI에 바뀐 문장과 이유를 함께 보내도록 설계했습니다.', send: '정정 보내기', 'net-note': '화면은 전달 방식을 보여주는 시각화입니다.',
@@ -10,7 +10,7 @@ export const T = {
   },
   en: {
     title: 'AI News Hub — Verified news for AI', skip: 'Skip to content', 'nav-price': 'Pricing', 'nav-news': 'News Hub', 'nav-login': 'Sign in', lang: 'Language',
-    h1a: 'The next reader of news is AI.', h1b: 'So we check it first.', lead: 'We compare drifting claims with the original source, then attach citations and correction history. AI answers with news it can back up.', cta: 'Try checking one', hint: 'Move the light left and right', pause: 'Pause motion', play: 'Play motion',
+    h1a: 'The next reader of news is AI.', h1b: 'So we check it first.', lead: 'We compare drifting claims with the original source, then attach citations and correction history. AI answers with news it can back up.', cta: 'Try checking one', hint: 'Move the light, or tap to send a wave', pause: 'Pause motion', play: 'Play motion',
     'try-h': 'Find the two wrong sentences', 'try-p': 'Compare the AI-written summary with the official schedule. Pick a wrong sentence and the AI’s answer changes.', 'art-h': 'AI-written summary', 'src-h': 'Official schedule',
     s1: 'Cities', s1v: '14', s2: 'First show', s2v: 'April 11, Seoul', s3: 'Seoul shows', s3v: 'April 11–12', s4: 'Ticket sales', s4v: 'From February 13', q: 'When can I buy Novaline tickets, and how many cities are they playing?', fine: 'Novaline and its schedule are fictional. In the real service, a reviewer must check the evidence and approve a change.', again: 'Play again',
     'net-h': 'Correct it once.\nReach every AI.', 'net-p': 'Even after a story is fixed, old answers linger. We designed the feed to send connected AIs the new sentence and the reason it changed.', send: 'Send a correction', 'net-note': 'This is an illustration of how delivery works.',
@@ -19,7 +19,7 @@ export const T = {
   },
   zh: {
     title: 'AI News Hub — 为 AI 提供经过核实的新闻', skip: '跳到正文', 'nav-price': '价格', 'nav-news': '新闻中心', 'nav-login': '登录', lang: '语言',
-    h1a: '新闻的下一位读者是 AI。', h1b: '所以，我们先核实。', lead: '我们将流传的说法与原文逐句比对，附上来源与更正历史，让 AI 用有依据的新闻作答。', cta: '亲自核实一下', hint: '左右移动这束光', pause: '暂停动画', play: '播放动画',
+    h1a: '新闻的下一位读者是 AI。', h1b: '所以，我们先核实。', lead: '我们将流传的说法与原文逐句比对，附上来源与更正历史，让 AI 用有依据的新闻作答。', cta: '亲自核实一下', hint: '移动光束，或点击画面发出波动', pause: '暂停动画', play: '播放动画',
     'try-h': '找出两句错误的话', 'try-p': '请对照 AI 摘要与官方日程。点击错误的句子，AI 的回答就会改变。', 'art-h': 'AI 摘要', 'src-h': '官方日程',
     s1: '巡演城市', s1v: '14 个', s2: '首场演出', s2v: '4 月 11 日，首尔', s3: '首尔场', s3v: '4 月 11–12 日', s4: '门票开售', s4v: '2 月 13 日起', q: 'Novaline 的门票什么时候开售？会去多少个城市？', fine: 'Novaline 及其日程均为虚构。在实际服务中，须由审核人员核对依据并批准后，句子才会更改。', again: '再玩一次',
     'net-h': '更正一次，\n传达给每个 AI', 'net-p': '新闻即使更正，旧答案仍会留存。按照我们的设计，已接入的 AI 会同时收到新句子与更改原因。', send: '发送更正', 'net-note': '画面仅用于示意传达方式。',
