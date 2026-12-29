@@ -10,8 +10,8 @@ const redraws = [];
 /* 화면에 보일 때만 그린다 */
 export function scene(canvas, { setup, draw }) {
   const g = canvas.getContext('2d');
-  if (!g) return { once() {}, reset() {} };
-  let w = 0, h = 0, visible = false, raf = 0, last = 0;
+  if (!g) return { once() {}, reset() {}, limit() {} };
+  let w = 0, h = 0, sharp = 2, visible = false, raf = 0, last = 0;
   const frame = now => {
     raf = 0;
     const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
@@ -20,14 +20,15 @@ export function scene(canvas, { setup, draw }) {
   };
   const once = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
   const reset = () => {
-    const r = canvas.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
+    const r = canvas.getBoundingClientRect(), d = Math.min(sharp, devicePixelRatio || 1);
     w = r.width; h = r.height; canvas.width = w * d; canvas.height = h * d; g.setTransform(d, 0, 0, d, 0, 0);
     setup(g, w, h); once();
   };
   new ResizeObserver(reset).observe(canvas);
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) once(); }).observe(canvas);
   redraws.push(once);
-  return { once, reset };
+  /* 느린 기기에서 해상도를 낮춘다 */
+  return { once, reset, limit(v) { sharp = v; reset(); } };
 }
 export const isPaused = () => paused;
 

@@ -17,20 +17,21 @@ const glowDot = rgb => {
 const DOT = { [ORANGE]: glowDot(ORANGE), [GREEN]: glowDot(GREEN), [WHITE]: glowDot(WHITE) };
 const dot = (g, rgb, x, y, r, a) => { g.globalAlpha = clamp(a, 0, 1); g.drawImage(DOT[rgb], x - r, y - r, r * 2, r * 2); };
 const BUILD = 1.15;
-let items = [], sparks = [], rings = [], pulses = [], beam = .5, aim = .5, top = 0, energy = 0, touched = false, small = false;
+let items = [], sparks = [], rings = [], pulses = [], beam = .5, aim = .5, top = 0, floor = 0, energy = 0, touched = false, small = false, lite = false, slow = 0;
 const hero = $('#hero');
 const glyphs = (g, text) => { const w = g.measureText(text).width; let s = ''; return Array.from(text, ch => { const x0 = g.measureText(s).width; s += ch; return { ch, x: (x0 + g.measureText(s).width) / 2 - w / 2 }; }); };
-const spark = (x, y, vx, vy, life, rgb, size = 1.6, drag = 1.6) => { if (sparks.length < (small ? 170 : 460)) sparks.push({ x, y, vx, vy, life, max: life, rgb, size, drag }); };
+const spark = (x, y, vx, vy, life, rgb, size = 1.6, drag = 1.6) => { if (sparks.length < (lite ? 50 : small ? 170 : 460)) sparks.push({ x, y, vx, vy, life, max: life, rgb, size, drag }); };
 function burst(x, y, width) {
-  const n = small ? 12 : 26; energy = Math.min(1, energy + .22); rings.push({ x, y, t: 0, w: width });
+  const n = lite ? 5 : small ? 12 : 26; energy = Math.min(1, energy + .22); rings.push({ x, y, t: 0, w: width });
   for (let k = 0; k < n; k++) { const a = Math.random() * TAU, v = 90 + Math.random() * 330; spark(x + (Math.random() - .5) * width * .7, y, Math.cos(a) * v + 60, Math.sin(a) * v * .75, .45 + Math.random() * .7, k % 3 ? (k % 2 ? GREEN : ORANGE) : WHITE, 1 + Math.random() * 1.6, 2.6); }
 }
 const stream = scene($('#stream'), {
   setup(g, w, h) {
     small = w < 600; font = getComputedStyle(document.body).fontFamily; sparks = []; rings = []; pulses = [];
-    const box = $('.hero-in').getBoundingClientRect(), pairs = PAIRS[lang], base = small ? 17 : 25;
+    const box = $('.hero-in').getBoundingClientRect(), pairs = PAIRS[lang], base = small ? 20 : 25;
     top = box.bottom - hero.getBoundingClientRect().top + 34;
-    const space = Math.max(120, h - top - (small ? 112 : 76)), n = clamp(Math.floor(space / (base * 2.45)), 3, 8);
+    floor = h - (small ? 118 : 0);
+    const space = Math.max(120, h - top - (small ? 158 : 76)), n = clamp(Math.floor(space / (base * (small ? 2.9 : 2.45))), 3, small ? 6 : 8);
     items = [];
     for (let l = 0; l < n; l++) {
       const size = base * [1, .8, 1.16][l % 3], y = top + (l + .5) * space / n, speed = (small ? 34 : 62) + (l * 23) % 41, row = [];
@@ -45,34 +46,38 @@ const stream = scene($('#stream'), {
     }
   },
   draw(g, w, h, dt, t) {
-    if (!touched && dt) aim = .5 + Math.sin(t * .55) * .2 + Math.sin(t * 1.3) * .05;
+    /* 1초 넘게 버벅이면 입자와 해상도를 줄인다 */
+    if (dt && !lite) { slow = clamp(slow + (dt > .03 ? dt : -dt), 0, 2); if (slow > 1) { lite = true; setTimeout(() => stream.limit(1)); } }
+    if (!touched && dt) aim = .5 + Math.sin(t * .55) * (small ? .12 : .2) + Math.sin(t * 1.3) * .05;
     beam = dt ? mix(beam, aim, 1 - Math.exp(-dt * 7)) : aim;
     const bx = beam * w, y0 = top - 34, live = dt > 0; energy = Math.max(0, energy - dt * 1.1);
     const wave = (y, k) => Math.sin(y * .021 * k + t * 3.1 * k) * 7 + Math.sin(y * .047 + t * 5.3 + k * 2) * (3 + energy * 9);
     g.globalAlpha = 1; g.clearRect(0, 0, w, h);
+    /* 휴대폰에서는 아래 안내 글자를 가리지 않게 그 위에서 끝낸다 */
+    const end = floor || h; g.save(); g.beginPath(); g.rect(0, 0, w, end); g.clip();
 
     /* 빛 기둥 */
     const R = (small ? 120 : 230) * (1 + energy * .35), glow = g.createLinearGradient(bx - R, 0, bx + R, 0);
     glow.addColorStop(0, `rgba(${ORANGE},0)`); glow.addColorStop(.4, `rgba(${ORANGE},${.17 + energy * .16})`); glow.addColorStop(.5, `rgba(${WHITE},${.4 + energy * .25})`);
     glow.addColorStop(.6, `rgba(${GREEN},${.19 + energy * .18})`); glow.addColorStop(1, `rgba(${GREEN},0)`);
-    g.save(); g.fillStyle = glow; g.fillRect(bx - R, y0, R * 2, h - y0);
+    g.save(); g.fillStyle = glow; g.fillRect(bx - R, y0, R * 2, end - y0);
     g.globalCompositeOperation = 'lighter';
     for (const [k, rgb, width, a] of [[1, ORANGE, 5, .5], [1.35, GREEN, 5, .5], [.8, WHITE, 2, .95]]) {
       g.strokeStyle = `rgba(${rgb},${a})`; g.lineWidth = width; g.beginPath();
-      for (let y = y0; y <= h; y += 12) g.lineTo(bx + wave(y, k), y);
+      for (let y = y0; y <= end; y += 12) g.lineTo(bx + wave(y, k), y);
       g.stroke();
     }
-    if (live) for (let k = 0; k < 5; k++) { const y = y0 + ((t * (190 + k * 47) + k * 313) % (h - y0)); dot(g, WHITE, bx + wave(y, .8), y, 20 + energy * 14, .8); }
+    if (live) for (let k = 0; k < 5; k++) { const y = y0 + ((t * (190 + k * 47) + k * 313) % (end - y0)); dot(g, WHITE, bx + wave(y, .8), y, 20 + energy * 14, .8); }
     g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in';
-    const fade = g.createLinearGradient(0, y0, 0, h); fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(.2, '#000'); fade.addColorStop(.84, '#000'); fade.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = fade; g.fillRect(0, y0, w, h - y0); g.restore();
+    const fade = g.createLinearGradient(0, y0, 0, end); fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(.2, '#000'); fade.addColorStop(.84, '#000'); fade.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = fade; g.fillRect(0, y0, w, end - y0); g.restore();
 
     /* 누른 곳에서 퍼지는 파동. 지나간 문장을 모두 고친다 */
     pulses = pulses.filter(p => (p.r += dt * (small ? 520 : 900)) < Math.hypot(w, h));
     for (const p of pulses) for (const i of items) if (!i.on && Math.hypot(i.x + i.width / 2 - p.x, i.y - p.y) < p.r) i.force = 2.6;
 
     /* 흐르는 입자: 왼쪽은 어지럽고, 빛을 지나면 곧게 나아간다 */
-    if (live && Math.random() < dt * (small ? 26 : 70)) spark(-10, y0 + 30 + Math.random() * (h - y0 - 50), 150 + Math.random() * 190, (Math.random() - .5) * 90, 6, ORANGE, 1.1, 0);
+    if (live && Math.random() < dt * (lite ? 8 : small ? 26 : 70)) spark(-10, y0 + 30 + Math.random() * (end - y0 - 50), 150 + Math.random() * 190, (Math.random() - .5) * 90, 6, ORANGE, 1.1, 0);
 
     g.textBaseline = 'middle'; g.textAlign = 'center';
     for (const i of items) {
@@ -86,7 +91,7 @@ const stream = scene($('#stream'), {
         const near = clamp(1 - (bx - cx) / 260, 0, 1), sh = live ? near * 3 : 0;
         g.translate(cx + Math.sin(t * 31 + i.seed) * sh, i.y + Math.sin(t * 1.5 + i.seed) * s * .8 + Math.cos(t * 37 + i.seed) * sh); g.rotate(Math.sin(t * .9 + i.seed * 2) * .19);
         g.globalAlpha = Math.min(1, i.c * 3 + .15);
-        if (live && Math.sin(t * 2.3 + i.seed * 9) > .55 - near * .5) {
+        if (live && !lite && Math.sin(t * 2.3 + i.seed * 9) > .55 - near * .5) {
           const d = 2 + near * 5; g.fillStyle = 'rgba(255,70,110,.55)'; g.fillText(i.raw, -d, 1); g.fillStyle = 'rgba(90,190,255,.45)'; g.fillText(i.raw, d, -1);
         }
         g.fillStyle = `rgba(${ORANGE},${mix(.66, 1, near)})`; g.fillText(i.raw, 0, 0);
@@ -127,9 +132,10 @@ const stream = scene($('#stream'), {
       const slow = Math.exp(-k.drag * dt); k.vx *= slow; k.vy *= slow; k.x += k.vx * dt; k.y += k.vy * dt;
       if (!k.drag) { if (k.x > bx && k.rgb === ORANGE) { k.rgb = GREEN; k.vy = 0; k.vx *= 1.7; k.size = 1.5; } else if (k.rgb === ORANGE) k.vy += Math.sin(t * 5 + k.vx) * 260 * dt; } else k.vy += 120 * dt;
       const a = Math.min(1, k.life / k.max * 1.6); g.globalAlpha = a * .85; g.strokeStyle = `rgb(${k.rgb})`; g.lineWidth = k.size; g.beginPath(); g.moveTo(k.x, k.y); g.lineTo(k.x - k.vx * .045, k.y - k.vy * .045); g.stroke();
-      if (k.drag) dot(g, k.rgb, k.x, k.y, k.size * 4, a * .6);
+      if (k.drag && !lite) dot(g, k.rgb, k.x, k.y, k.size * 4, a * .6);
     }
-    g.restore();
+    g.restore(); g.restore();
+    if (floor) { const soft = g.createLinearGradient(0, floor - 64, 0, floor); soft.addColorStop(0, 'rgba(0,0,0,0)'); soft.addColorStop(1, '#000'); g.save(); g.globalCompositeOperation = 'destination-out'; g.fillStyle = soft; g.fillRect(0, floor - 64, w, 66); g.restore(); }
   },
 });
 for (const type of ['pointermove', 'pointerdown']) hero.addEventListener(type, e => { touched = true; aim = clamp(e.clientX / innerWidth, .06, .94); if (isPaused()) stream.once(); });
@@ -206,6 +212,7 @@ lines.addEventListener('click', e => {
   src.classList.add('hit'); found.add(k); say(all ? g.two : g.one(...g[k]), true);
   flash(b, 'scan'); flash(src, 'beat'); fx.pop(ins, small ? 16 : 30, .7);
   /* 공식 일정표의 값이 문장으로, 고친 문장이 AI의 답으로 날아간다 */
+  if (small && !isPaused()) answer.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); /* 좁은 화면에서도 답이 바뀌는 순간을 보게 한다 */
   fx.fly(src, ins, () => { if (run !== round) return; fx.pop(ins, small ? 18 : 36); fx.fly(ins, answer, () => { if (run !== round) return; drawAnswer(k); flash(answer, 'zap'); fx.pop(answer, found.size === 2 ? (small ? 90 : 190) : (small ? 24 : 50), found.size === 2 ? 1.5 : 1); }); });
 });
 $('#again').addEventListener('click', () => { newGame(); $('button', lines).focus(); });
