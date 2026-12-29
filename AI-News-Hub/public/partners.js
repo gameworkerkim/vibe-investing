@@ -10,7 +10,7 @@ const I18N = {
     'stat1-num': 'P95 60분', 'stat1-label': '원문 변경부터 고객 통지까지, 서비스 시간(한국 시각 09~21시) 기준',
     'stat2-num': '8주', 'stat2-label': '유료 실증으로 오류율과 비용 효과를 먼저 측정',
     'stat3-num': '근거 필수', 'stat3-label': '권리 근거가 없는 항목은 공급하지 않음',
-    'hero-note': '비운영 시연 페이지입니다. 가격과 기준은 제안서 기준이며 실제 계약 전 확인이 필요합니다.',
+    'hero-note': 'Closed Beta 서비스입니다. 가격과 기준은 제안서 기준이며 실제 계약 전 확인이 필요합니다.',
     'products-title': '질문에 맞는 검증 데이터를 고릅니다',
     'products-lead': '아티스트, 멤버, 음반, 차트, 공연, 공식 발표를 엔터티 단위로 구조화하고 항목마다 검증 상태, 근거 링크, 버전, 정정 이력을 붙입니다.',
     'p1-title': 'K-컬처 검증 피드', 'p1-desc': '50팀에서 300팀으로 확대. 정정 이력, 동명이인 구분, 다국어 이름을 포함합니다. 가사·사진·영상·음원은 제외합니다.', 'p1-buyer': '소비자 LLM, 검색 서비스',
@@ -18,6 +18,7 @@ const I18N = {
     'p3-title': '다국어 정본', 'p3-desc': '한국어 원문을 기준으로 영어, 일본어, 중국어, 스페인어, 인도네시아어 번역과 정정을 연동합니다.', 'p3-buyer': '해외 서비스',
     'p4-title': '평가 서비스', 'p4-desc': 'K-POP 환각 벤치마크, 출시 전 한국 문화 정확성 평가, 상시 모니터링을 제공합니다.', 'p4-buyer': '모든 LLM 사업자',
     'delivery-title': '전달 방식', 'delivery-api': '실시간 API', 'delivery-mcp': 'MCP 서버', 'delivery-webhook': '변경 푸시(웹훅)', 'delivery-snapshot': '일 1회 스냅샷',
+    'docs-link': 'API, MCP, 웹훅 연동 문서 보기', 'docs-note': '초안이며 기능은 아직 제공하지 않습니다.', 'docs-short': '연동 문서(초안)',
     'sample-title': '검증된 문장 샘플',
     'sample-lead': '확인된 문장과 출처, 버전, 정정 이력, 이용 권한을 그대로 보여줍니다. 문장 단위로 상태가 기록되며 기사 전체에 “팩트체크 완료”를 표시하지 않습니다.',
     'sample-refresh': '새로고침', 'sample-license-note': '학습 이용은 기본 불가이며 계약에 따라 별도 협의합니다. 검색과 표시 권한은 출처별로 기록됩니다.',
@@ -75,10 +76,10 @@ const I18N = {
     'form-company': '회사명', 'form-company-ph': '예: Example AI', 'form-name': '이름', 'form-name-ph': '담당자 이름', 'form-email': '업무 이메일', 'form-product': '관심 상품',
     'opt-k_culture_feed': 'K-컬처 검증 피드', 'opt-news_grounding': '뉴스 그라운딩 API', 'opt-multilingual': '다국어 정본', 'opt-evaluation': '평가 서비스', 'opt-other': '기타',
     'form-message': '문의 내용', 'form-message-ph': '서비스, 대상 국가·언어, 연동 방식, 검토 중인 일정을 적어 주세요.',
-    'form-privacy': '이름, 회사명, 업무 이메일, 문의 내용을 답변과 계약 전 협의에 쓰고, 답변을 마친 날부터 1년 뒤에 지웁니다. 정보를 보내지 않으셔도 되지만 그러면 양식으로 답변을 받을 수 없습니다.', 'privacy-link': '개인정보 처리방침', 'form-submit': '실증 문의 보내기', 'form-sending': '보내는 중…',
-    'form-success': '문의를 접수했습니다. 접수 번호 I-{id}. 답변은 적어 주신 이메일로 드립니다. 추가 문의: ceo@betalabs.kr',
+    'form-privacy': 'Closed Beta 문의에 답변하고 계약 전에 협의하기 위해 이름, 회사명, 업무 이메일, 문의 내용을 쓰고, 답변을 마친 날부터 1년 뒤에 지웁니다. 정보를 보내지 않으셔도 되지만 그러면 양식으로 답변을 받을 수 없습니다.', 'privacy-link': '개인정보 처리방침', 'form-submit': '실증 문의 보내기', 'form-sending': '보내는 중…',
+    'form-success': 'Closed Beta 문의를 접수했습니다. 접수 번호 I-{id}. 담당자가 확인한 뒤 업무 이메일로 회신드립니다. 추가 문의: ceo@betalabs.kr',
     'form-error': '문의를 접수하지 못했습니다. 입력 내용을 확인하고 다시 시도해 주세요.', 'form-invalid': '회사명, 이름, 업무 이메일, 문의 내용을 확인해 주세요.',
-    'footer-note': '운영 주체 베타랩스 (Betalabs Inc.) · 비운영 시연 페이지', 'footer-fan': 'K-Verified 뉴스 허브 팬 화면', 'mobile-cta': '8주 실증 문의',
+    'footer-note': '운영 주체 베타랩스 (Betalabs Inc.) · Closed Beta', 'footer-fan': 'K-Verified 뉴스 허브 팬 화면', 'mobile-cta': '8주 실증 문의',
   },
   en: {
     skip: 'Skip to content', 'brand-sub': 'AI News Hub · LLM Partners',
@@ -90,7 +91,7 @@ const I18N = {
     'stat1-num': 'P95 60 min', 'stat1-label': 'From source change to customer notice, during service hours (09:00–21:00 KST)',
     'stat2-num': '8 weeks', 'stat2-label': 'Measure error rates and cost impact in a paid pilot first',
     'stat3-num': 'Evidence required', 'stat3-label': 'No item is supplied without a rights basis',
-    'hero-note': 'This is a non-production demo page. Prices and thresholds come from the proposal and must be confirmed before contracting.',
+    'hero-note': 'This service is in closed beta. Prices and thresholds come from the proposal and must be confirmed before contracting.',
     'products-title': 'Choose the verified data that fits your questions',
     'products-lead': 'Artists, members, releases, charts, concerts, and official announcements are structured as entities. Every item carries verification status, evidence links, version, and correction history.',
     'p1-title': 'K-culture verified feed', 'p1-desc': 'Expand from 50 to 300 teams. Includes correction history, disambiguation of namesakes, and multilingual names. Lyrics, photos, videos, and audio are excluded.', 'p1-buyer': 'Consumer LLMs, search services',
@@ -98,6 +99,7 @@ const I18N = {
     'p3-title': 'Multilingual canon', 'p3-desc': 'English, Japanese, Chinese, Spanish, and Indonesian translations tied to Korean source texts and corrections.', 'p3-buyer': 'Global services',
     'p4-title': 'Evaluation service', 'p4-desc': 'K-POP hallucination benchmark, pre-launch Korean culture accuracy evaluation, and continuous monitoring.', 'p4-buyer': 'All LLM providers',
     'delivery-title': 'Delivery', 'delivery-api': 'Real-time API', 'delivery-mcp': 'MCP server', 'delivery-webhook': 'Change push (webhook)', 'delivery-snapshot': 'Daily snapshot',
+    'docs-link': 'Read the API, MCP and webhook docs', 'docs-note': 'They are a draft, and the features are not available yet.', 'docs-short': 'Integration docs (draft)',
     'sample-title': 'Verified sentence samples',
     'sample-lead': 'See verified sentences with sources, version, correction history, and usage rights. Status is recorded per sentence; we never label an entire article as fully fact-checked.',
     'sample-refresh': 'Refresh', 'sample-license-note': 'Training use is off by default and negotiated separately. Search and display permissions are recorded per source.',
@@ -155,10 +157,10 @@ const I18N = {
     'form-company': 'Company', 'form-company-ph': 'e.g. Example AI', 'form-name': 'Name', 'form-name-ph': 'Your name', 'form-email': 'Work email', 'form-product': 'Product of interest',
     'opt-k_culture_feed': 'K-culture verified feed', 'opt-news_grounding': 'News grounding API', 'opt-multilingual': 'Multilingual canon', 'opt-evaluation': 'Evaluation service', 'opt-other': 'Other',
     'form-message': 'Message', 'form-message-ph': 'Tell us about your service, target countries and languages, delivery method, and timeline.',
-    'form-privacy': 'We use your name, company, work email, and message to reply and to discuss a possible contract, and delete them one year after we finish replying. You may choose not to send them, but we then cannot reply through this form.', 'privacy-link': 'Privacy Policy', 'form-submit': 'Send inquiry', 'form-sending': 'Sending…',
-    'form-success': 'Inquiry received. Reference I-{id}. We will reply to the email you entered. Other questions: ceo@betalabs.kr',
+    'form-privacy': 'We use your name, company, work email, and message to answer your closed beta inquiry and discuss a possible contract, and delete them one year after we finish replying. You may choose not to send them, but we then cannot reply through this form.', 'privacy-link': 'Privacy Policy', 'form-submit': 'Send inquiry', 'form-sending': 'Sending…',
+    'form-success': 'Closed beta inquiry received. Reference I-{id}. A team member will review it and reply to your work email. Other questions: ceo@betalabs.kr',
     'form-error': 'Could not submit the inquiry. Please check your entries and try again.', 'form-invalid': 'Please check company, name, work email, and message.',
-    'footer-note': 'Operator: Betalabs Inc. · Non-production demo', 'footer-fan': 'K-Verified News Hub fan site', 'mobile-cta': 'Request the pilot',
+    'footer-note': 'Operator: Betalabs Inc. · Closed Beta', 'footer-fan': 'K-Verified News Hub fan site', 'mobile-cta': 'Request the pilot',
   },
   zh: {
     skip: '跳到正文', 'brand-sub': 'AI 新闻中心 · LLM 合作伙伴',
@@ -170,7 +172,7 @@ const I18N = {
     'stat1-num': 'P95 60 分钟', 'stat1-label': '从原文变更到通知客户，按服务时间（韩国时间 09:00–21:00）计算',
     'stat2-num': '8 周', 'stat2-label': '先通过付费试点衡量错误率与成本效果',
     'stat3-num': '必须有依据', 'stat3-label': '没有权利依据的条目不予供应',
-    'hero-note': '本页为非生产演示页面。价格与标准来自提案，正式签约前需另行确认。',
+    'hero-note': '本服务处于封闭测试（Closed Beta）阶段。价格与标准来自提案，正式签约前需另行确认。',
     'products-title': '选择适合您问题的验证数据',
     'products-lead': '将艺人、成员、专辑、榜单、演出与官方公告按实体结构化，每条数据都附带验证状态、依据链接、版本与更正历史。',
     'p1-title': 'K-Culture 验证数据源', 'p1-desc': '从 50 组扩展至 300 组。包含更正历史、同名区分与多语言名称。不包含歌词、照片、视频与音源。', 'p1-buyer': '面向消费者的 LLM、搜索服务',
@@ -178,6 +180,7 @@ const I18N = {
     'p3-title': '多语言标准版', 'p3-desc': '以韩语原文为准，联动英语、日语、中文、西班牙语与印尼语翻译及更正。', 'p3-buyer': '海外服务',
     'p4-title': '评估服务', 'p4-desc': '提供 K-POP 幻觉基准、上线前韩国文化准确性评估与持续监测。', 'p4-buyer': '所有 LLM 服务商',
     'delivery-title': '交付方式', 'delivery-api': '实时 API', 'delivery-mcp': 'MCP 服务器', 'delivery-webhook': '变更推送（Webhook）', 'delivery-snapshot': '每日快照',
+    'docs-link': '查看 API、MCP 与 Webhook 接入文档', 'docs-note': '文档为草案，相关功能尚未提供。', 'docs-short': '接入文档（草案）',
     'sample-title': '已验证句子样例',
     'sample-lead': '直接展示已确认句子及其来源、版本、更正历史与使用权限。状态按句子记录，不会对整篇文章标注“已完成事实核查”。',
     'sample-refresh': '刷新', 'sample-license-note': '训练用途默认不允许，需另行协商。检索与展示权限按来源分别记录。',
@@ -235,10 +238,10 @@ const I18N = {
     'form-company': '公司', 'form-company-ph': '例：Example AI', 'form-name': '姓名', 'form-name-ph': '联系人姓名', 'form-email': '工作邮箱', 'form-product': '感兴趣的产品',
     'opt-k_culture_feed': 'K-Culture 验证数据源', 'opt-news_grounding': '新闻 Grounding API', 'opt-multilingual': '多语言标准版', 'opt-evaluation': '评估服务', 'opt-other': '其他',
     'form-message': '咨询内容', 'form-message-ph': '请说明您的服务、目标国家与语言、接入方式以及计划时间。',
-    'form-privacy': '我们使用您的姓名、公司、工作邮箱和咨询内容进行答复及签约前沟通，并在答复完成一年后删除。您可以选择不提交，但我们将无法通过此表单答复。', 'privacy-link': '隐私政策', 'form-submit': '提交咨询', 'form-sending': '提交中…',
-    'form-success': '已收到咨询，编号 I-{id}。我们将回复至您填写的邮箱。其他咨询：ceo@betalabs.kr',
+    'form-privacy': '我们使用您的姓名、公司、工作邮箱和咨询内容答复封闭测试咨询并进行签约前沟通，并在答复完成一年后删除。您可以选择不提交，但我们将无法通过此表单答复。', 'privacy-link': '隐私政策', 'form-submit': '提交咨询', 'form-sending': '提交中…',
+    'form-success': '已收到咨询，编号 I-{id}。封闭测试期间，工作人员确认后会通过工作邮箱回复您。其他咨询：ceo@betalabs.kr',
     'form-error': '提交失败，请检查填写内容后重试。', 'form-invalid': '请检查公司、姓名、工作邮箱与咨询内容。',
-    'footer-note': '运营主体 Betalabs Inc. · 非生产演示页面', 'footer-fan': 'K-Verified 新闻中心粉丝站点', 'mobile-cta': '咨询 8 周试点',
+    'footer-note': '运营主体 Betalabs Inc. · 封闭测试（Closed Beta）', 'footer-fan': 'K-Verified 新闻中心粉丝站点', 'mobile-cta': '咨询 8 周试点',
   },
 };
 const LOCALE = { ko: 'ko-KR', en: 'en-US', zh: 'zh-CN' };
@@ -316,6 +319,8 @@ function applyLang(next, notify = false) {
   $$('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
   $$('[data-i18n-placeholder]').forEach(e => { e.setAttribute('placeholder', t(e.dataset.i18nPlaceholder)); });
   $$('[data-i18n-aria]').forEach(e => { e.setAttribute('aria-label', t(e.dataset.i18nAria)); });
+  /* 휴대폰에서는 머리글 행이 없으므로 칸마다 이름을 붙인다 */
+  $$('.ptable').forEach(tb => { const heads = [...tb.tHead.rows[0].cells].map(c => c.textContent); [...tb.tBodies[0].rows].forEach(r => [...r.cells].forEach((c, i) => { c.dataset.label = heads[i]; })); });
   $('#lang').setAttribute('aria-label', t('lang-label'));
   relabel(); drawCalc();
   formMsg.textContent = ''; formMsg.className = 'formmsg';
@@ -341,3 +346,6 @@ form.addEventListener('submit', async e => {
 if (/;\s*wv\)|WebView|ReactNativeWebView|FBAN|FBAV|Instagram|Line\/|KAKAOTALK|NAVER|DaumApps/i.test(navigator.userAgent)) document.documentElement.classList.add('webview');
 applyLang(lang);
 loadClaims();
+/* 첫 화면과 문의 양식에는 같은 단추가 있으므로 하단 단추를 숨긴다 */
+const cta = $('.mobile-cta'), near = new Set(), ctaWatch = new IntersectionObserver(es => { es.forEach(e => near[e.isIntersecting ? 'add' : 'delete'](e.target)); cta.classList.toggle('away', near.size > 0); });
+cta.classList.add('away'); [$('main .btn.primary'), $('#contact'), $('.pfoot')].forEach(x => ctaWatch.observe(x));

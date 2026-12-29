@@ -811,3 +811,136 @@ test('기사 상세: AAL1 관리자와 정지된 관리자는 초안 기사를 �
     s.em.db.prepare("UPDATE users SET status='active' WHERE id=?").run(t.adminUser.id);
   } finally { s.restore(); s.em.close(); }
 });
+
+test('LLM 문의 관리: 관리자 조회·필터·상태 변경·감사, 권한과 입력 검증', async () => {
+  const s = await setup();
+  try {
+    seedPublicContent(s.em);
+    const t = await loginTokens(s);
+    const ip = { 'cf-connecting-ip': '203.0.113.50', 'user-agent': 'InquiryTest/1.0' };
+    const create = (over: Record<string, unknown> = {}) => s.api('/api/partners/inquiries', { method: 'POST', body: { company: 'Alpha AI', name: 'Kim', email: 'kim@alpha.example', lang: 'en', product: 'k_culture_feed', message: 'We want a trial.', ...over }, headers: ip });
+    const a = await create(); assert.equal(a.status, 200); const id1 = (await a.json() as any).id;
+    const b = await create({ company: 'Beta LLM', name: 'Lee', email: 'lee@beta.example', lang: 'zh', product: 'evaluation', message: '평가 서비스 문의입니다.' }); assert.equal(b.status, 200); const id2 = (await b.json() as any).id;
+    assert.equal((await create({ email: 'bad?cc=evil@example.com' })).status, 400);
+    assert.equal((await create({ email: 'a@b' })).status, 400);
+    assert.equal((await create({ email: 'x'.repeat(210) + '@example.com' })).status, 400);
+    assert.equal((await s.api('/api/admin/inquiries')).status, 401);
+    assert.equal((await s.api('/api/admin/inquiries', { token: t.fanToken })).status, 403);
+    assert.equal((await s.api('/api/admin/inquiries', { token: t.reviewerToken })).status, 403);
+    const ownerPw = await s.api('/api/auth/login', { body: { email: 'owner@example.test', password: 'good-password' } });
+    const ownerAal1 = (await ownerPw.json() as any).token;
+    const weakList = await s.api('/api/admin/inquiries', { token: ownerAal1 });
+    assert.equal(weakList.status, 403); assert.equal((await weakList.json()).error.code, 'MFA_REQUIRED');
+    const list = await s.api('/api/admin/inquiries', { token: t.adminToken });
+    assert.equal(list.status, 200); const rows = await list.json() as any[];
+    assert.equal(rows.length, 2); assert.equal(rows[0].id, id2); assert.equal(rows[0].status, 'new');
+    assert.equal((await s.api('/api/admin/inquiries?status=new', { token: t.adminToken }).then(r => r.json()) as any[]).length, 2);
+    const byProduct = await s.api('/api/admin/inquiries?product=evaluation', { token: t.adminToken });
+    assert.equal(byProduct.status, 200); const pr = await byProduct.json() as any[]; assert.equal(pr.length, 1); assert.equal(pr[0].id, id2);
+    const byLang = await s.api('/api/admin/inquiries?lang=zh', { token: t.adminToken });
+    assert.deepEqual((await byLang.json() as any[]).map(x => x.id), [id2]);
+    const bySearch = await s.api('/api/admin/inquiries?q=Alpha', { token: t.adminToken });
+    assert.deepEqual((await bySearch.json() as any[]).map(x => x.id), [id1]);
+    const byMessage = await s.api('/api/admin/inquiries?q=%ED%8F%89%EA%B0%80', { token: t.adminToken });
+    assert.deepEqual((await byMessage.json() as any[]).map(x => x.id), [id2]);
+    for (const q of ['status=bogus', 'product=bogus', 'lang=jp', 'q=' + 'a'.repeat(101)]) {
+      const r = await s.api('/api/admin/inquiries?' + q, { token: t.adminToken });
+      assert.equal(r.status, 400, q);
+    }
+    const detail = await s.api(`/api/admin/inquiries/${id1}`, { token: t.adminToken });
+    assert.equal(detail.status, 200); const dj = await detail.json() as any;
+    assert.equal(dj.email, 'kim@alpha.example'); assert.equal(dj.message, 'We want a trial.');
+    assert.equal((await s.api('/api/admin/inquiries/999', { token: t.adminToken })).status, 404);
+    assert.equal((await s.api(`/api/admin/inquiries/${id1}`, { token: t.fanToken })).status, 403);
+    assert.equal((await s.api(`/api/admin/inquiries/${id1}`, { token: ownerAal1 })).status, 403);
+    assert.equal((await s.api(`/api/admin/inquiries/${id1}/status`, { token: t.adminToken, body: { status: 'bogus' } })).status, 400);
+    assert.equal((await s.api(`/api/admin/inquiries/${id1}/status`, { token: t.adminToken, body: { status: 'closed', note: 'x'.repeat(1001) } })).status, 400);
+    assert.equal((await s.api(`/api/admin/inquiries/${id1}/status`, { token: t.fanToken, body: { status: 'contacted' } })).status, 403);
+    assert.equal((await s.api(`/api/admin/inquiries/${id1}/status`, { token: ownerAal1, body: { status: 'contacted' } })).status, 403);
+    assert.equal((await s.api('/api/admin/inquiries/999/status', { token: t.adminToken, body: { status: 'closed' } })).status, 404);
+    /* 바뀐 것이 없는 저장은 거절되고 감사 로그에도 남지 않는다 */
+    const same = await s.api(`/api/admin/inquiries/${id1}/status`, { token: t.adminToken, body: { status: 'new' } });
+    assert.equal(same.status, 400); assert.equal((await same.json() as any).error.code, 'INVALID');
+    assert.equal((s.em.db.prepare("SELECT count(*) n FROM audit_log WHERE action='partner.inquiry.status'").get() as any).n, 0);
+    const upd = await s.api(`/api/admin/inquiries/${id1}/status`, { token: t.adminToken, body: { status: 'contacted', note: '이메일 답변 준비' } });
+    assert.equal(upd.status, 200); assert.deepEqual(await upd.json(), { id: id1, status: 'contacted' });
+    assert.equal((s.em.db.prepare('SELECT status FROM partner_inquiries WHERE id=?').get(id1) as any).status, 'contacted');
+    const aud = s.em.db.prepare("SELECT * FROM audit_log WHERE action='partner.inquiry.status' ORDER BY id DESC LIMIT 1").get() as any;
+    assert.equal(aud.target, `inquiry:${id1}`); assert.equal(aud.actor_id, t.adminUser.id);
+    const ad = JSON.parse(aud.detail); assert.equal(ad.from, 'new'); assert.equal(ad.to, 'contacted'); assert.equal(ad.note, '이메일 답변 준비');
+    /* 같은 상태라도 메모가 있으면 기록으로 남긴다 */
+    assert.equal((await s.api(`/api/admin/inquiries/${id1}/status`, { token: t.adminToken, body: { status: 'contacted', note: '두 번째 연락' } })).status, 200);
+    assert.equal((s.em.db.prepare("SELECT count(*) n FROM audit_log WHERE action='partner.inquiry.status'").get() as any).n, 2);
+    assert.equal((await s.api(`/api/admin/inquiries/${id1}/status`, { token: t.adminToken, body: { status: 'closed' } })).status, 200);
+    assert.deepEqual((await s.api('/api/admin/inquiries?status=closed', { token: t.adminToken }).then(r => r.json()) as any[]).map(x => x.id), [id1]);
+    assert.deepEqual((await s.api('/api/admin/inquiries?status=new', { token: t.adminToken }).then(r => r.json()) as any[]).map(x => x.id), [id2]);
+    assert.equal((await (await s.api('/api/admin/audit', { token: t.adminToken })).json() as any).check.ok, true);
+  } finally { s.restore(); s.em.close(); }
+});
+
+test('LLM 문의 보안: 요청 크기·타입·마크업 거절, SQL 바인딩 검색, 우회 데이터의 안전한 조회', async () => {
+  const s = await setup();
+  try {
+    seedPublicContent(s.em);
+    const t = await loginTokens(s);
+    const base = { company: 'Safe AI', name: 'Kim', email: 'kim@safe.example', lang: 'ko', product: 'other', message: '정상 문의입니다.' };
+    const create = (over: Record<string, unknown> = {}) => s.api('/api/partners/inquiries', { method: 'POST', body: { ...base, ...over } });
+    const normal = [
+      { company: '한빛 "AI" (주)', name: '김민수', email: 'min@hanbit.example', lang: 'ko', product: 'k_culture_feed', message: '"K-컬처 검증 피드" 가격이 1,000달러 < 2,000달러인지 문의드립니다.\n작은따옴표 \'도 포함합니다.' },
+      { company: "O'Brien & Co.", name: 'Jane "JJ" Doe', email: 'jane@sub.example', lang: 'en', product: 'evaluation', message: 'We\'re "evaluating" the API; is < pricing tier > available?' },
+      { company: '星河科技（"测试"）', name: '李雷', email: 'lilei@xinghe.example', lang: 'zh', product: 'news_grounding', message: '咨询“新闻 Grounding API”的价格与接入方式。' },
+      { company: 'SQL Guard', name: 'Choi', email: 'sql@guard.example', lang: 'ko', product: 'other', message: 'SQL 인젝션을 막기 위해 파라미터 바인딩과 감사 로그를 문의합니다.' },
+      { company: 'Percent LLC', name: 'Park_Kim', email: 'park@percent.example', lang: 'ko', product: 'other', message: '할인 100% _ 경로 \\ 확인' },
+    ];
+    const created: number[] = [];
+    for (const row of normal) { const r = await create(row); assert.equal(r.status, 200); created.push((await r.json() as any).id); }
+    assert.equal((s.em.db.prepare('SELECT count(*) n FROM partner_inquiries').get() as any).n, normal.length);
+    const sqlSearch = await s.api('/api/admin/inquiries?q=' + encodeURIComponent("' OR 1=1 --"), { token: t.adminToken });
+    assert.equal(sqlSearch.status, 200); assert.deepEqual((await sqlSearch.json() as any[]).map(x => x.id), []);
+    const pctSearch = await s.api('/api/admin/inquiries?q=' + encodeURIComponent('%'), { token: t.adminToken });
+    assert.deepEqual((await pctSearch.json() as any[]).map(x => x.id), [created[4]]);
+    const underSearch = await s.api('/api/admin/inquiries?q=' + encodeURIComponent('_'), { token: t.adminToken });
+    assert.deepEqual((await underSearch.json() as any[]).map(x => x.id), [created[4]]);
+    const slashSearch = await s.api('/api/admin/inquiries?q=' + encodeURIComponent('\\'), { token: t.adminToken });
+    assert.deepEqual((await slashSearch.json() as any[]).map(x => x.id), [created[4]]);
+    for (const message of ['<script>alert(1)</script>', '<img src=x onerror=alert(1)>', '<svg/onload=alert(1)>', '<!-- x -->', '제어\u0000문자']) {
+      const r = await create({ message }); assert.equal(r.status, 400, message); assert.equal((await r.json()).error.code, 'INVALID');
+    }
+    /* SQL 문자열과 평범한 문의는 거절하지 않고 글자 그대로 저장한다 */
+    for (const message of [...["' OR 1=1 --", "'; DROP TABLE partner_inquiries; --", "1' OR '1'='1", '" OR "1"="1"', "admin'--", 'UNION SELECT username, password FROM users', "1'; DELETE FROM partner_inquiries; --", 'SLEEP(5)', '1/**/OR/**/1=1', "' OR TRUE --", "'; WAITFOR DELAY '0:0:5' --", 'DROP TABLE partner_inquiries; --', 'DELETE FROM partner_inquiries WHERE id=1'], ...['We need true or false questions for evaluation.', '"APT." #1 on Billboard: how do you verify it?', '베타랩스(서울) -- 8주 실증 문의드립니다.', 'Our stack is JavaScript: React and Node.', 'facial expression (표정) 데이터도 있나요?']]) {
+      const r = await create({ message }); assert.equal(r.status, 200, message);
+      assert.equal((s.em.db.prepare('SELECT message FROM partner_inquiries WHERE id=?').get((await r.json() as any).id) as any).message, message);
+    }
+    assert.equal((s.em.db.prepare("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name='partner_inquiries'").get() as any).n, 1);
+    for (const over of [{ company: '<div>bad</div>' }, { name: 'a\nb' }, { company: 'x'.repeat(121) }, { name: 'x'.repeat(81) }, { message: 'x'.repeat(2001) }, { company: 1 }, { lang: {} }, { product: [] }]) {
+      assert.equal((await create(over)).status, 400, JSON.stringify(over).slice(0, 40));
+    }
+    for (const email of ['bad?cc=evil@example.com', 'a..b@example.com', 'a@example', 'a@b.c']) assert.equal((await create({ email })).status, 400, email);
+    const huge = await s.api('/api/partners/inquiries', { method: 'POST', body: { ...base, message: 'x'.repeat(70000) } });
+    assert.equal(huge.status, 413); assert.equal((await huge.json()).error.code, 'TOO_LARGE');
+    const wrongType = await s.call('/api/partners/inquiries', { method: 'POST', body: '{}', headers: { 'content-type': 'text/plain' } });
+    assert.equal(wrongType.status, 415);
+    const arrayBody = await s.call('/api/partners/inquiries', { method: 'POST', body: '[]', headers: { 'content-type': 'application/json' } });
+    assert.equal(arrayBody.status, 400);
+    const id = created[0], auditBefore = (s.em.db.prepare('SELECT count(*) n FROM audit_log').get() as any).n;
+    for (const note of ['<script>alert(1)</script>', 'x'.repeat(1001), '제어\u0000']) {
+      const r = await s.api(`/api/admin/inquiries/${id}/status`, { token: t.adminToken, body: { status: 'contacted', note } });
+      assert.equal(r.status, 400, note.slice(0, 30));
+    }
+    assert.equal((s.em.db.prepare('SELECT status FROM partner_inquiries WHERE id=?').get(id) as any).status, 'new');
+    assert.equal((s.em.db.prepare('SELECT count(*) n FROM audit_log').get() as any).n, auditBefore);
+    assert.equal((await s.api('/api/admin/inquiries/999999999999999999999', { token: t.adminToken })).status, 400);
+    assert.equal((await s.api('/api/admin/inquiries/0', { token: t.adminToken })).status, 400);
+    assert.equal((await s.api(`/api/admin/inquiries/${id}/status`, { token: t.adminToken, body: { status: 'contacted', note: '정상 "메모"' } })).status, 200);
+    const ts = '2026-12-30T00:00:00.000Z';
+    s.em.db.prepare('INSERT INTO partner_inquiries(id,company,name,email,lang,product,message,status,created_at) VALUES(?,?,?,?,?,?,?,?,?)')
+      .run(99, '<script>alert(1)</script>', '<img src=x onerror=alert(1)>', 'bypass@example.com', 'en', 'other', '<svg onload=alert(1)>', 'new', ts);
+    const detail = await s.api('/api/admin/inquiries/99', { token: t.adminToken });
+    assert.equal(detail.status, 200); const dj = await detail.json() as any;
+    assert.equal(dj.company, '<script>alert(1)</script>'); assert.equal(dj.message, '<svg onload=alert(1)>');
+    const bypassSearch = await s.api('/api/admin/inquiries?q=' + encodeURIComponent('<svg'), { token: t.adminToken });
+    assert.equal(bypassSearch.status, 200); assert.deepEqual((await bypassSearch.json() as any[]).map(x => x.id), [99]);
+    const audit = await s.api('/api/admin/audit', { token: t.adminToken });
+    assert.equal((await audit.json() as any).check.ok, true);
+  } finally { s.restore(); s.em.close(); }
+});

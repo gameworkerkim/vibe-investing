@@ -29,6 +29,13 @@ test('운영 배포 설정은 대시보드 변수를 보존하고 실제 D1을 �
   assert.match(cfg, /"database_id"\s*:\s*"[0-9a-f-]{36}"/);
 });
 
+test('문의 상태 저장은 바뀐 것이 있을 때만 켜지고 저장 뒤 새 상태를 알린다', () => {
+  const js = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.match(js, /btn\.disabled = st\.value === x\.status && !note\.value\.trim\(\)/);
+  assert.match(js, /상태를 "\$\{\(INQ_STATUS\[r\.status\] \?\? \[r\.status\]\)\[0\]\}"\(으\)로 저장했습니다/);
+  assert.doesNotMatch(js, /'문의 상태를 저장했습니다\.'/);
+});
+
 test('운영 화면 문구는 가상·비운영 안내를 노출하지 않는다', () => {
   const js = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
   const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');

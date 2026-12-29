@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { Db, type Row } from './db.ts';
+import { DOC_ROUTES } from './lab_docs_routes.ts';
 import { AppError, Service, TYPES, type User } from './service.ts';
 
 const pub = new URL('../public/', import.meta.url);
@@ -13,9 +14,12 @@ const STATIC: Record<string, [string, string]> = {
   '/privacy': ['privacy.html', 'text/html'], '/privacy/en': ['privacy-en.html', 'text/html'], '/privacy/zh': ['privacy-zh.html', 'text/html'],
   '/motion.js': ['motion.js', 'text/javascript'], '/teaser-i18n.js': ['teaser-i18n.js', 'text/javascript'],
   '/flag-kr.svg': ['flag-kr.svg', 'image/svg+xml'], '/flag-us.svg': ['flag-us.svg', 'image/svg+xml'], '/flag-cn.svg': ['flag-cn.svg', 'image/svg+xml'],
+  ...Object.fromEntries(Object.entries(DOC_ROUTES).map(([path, { file, type }]) => [path, [file, type]])),
 };
 async function body(req: IncomingMessage): Promise<Row> {
   if (!/^application\/json\b/.test(req.headers['content-type'] ?? '')) throw new AppError(415, 'JSON_ONLY', 'JSON 형식만 받을 수 있습니다.');
+  const declared = Number(req.headers['content-length'] ?? '');
+  if (Number.isFinite(declared) && declared > 65536) throw new AppError(413, 'TOO_LARGE', '내용이 너무 깁니다.');
   const parts: Buffer[] = []; let n = 0;
   for await (const c of req) { n += c.length; if (n > 65536) throw new AppError(413, 'TOO_LARGE', '내용이 너무 깁니다.'); parts.push(c); }
   let v: unknown; try { v = JSON.parse(Buffer.concat(parts).toString('utf8') || '{}'); } catch { throw new AppError(400, 'INVALID', 'JSON 형식을 확인해 주세요.'); }
@@ -41,7 +45,9 @@ export function makeServer(s: Service, devLogin: boolean) {
     ['GET', /^\/api\/admin\/users$/, u => s.adminUsers(u)],
     ['GET', /^\/api\/admin\/suggestions$/, u => s.adminSuggestions(u)],
     ['GET', /^\/api\/admin\/settings$/, u => s.adminSettings(u)],
-    ['GET', /^\/api\/admin\/inquiries$/, u => s.listInquiries(u)],
+    ['GET', /^\/api\/admin\/inquiries$/, (u, _i, _b, _e, q) => s.listInquiries(u, q)],
+    ['GET', /^\/api\/admin\/inquiries\/(\d+)$/, (u, i) => s.getInquiry(u, i)],
+    ['POST', /^\/api\/admin\/inquiries\/(\d+)\/status$/, (u, i, b) => s.updateInquiryStatus(u, i, b)],
     ['GET', /^\/api\/review\/queue$/, u => s.queue(u)],
     ['GET', /^\/api\/review\/suggestions\/(\d+)$/, (u, i) => s.reviewDetail(u, i)],
     ['POST', /^\/api\/review\/suggestions\/(\d+)\/([a-z]+)$/, (u, i, b, x) => s.review(u, i, x, b)],
