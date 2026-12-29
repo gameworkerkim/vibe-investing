@@ -3,7 +3,9 @@ import os, subprocess, sys, tempfile, time, urllib.request
 from playwright.sync_api import sync_playwright
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); shots = sys.argv[1] if len(sys.argv) > 1 else None
 env = {**os.environ, 'DB_PATH': os.path.join(tempfile.mkdtemp(), 'e2e.sqlite'), 'PORT': '8791', 'DEV_LOGIN': '1', 'NODE_NO_WARNINGS': '1'}; U = 'http://127.0.0.1:8791/'
-subprocess.run(['node', 'src/seed.ts'], cwd=root, env=env, check=True); srv = subprocess.Popen(['node', 'src/server.ts'], cwd=root, env=env)
+subprocess.run(['node', 'src/seed.ts'], cwd=root, env=env, check=True)
+if env.get('LOCAL_ADMIN_EMAIL') and env.get('LOCAL_ADMIN_PASSWORD'): subprocess.run(['node', 'src/seed_local.ts'], cwd=root, env=env, check=True)
+srv = subprocess.Popen(['node', 'src/server.ts'], cwd=root, env=env)
 try:
     for _ in range(50):
         try: urllib.request.urlopen(U, timeout=1); break
@@ -34,5 +36,12 @@ try:
         g.fill('[name=company]', 'Acme LLM'); g.fill('[name=name]', 'Lee'); g.fill('[name=email]', 'lee@acme.example'); g.fill('[name=message]', '8주 실증 문의 테스트입니다.')
         g.click('#submit'); g.get_by_text('已收到咨询').wait_for(); print('PASS LLM 고객사 문의 접수')
         g.set_viewport_size({'width': 390, 'height': 844}); g.wait_for_timeout(300); assert g.evaluate('document.documentElement.scrollWidth<=innerWidth') and g.locator('.mobile-cta').is_visible(); shot('partners-mobile'); g.set_viewport_size({'width': 1360, 'height': 900}); shot('partners-desktop'); print('PASS LLM 고객사 페이지 모바일')
+        email, pw = os.environ.get('LOCAL_ADMIN_EMAIL'), os.environ.get('LOCAL_ADMIN_PASSWORD')
+        if email and pw:
+            g.set_viewport_size({'width': 1360, 'height': 900}); g.evaluate('sessionStorage.clear()'); g.goto(U + '#login'); g.wait_for_timeout(400)
+            g.fill('[name=email]', email); g.fill('[name=password]', pw); g.click('button[type=submit]'); g.wait_for_selector('text=뉴스 허브 관리자'); g.wait_for_timeout(400)
+            assert g.evaluate('location.hash') == '#dash'; shot('local-email-login'); print('PASS 로컬 이메일 로그인')
+            g.get_by_role('button', name='로그아웃').first.click(); g.wait_for_timeout(500); assert g.evaluate('location.hash') == '#list'; print('PASS 로그아웃')
+        else: print('SKIP 로컬 이메일 로그인 (LOCAL_ADMIN_EMAIL/LOCAL_ADMIN_PASSWORD 없음)')
         assert not errs and not dialogs, (errs, dialogs); print('PASS 화면 오류 없음'); b.close()
 finally: srv.terminate(); srv.wait()

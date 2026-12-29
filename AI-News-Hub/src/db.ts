@@ -4,7 +4,8 @@ export type Row = Record<string, any>;
 const ts = `CHECK(length(created_at)=24)`;
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, handle TEXT NOT NULL UNIQUE, role TEXT NOT NULL CHECK(role IN('contributor','reviewer','admin')),
- status TEXT NOT NULL DEFAULT 'active' CHECK(status IN('active','suspended')), cohort TEXT NOT NULL DEFAULT 'points' CHECK(cohort IN('points','control')), created_at TEXT NOT NULL ${ts});
+ status TEXT NOT NULL DEFAULT 'active' CHECK(status IN('active','suspended')), cohort TEXT NOT NULL DEFAULT 'points' CHECK(cohort IN('points','control')), email TEXT, created_at TEXT NOT NULL ${ts});
+CREATE TABLE IF NOT EXISTS local_credentials(user_id INTEGER PRIMARY KEY REFERENCES users(id), email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, created_at TEXT NOT NULL ${ts});
 CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), expires_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS sources(id INTEGER PRIMARY KEY, name TEXT NOT NULL, home_url TEXT NOT NULL, rights_confirmed INTEGER NOT NULL DEFAULT 0,
  allow_search INTEGER NOT NULL DEFAULT 0, allow_display INTEGER NOT NULL DEFAULT 0, allow_training INTEGER NOT NULL DEFAULT 0, related_party INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL ${ts});
@@ -42,6 +43,9 @@ export class Db {
     this.raw = new DatabaseSync(path);
     this.raw.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=3000;');
     this.raw.exec(SCHEMA);
+    const cols = this.raw.prepare('PRAGMA table_info(users)').all() as { name: string }[];
+    if (!cols.some(c => c.name === 'email')) this.raw.exec('ALTER TABLE users ADD COLUMN email TEXT');
+    this.raw.exec('CREATE UNIQUE INDEX IF NOT EXISTS uq_users_email ON users(email) WHERE email IS NOT NULL');
   }
   get(sql: string, ...p: any[]): Row | undefined { return this.raw.prepare(sql).get(...p) as Row | undefined; }
   all(sql: string, ...p: any[]): Row[] { return this.raw.prepare(sql).all(...p) as Row[]; }

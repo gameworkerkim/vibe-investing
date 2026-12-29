@@ -6,6 +6,7 @@ const say = t => { msg.textContent = t; clearTimeout(timer); timer = setTimeout(
 async function api(p, b) { const r = await fetch(p, { method: b ? 'POST' : 'GET', headers: { ...(b && { 'content-type': 'application/json' }), ...(token && { authorization: `Bearer ${token}` }) }, body: b && JSON.stringify(b) }); const j = await r.json(); if (!r.ok) { if (r.status === 401 && token) { setUser(null); } throw new Error(j.error.message); } return j; }
 const act = (fn, done) => async ev => { const b = ev?.currentTarget; if (b) b.disabled = true; try { await fn(); if (done) say(done); await draw(); } catch (e) { say(e.message); if (b) b.disabled = false; } };
 function setUser(x) { token = x?.token ?? null; me = x?.user ?? null; if (x) { sessionStorage.setItem('t', token); sessionStorage.setItem('u', JSON.stringify(me)); } else sessionStorage.clear(); }
+async function logout() { try { if (token) await api('/api/auth/logout', {}); } catch {} setUser(null); say('로그아웃했습니다.'); if (location.hash === '#list') draw(); else location.hash = '#list'; }
 const time = s => s ? new Date(s).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '없음';
 const tag = (t, c = '') => $('span', { class: `tag ${c}` }, t);
 const SEV = { critical: ['중대', 'red'], major: ['일반', 'amber'], minor: ['경미', ''] }, CS = { unverified: ['미확인', 'amber'], announced: ['발표 확인', 'green'], cross_checked: ['교차 검증', 'green'], corrected: ['정정', 'blue'] };
@@ -51,6 +52,11 @@ const V = {
       card('내 제안', $('ul', { class: 'hist' }, m.suggestions.length ? m.suggestions.map(s => { const extra = ['rejected', 'held'].includes(s.status); const r = $('input', { type: 'text' }), u = $('input', { type: 'url', placeholder: 'https://' }), g = $('select', {}, opts({ A: 'A: 공식 발표', B: 'B: 독립 취재 보도' }));
         return $('li', {}, tag(ST[s.status], { approved: 'green', rejected: 'red' }[s.status]), ` S-${s.id} `, $('div', {}, diff(s.old_text, s.proposed_text)), s.decision_reason && $('div', { class: 'sub' }, '사유: ' + s.decision_reason), extra && $('details', {}, $('summary', {}, s.status === 'held' ? '근거 보완' : '이의 제기'), s.status === 'rejected' && field('이유', r), field('새 근거 링크', u), field('근거 종류', g), $('button', { class: 'btn', style: 'margin-top:10px', onclick: act(() => api(`/api/suggestions/${s.id}/${s.status === 'held' ? 'evidence' : 'appeal'}`, { reason: r.value, evidence: u.value ? [{ url: u.value, grade: g.value }] : [] }), '접수했습니다.') }, '보내기'))); }) : '아직 제안이 없습니다. 기사에서 틀린 문장을 골라 보세요.')),
       card('알림', $('ul', { class: 'hist' }, m.notifications.length ? m.notifications.map(n => $('li', {}, n.message, ' ', $('span', { class: 'sub' }, time(n.created_at)))) : '새 알림이 없습니다.'))];
+  },
+  async login() {
+    const em = $('input', { type: 'email', name: 'email', autocomplete: 'username', required: true, placeholder: 'name@example.com' }), pw = $('input', { type: 'password', name: 'password', autocomplete: 'current-password', required: true }), btn = $('button', { class: 'btn main', type: 'submit' }, '로그인');
+    const form = $('form', { class: 'card', onsubmit: async ev => { ev.preventDefault(); btn.disabled = true; try { const r = await api('/api/auth/login', { email: em.value, password: pw.value }); setUser(r); pw.value = ''; say('로그인했습니다.'); const dest = r.user.role === 'admin' ? '#dash' : r.user.role === 'reviewer' ? '#queue' : '#list'; if (location.hash === dest) draw(); else location.hash = dest; } catch (e) { say(e.message); btn.disabled = false; } } }, $('h2', {}, '이메일 로그인'), $('p', { class: 'sub' }, '로컬 관리자·기여자 계정으로 로그인합니다. Supabase Auth 연동 후에도 같은 화면에서 세션을 사용합니다.'), field('이메일', em), field('비밀번호', pw), $('div', { class: 'row', style: 'margin-top:14px' }, btn, $('span', { class: 'sub' }, '비밀번호는 저장하지 않으며 세션 토큰은 해시로만 보관합니다.')));
+    return [$('div', { class: 'head' }, $('div', {}, $('h1', {}, '로그인'), $('p', {}, '이메일과 비밀번호를 입력해 주세요.'))), $('div', { style: 'max-width:460px' }, form), me && card('현재 로그인', $('p', {}, `${me.handle} (${ROLE[me.role] ?? me.role})`), $('button', { class: 'btn', onclick: logout }, '로그아웃'))];
   },
   async queue(id) {
     const all = await api('/api/review/queue'), text = qf.text.trim().toLowerCase();
@@ -141,20 +147,21 @@ const HANDS = ['mia', 'jihun', 'yuki', 'reviewer1', 'admin1', 'admin2'];
 async function draw() {
   const n = ++seq, [name, id] = (location.hash.slice(1).split('?')[0] || 'list').split('/'), role = me?.role;
   const onAdminPage = ADMIN_PAGES.includes(name);
-  const menu = [['list', '뉴스'], me && ['me', '내 기여'], role && ['queue', '검토 큐'], ...(role === 'admin' ? [['dash', '관리자 콘솔']] : [])].filter(Boolean);
+  const menu = [['list', '뉴스'], me && ['me', '내 기여'], role && ['queue', '검토 큐'], ...(role === 'admin' ? [['dash', '관리자 콘솔']] : []), !me && ['login', '이메일 로그인']].filter(Boolean);
   let v; try { v = await (V[name] && name !== 'reportBox' ? V[name] : V.list)(id && Number(id)); } catch (e) { v = [card('', e.message)]; }
   if (n !== seq) return;
   const who = $('select', { 'aria-label': '가상 계정', id: 'who', onchange: async e => { try { setUser(e.target.value ? await api('/api/dev/login', { handle: e.target.value }) : null); } catch (x) { say(x.message); } const r = me?.role; if (onAdminPage) { if (r === 'admin' || (r === 'reviewer' && name === 'queue')) draw(); else location.hash = r === 'reviewer' ? '#queue' : '#list'; } else if (name === 'article' || name === 'list') draw(); else if (location.hash === '#list') draw(); else location.hash = '#list'; } }, $('option', { value: '' }, '로그인 안 함'), HANDS.map(h => $('option', { value: h, selected: me?.handle === h }, h)));
   const adminShell = onAdminPage && (role === 'admin' || (role === 'reviewer' && name === 'queue'));
   if (adminShell) {
     const items = ADMIN_MENU.filter(([k]) => role === 'admin' || k === 'queue');
-    const side = $('nav', { class: 'side', 'aria-label': '관리자 메뉴' }, $('b', {}, 'K-Verified'), $('small', {}, '뉴스 허브 관리자'), items.map(([k, l]) => $('a', { href: '#' + k, 'aria-current': name === k && 'page' }, $('span', {}, l), $('span', {}, ''))), $('div', { class: 'sidefoot' }, $('span', { class: 'sub' }, '비운영 가상 계정'), who, $('a', { href: '#list', class: 'back' }, '팬 화면 보기')));
+    const side = $('nav', { class: 'side', 'aria-label': '관리자 메뉴' }, $('b', {}, 'K-Verified'), $('small', {}, '뉴스 허브 관리자'), items.map(([k, l]) => $('a', { href: '#' + k, 'aria-current': name === k && 'page' }, $('span', {}, l), $('span', {}, ''))), $('div', { class: 'sidefoot' }, me && $('span', { class: 'sub' }, `${me.handle} · ${ROLE[role] ?? role}`), me && $('button', { class: 'linkbtn', style: 'color:#fff', onclick: logout }, '로그아웃'), $('span', { class: 'sub' }, '비운영 가상 계정'), who, $('a', { href: '#list', class: 'back' }, '팬 화면 보기')));
     const mainWrap = $('div', { class: 'shellmain' }, $('main', {}, v), $('footer', { class: 'foot' }, '운영 주체 베타랩스 (Betalabs Inc.), 비운영 시험판'));
     document.getElementById('app').replaceChildren($('div', { class: 'shell' }, side, mainWrap), msg);
     return;
   }
   const nav = $('nav', { 'aria-label': '주 메뉴' }, $('b', {}, 'K-Verified 뉴스 허브'), menu.map(([k, l]) => $('a', { href: '#' + k, 'aria-current': name === k && 'page' }, l)), $('a', { href: '/partners' }, 'LLM 고객사'));
-  document.getElementById('app').replaceChildren($('header', { class: 'top' }, nav, $('div', { class: 'row' }, '비운영 가상 계정', who)), $('main', { class: 'plain' }, v), $('footer', { class: 'foot' }, '운영 주체 베타랩스 (Betalabs Inc.), 비운영 시험판'), msg);
+  const account = me ? $('span', { class: 'whoami' }, `${me.handle} · ${ROLE[role] ?? role}`, $('button', { class: 'linkbtn', style: 'color:#fff', onclick: logout }, '로그아웃')) : null;
+  document.getElementById('app').replaceChildren($('header', { class: 'top' }, nav, $('div', { class: 'row' }, account, '비운영 가상 계정', who)), $('main', { class: 'plain' }, v), $('footer', { class: 'foot' }, '운영 주체 베타랩스 (Betalabs Inc.), 비운영 시험판'), msg);
 }
 addEventListener('hashchange', () => { sel = null; msg.textContent = ''; draw().then(() => scrollTo(0, 0)); });
 types = await api('/api/types'); draw();

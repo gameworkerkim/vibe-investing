@@ -1,12 +1,13 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { Db, type Row } from './db.ts';
+import { burnPasswordCheck, hashPassword, verifyPassword } from './auth.ts';
 import { mockDraft, type DraftGenerator } from './draft.ts';
 
 export class AppError extends Error {
   status: number; code: string;
   constructor(status: number, code: string, message: string) { super(message); this.status = status; this.code = code; }
 }
-export interface User { id: number; handle: string; role: 'contributor' | 'reviewer' | 'admin'; status: string; cohort: string }
+export interface User { id: number; handle: string; role: 'contributor' | 'reviewer' | 'admin'; status: string; cohort: string; email?: string | null }
 
 export const TYPES: Record<string, { label: string; severity: 'minor' | 'major' | 'critical' }> = {
   typo: { label: '오탈자', severity: 'minor' },
@@ -44,8 +45,8 @@ function link(v: unknown): { url: string; host: string } {
 const int = (v: unknown, name: string): number => { if (typeof v !== 'number' || !Number.isSafeInteger(v)) throw bad(`${name} 값을 확인해 주세요.`); return v; };
 
 export class Service {
-  db: Db; clock: () => number; draft: DraftGenerator;
-  constructor(db: Db, clock: () => number = Date.now, draft = mockDraft) { this.db = db; this.clock = clock; this.draft = draft; }
+  db: Db; clock: () => number; draft: DraftGenerator; attempts: Map<string, { n: number; until: number }>;
+  constructor(db: Db, clock: () => number = Date.now, draft = mockDraft) { this.db = db; this.clock = clock; this.draft = draft; this.attempts = new Map(); }
   now() { return new Date(this.clock()).toISOString(); }
   day(iso = this.now()) { return new Date(Date.parse(iso) + 9 * 3600_000).toISOString().slice(0, 10); }
 
@@ -81,12 +82,54 @@ export class Service {
     const id = this.db.run('INSERT INTO users(handle,role,cohort,created_at) VALUES(?,?,?,?)', handle, role, cohort, this.now());
     return this.row('users', id) as User;
   }
+  issueSession(u: Row) {
+    const token = randomBytes(32).toString('base64url');
+    this.db.run('INSERT INTO sessions VALUES(?,?,?)', sha(token), u.id, new Date(this.clock() + DAY / 2).toISOString());
+    return { token, user: { id: u.id, handle: u.handle, role: u.role, email: u.email ?? null } };
+  }
   login(handle: unknown) {
     const u = this.db.get('SELECT * FROM users WHERE handle=?', str(handle, '계정', 40));
     if (!u) throw new AppError(401, 'LOGIN_FAILED', '계정을 확인해 주세요.');
-    const token = randomBytes(32).toString('base64url');
-    this.db.run('INSERT INTO sessions VALUES(?,?,?)', sha(token), u.id, new Date(this.clock() + DAY / 2).toISOString());
-    return { token, user: { id: u.id, handle: u.handle, role: u.role } };
+    return this.issueSession(u);
+  }
+  setLocalCredential(handle: string, role: User['role'], email: string, password: string) {
+    const h = str(handle, '활동명', 40), e = str(email, '이메일', 200).toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw bad('이메일 형식을 확인해 주세요.');
+    if (!['contributor', 'reviewer', 'admin'].includes(role)) throw bad('역할을 확인해 주세요.');
+    let hash: string;
+    try { hash = hashPassword(password); } catch { throw bad('비밀번호는 8~200자여야 합니다.'); }
+    return this.db.tx(() => {
+      const byHandle = this.db.get('SELECT * FROM users WHERE handle=?', h), byEmail = this.db.get('SELECT * FROM users WHERE email=?', e);
+      if (byHandle && byEmail && byHandle.id !== byEmail.id) throw conflict('EMAIL_TAKEN', '이미 다른 계정이 사용하는 이메일입니다.');
+      const u = byHandle ?? byEmail;
+      let id: number;
+      if (u) { id = u.id; this.db.run('UPDATE users SET email=?,role=? WHERE id=?', e, role, id); }
+      else id = this.db.run('INSERT INTO users(handle,role,cohort,email,created_at) VALUES(?,?,?,?,?)', h, role, 'points', e, this.now());
+      this.db.run('INSERT INTO local_credentials(user_id,email,password_hash,created_at) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET email=excluded.email,password_hash=excluded.password_hash', id, e, hash, this.now());
+      this.audit(id, 'auth.credential.set', `user:${id}`, { role });
+      return { id, handle: u?.handle ?? h, role, email: e };
+    });
+  }
+  loginWithPassword(emailRaw: unknown, passwordRaw: unknown) {
+    const email = typeof emailRaw === 'string' ? emailRaw.trim().toLowerCase().slice(0, 200) : '';
+    const password = typeof passwordRaw === 'string' ? passwordRaw.slice(0, 200) : '';
+    const key = email || '(blank)', now = this.clock(), rec = this.attempts.get(key), count = rec && rec.until > now ? rec.n : 0;
+    if (count >= 5) throw new AppError(429, 'TOO_MANY_ATTEMPTS', '로그인 시도가 많습니다. 잠시 후 다시 시도해 주세요.');
+    const fail = () => { this.attempts.set(key, { n: count + 1, until: now + 10 * 60_000 }); throw new AppError(401, 'LOGIN_FAILED', '이메일 또는 비밀번호를 확인해 주세요.'); };
+    const cred = email ? this.db.get('SELECT user_id,password_hash FROM local_credentials WHERE email=?', email) : undefined;
+    if (!cred) { burnPasswordCheck(password); return fail(); }
+    if (!verifyPassword(password, cred.password_hash)) return fail();
+    const u = this.row('users', cred.user_id);
+    if (u.status !== 'active') throw new AppError(403, 'SUSPENDED', '이용이 정지된 계정입니다.');
+    this.attempts.delete(key);
+    this.audit(u.id, 'auth.login', `user:${u.id}`, { method: 'password' });
+    return this.issueSession(u);
+  }
+  logout(actor: User | null) {
+    const a = this.need(actor);
+    this.db.run('DELETE FROM sessions WHERE user_id=?', a.id);
+    this.audit(a.id, 'auth.logout', `user:${a.id}`);
+    return { ok: true };
   }
   auth(token: string | null): User | null {
     if (!token) return null;
@@ -252,7 +295,7 @@ export class Service {
   }
   me(actor: User | null) {
     const a = this.need(actor);
-    return { handle: a.handle, role: a.role, points: this.balance(a.id), badges: this.badges(a.id),
+    return { handle: a.handle, role: a.role, email: a.email ?? null, points: this.balance(a.id), badges: this.badges(a.id),
       suggestions: this.db.all('SELECT id,article_id,type,old_text,proposed_text,status,decision_reason,created_at,decided_at FROM suggestions WHERE author_id=? ORDER BY id DESC LIMIT 50', a.id),
       ledger: this.db.all('SELECT suggestion_id,kind,pending_delta,confirmed_delta,reason,created_at FROM point_ledger WHERE user_id=? ORDER BY id DESC LIMIT 50', a.id),
       notifications: this.db.all('SELECT message,created_at FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 20', a.id) };
