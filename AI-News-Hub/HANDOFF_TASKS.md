@@ -63,6 +63,10 @@ The following are owner-confirmed (사용자 확인) results for the deployed se
 - Supabase `public.login_logs` exists, and a dummy login-failure record was observed by the owner. Therefore `supabase/migrations/0001_login_logs.sql` does **not** need to be re-applied. Actual log values, account identifiers, and secrets are intentionally not recorded here.
 - `OPS-03` remains open only for any remaining RLS/policy/retention verification not covered by the owner confirmation; do not re-run the migration blindly.
 
+### 1.3 LLM inquiry admin notification (Slack webhook)
+
+When `POST /api/partners/inquiries` stores a new row, the Worker posts one Slack message from `ctx.waitUntil` (`src/worker_notify.ts`, hooked in `createInquiry`), so the customer's response is never delayed and a webhook failure never turns into an inquiry failure. The message contains only the inquiry number `I-<id>`, company, product, language, and the link `https://ainews.vibequant.cc/p/admin#inquiries`; the customer's email, name, and message text are intentionally left out so no personal data leaves Cloudflare. Setup: create a Slack Incoming Webhook for the admin channel, then from `AI-News-Hub/` run `npx -y wrangler@4 secret put INQUIRY_NOTIFY_WEBHOOK` and paste the URL (the value is never written to `wrangler.jsonc` or Git; `.dev.vars.example` only has the empty key for `wrangler dev`). If the secret is unset or not a valid URL, notifications are skipped silently. Verify after deploy by submitting a test inquiry on `/LLMLab` and confirming one Slack message with the matching `I-<id>`; delete the test inquiry record afterwards if needed. Covered by `test/worker.test.ts` (webhook called once, 400/network failure still returns 200) and `npm run test:worker-runtime` (mock webhook receives one payload without customer data).
+
 ## 2. Task checklist
 
 Check boxes only when the task is completed with evidence. Add date, owner, and a sanitized evidence note; never paste secrets or personal data.
@@ -79,6 +83,7 @@ Check boxes only when the task is completed with evidence. Add date, owner, and 
   - `LOG_IP_HASH_SALT` (generate a random 32+ byte value, e.g. `openssl rand -hex 32`; store in password manager)
   - `ADMIN_EMAILS` (comma-separated owner/admin emails; do not commit real addresses)
   - `TURNSTILE_SECRET_KEY` only if Turnstile is enabled later
+  - `INQUIRY_NOTIFY_WEBHOOK` (Slack Incoming Webhook URL for new LLM inquiry alerts; optional, see 1.3)
 - [ ] **OPS-07 Admin bootstrap**: create/confirm the owner admin user in Supabase Auth (email confirmed), enroll TOTP, and record the admin email out-of-band for `ADMIN_EMAILS` and Cloudflare Access allowlist. Do not store the password in Git or tickets. The owner's email in `ADMIN_EMAILS` is promoted to `admin` on login/first login.
 - [x] **OPS-08 MFA enforcement**: Worker enforces AAL2 for admin APIs and the login UI supports TOTP enrollment/verification (DEV-02). Owner must still enroll TOTP in OPS-07 and verify with a real Supabase project before launch.
 - [ ] **OPS-09 Access policy verification**: confirm Cloudflare Access application still covers `/p/admin` and `/p/admin/*` with the approved admin email allowlist and 6-hour session. Test: anonymous challenge, approved admin pass, non-approved account deny, session expiry re-challenge. WARP-only restriction remains Phase 2.

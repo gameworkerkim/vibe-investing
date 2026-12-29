@@ -7,6 +7,7 @@ const PASSWORD = 'audit-pass-123';
 const PUBLISHABLE = process.env.MOCK_PUBLISHABLE_KEY || 'sb_publishable_local_test';
 const SECRET = process.env.MOCK_SECRET_KEY || 'sb_secret_local_test';
 const logs = [];
+const webhooks = [];
 const refreshMap = new Map();
 const enc = new TextEncoder();
 const b64u = buf => Buffer.from(buf).toString('base64url');
@@ -36,6 +37,8 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://127.0.0.1:${PORT}`), path = url.pathname;
   if (path === '/__health') return send(res, 200, { ok: true });
   if (path === '/__logs') return send(res, 200, logs);
+  if (path === '/__webhooks') return send(res, 200, webhooks);
+  if (path === '/__webhook' && req.method === 'POST') { webhooks.push(await read(req)); return send(res, 200, 'ok'); }
   if (path === '/auth/v1/.well-known/jwks.json' && req.method === 'GET') return send(res, 200, { keys: [pubJwk] });
   const apikey = req.headers.apikey || '', auth = req.headers.authorization || '';
   if (path.startsWith('/auth/v1/')) {

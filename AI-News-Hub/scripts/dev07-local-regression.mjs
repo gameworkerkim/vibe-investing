@@ -82,7 +82,7 @@ async function main() {
   const MOCK_PUBLISHABLE = 'sb_publishable_local_test', MOCK_SECRET = 'sb_secret_local_test';
   let mock, dev, db, wranglerLog = '', mockLog = '';
   let failed = false;
-  const writeVars = adminEmails => fs.writeFileSync(path.join(work, '.dev.vars'), `ENVIRONMENT=development\nAPP_BASE_URL=${BASE}\nDEV_LOGIN=0\nEMAIL_LOGIN=0\nLOG_RETENTION_DAYS=90\nSUPABASE_URL=${MOCK}\nSUPABASE_PUBLISHABLE_KEY=${MOCK_PUBLISHABLE}\nSUPABASE_JWKS_URL=${MOCK}/auth/v1/.well-known/jwks.json\nSUPABASE_SECRET_KEY=${MOCK_SECRET}\nLOG_IP_HASH_SALT=local-test-salt\nADMIN_EMAILS=${adminEmails}\n`);
+  const writeVars = adminEmails => fs.writeFileSync(path.join(work, '.dev.vars'), `ENVIRONMENT=development\nAPP_BASE_URL=${BASE}\nDEV_LOGIN=0\nEMAIL_LOGIN=0\nLOG_RETENTION_DAYS=90\nSUPABASE_URL=${MOCK}\nSUPABASE_PUBLISHABLE_KEY=${MOCK_PUBLISHABLE}\nSUPABASE_JWKS_URL=${MOCK}/auth/v1/.well-known/jwks.json\nSUPABASE_SECRET_KEY=${MOCK_SECRET}\nLOG_IP_HASH_SALT=local-test-salt\nADMIN_EMAILS=${adminEmails}\nINQUIRY_NOTIFY_WEBHOOK=${MOCK}/__webhook\n`);
   const startDev = async () => {
     const inspectorPort = await freePort();
     dev = spawn(process.execPath, [wrangler, 'dev', '--local', '--ip', '127.0.0.1', '--port', String(workerPort), '--inspector-ip', '127.0.0.1', '--inspector-port', String(inspectorPort), '--persist-to', stateDir, '--show-interactive-dev-session=false'], { cwd: work, env: { ...process.env, WRANGLER_SEND_METRICS: 'false', NO_COLOR: '1' }, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
@@ -194,6 +194,11 @@ async function main() {
     const inq = await call('/api/partners/inquiries', { method: 'POST', body: inquiryBase });
     check(inq.status === 200 && Number.isInteger(inq.json?.id), 'Inquiry: normal creation saved', inq.text);
     const inqId = inq.json.id;
+    let hooks = [];
+    for (let i = 0; i < 25 && hooks.length === 0; i++) { await sleep(200); hooks = await (await fetch(MOCK + '/__webhooks')).json(); }
+    check(hooks.length === 1 && typeof hooks[0]?.text === 'string' && hooks[0].text.includes(`I-${inqId}`), 'Inquiry notify: webhook called once with inquiry number', JSON.stringify(hooks));
+    const hookRaw = JSON.stringify(hooks[0]);
+    check(!hookRaw.includes(inquiryBase.email) && !hookRaw.includes(inquiryBase.message) && !hookRaw.includes(inquiryBase.name) && hookRaw.includes('/p/admin#inquiries'), 'Inquiry notify: no customer email/name/message, admin link present');
     const inqRow = one('SELECT * FROM partner_inquiries WHERE id=?', inqId);
     check(inqRow?.company === inquiryBase.company && inqRow?.message === inquiryBase.message && inqRow?.email === inquiryBase.email, 'Inquiry: normal fields stored as data');
     const inqList = await call('/api/admin/inquiries', { token: admin.token });

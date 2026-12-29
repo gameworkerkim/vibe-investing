@@ -4,6 +4,7 @@ import {
   adminEmails, decodeJwtPayload, isEmail, isUuid, supabaseApiHeaders, supabaseJwksUrl, supabaseIssuer, supabaseLogout, supabasePublishableKey, supabaseToken, upstreamTimeout, verifySupabaseJwt, writeLoginLog,
 } from './worker_auth.ts';
 import * as domain from './worker_domain.ts';
+import { notifyInquiry } from './worker_notify.ts';
 
 export interface ApiDeps { fetchImpl?: typeof fetch; now?: () => number }
 
@@ -412,7 +413,8 @@ export async function handleApi(request: Request, env: WorkerEnv, ctx: Execution
     if ((m = /^\/api\/admin\/users\/(\d+)\/suspend$/.exec(path)) && method === 'POST') { const { user } = await requireUser(request, env, deps, ['admin']); return json(200, await domain.suspendUser(env, user, Number(m[1]), await readJson(request), nowMs)); }
     if ((m = /^\/api\/admin\/reports\/(\d+)\/resolve$/.exec(path)) && method === 'POST') { const { user } = await requireUser(request, env, deps, ['admin']); return json(200, await domain.resolveReport(env, user, Number(m[1]), await readJson(request), nowMs)); }
     if (path === '/api/partners/inquiries' && method === 'POST') {
-      return json(200, await domain.createInquiry(env, await readJson(request), nowMs));
+      const body = await readJson(request);
+      return json(200, await domain.createInquiry(env, body, nowMs, created => schedule(ctx, notifyInquiry(env, created, fetchImpl))));
     }
     if (path === '/api/admin/inquiries' && method === 'GET') {
       await requireUser(request, env, deps, ['admin']);

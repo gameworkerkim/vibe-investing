@@ -432,6 +432,8 @@ export class Service {
     return this.db.tx(() => {
       const id = this.db.run('INSERT INTO partner_inquiries(company,name,email,lang,product,message,created_at) VALUES(?,?,?,?,?,?,?)', company, name, email, lang, b.product, message, this.now());
       this.audit(0, 'partner.inquiry', `inquiry:${id}`, { company, lang, product: b.product });
+      // 로컬 서버는 외부 알림 대신 콘솔 로그로 대신한다(이메일·본문은 남기지 않음).
+      console.log(`[inquiry] 새 LLM 고객사 문의 I-${id} company=${JSON.stringify(company)} product=${b.product} lang=${lang}`);
       return { id };
     });
   }

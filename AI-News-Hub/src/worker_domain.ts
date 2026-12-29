@@ -619,7 +619,9 @@ export async function dashboard(env: WorkerEnv, actor: AppUser, nowMs: number): 
   };
 }
 
-export async function createInquiry(env: WorkerEnv, b: Row, nowMs: number): Promise<Row> {
+export interface InquiryCreated { id: number; company: string; lang: string; product: string }
+/** 문의 접수. `onCreated`는 D1 저장이 끝난 뒤 한 번 불리며(알림용), 그 안의 오류는 접수 결과에 영향을 주지 않는다. */
+export async function createInquiry(env: WorkerEnv, b: Row, nowMs: number, onCreated?: (created: InquiryCreated) => void): Promise<Row> {
   const company = plainText(b.company, '회사명', 120), name = plainText(b.name, '이름', 80), email = normalizeEmail(b.email);
   if (b.lang !== undefined && b.lang !== null && typeof b.lang !== 'string') throw bad('언어를 확인해 주세요.');
   const lang = PARTNER_LANGS.includes(b.lang as any) ? b.lang as string : 'ko';
@@ -632,6 +634,7 @@ export async function createInquiry(env: WorkerEnv, b: Row, nowMs: number): Prom
       { sql: 'INSERT INTO partner_inquiries(id,company,name,email,lang,product,message,created_at) VALUES(?,?,?,?,?,?,?,?)', params: [id, company, name, email, lang, b.product, message, nowIso] },
       ...audits,
     ]);
+    if (onCreated) { try { onCreated({ id, company, lang, product: b.product }); } catch (e) { console.warn('inquiry onCreated failed', e instanceof Error ? e.message : 'unknown'); } }
     return { id };
   });
 }

@@ -43,6 +43,7 @@ export interface WorkerEnv {
   LOG_IP_HASH_SALT?: string;
   ADMIN_EMAILS?: string;
   TURNSTILE_SECRET_KEY?: string;
+  INQUIRY_NOTIFY_WEBHOOK?: string;
   [key: string]: unknown;
 }
 export type Row = Record<string, any>;

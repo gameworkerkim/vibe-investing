@@ -940,3 +940,58 @@ test('LLM 문의 보안: 요청 크기·타입·마크업 거절, SQL 바인딩 
     assert.equal((await audit.json() as any).check.ok, true);
   } finally { s.restore(); s.em.close(); }
 });
+
+test('LLM 문의 알림: 웹훅 한 번 호출, 고객 이메일·본문 제외, 알림 실패·예외에도 접수는 200', async () => {
+  const s = await setup();
+  try {
+    const HOOK = 'https://hooks.slack.example/services/T000/B000/secret';
+    const hooks: { method: string; headers: Headers; body: any }[] = [];
+    let mode: 'ok' | 'fail' | 'throw' = 'ok';
+    const base = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) === HOOK) {
+        hooks.push({ method: init?.method ?? 'GET', headers: new Headers(init?.headers), body: JSON.parse(String(init?.body ?? '{}')) });
+        if (mode === 'throw') throw new TypeError('network down');
+        return new Response(mode === 'ok' ? 'ok' : 'invalid_payload', { status: mode === 'ok' ? 200 : 400 });
+      }
+      return base(input, init);
+    }) as typeof fetch;
+    const body = { company: 'Acme <LLM> & Co', name: 'Lee Hana', email: 'lee@acme.example', lang: 'en', product: 'news_grounding', message: 'Confidential trial request' };
+    const count = () => Number((s.em.db.prepare('SELECT count(*) n FROM partner_inquiries').get() as any).n);
+
+    // 비밀값 미설정: 알림을 보내지 않고 접수만 된다.
+    assert.equal((await s.api('/api/partners/inquiries', { body })).status, 200);
+    assert.equal(hooks.length, 0); assert.equal(count(), 1);
+
+    // 설정 후: 접수 한 건에 웹훅 한 번, 본문에는 접수 번호·회사·상품·언어·관리자 링크만.
+    s.env.INQUIRY_NOTIFY_WEBHOOK = HOOK;
+    const r1 = await s.api('/api/partners/inquiries', { body }); assert.equal(r1.status, 200); const j1 = await r1.json() as any;
+    assert.deepEqual(j1, { id: 2 });
+    assert.equal(hooks.length, 1); assert.equal(hooks[0].method, 'POST'); assert.match(hooks[0].headers.get('content-type') ?? '', /^application\/json/);
+    const text = String(hooks[0].body.text);
+    assert.ok(text.includes('I-2'), text);
+    assert.ok(text.includes('Acme &lt;LLM&gt; &amp; Co'), text);
+    assert.ok(text.includes('뉴스 그라운딩 API') && text.includes('English'), text);
+    assert.ok(text.includes('https://ainews.vibequant.cc/p/admin#inquiries'), text);
+    const raw = JSON.stringify(hooks[0].body);
+    assert.ok(!raw.includes('lee@acme.example') && !raw.includes('Confidential trial request') && !raw.includes('Lee Hana'), raw);
+    assert.deepEqual(Object.keys(hooks[0].body), ['text']);
+
+    // 웹훅이 400을 돌려줘도, 네트워크 예외가 나도 접수는 200이고 D1에 저장된다.
+    mode = 'fail';
+    assert.equal((await s.api('/api/partners/inquiries', { body })).status, 200); assert.equal(hooks.length, 2); assert.equal(count(), 3);
+    mode = 'throw';
+    assert.equal((await s.api('/api/partners/inquiries', { body })).status, 200); assert.equal(hooks.length, 3); assert.equal(count(), 4);
+
+    // 접수가 거절되면 알림도 없다.
+    mode = 'ok';
+    assert.equal((await s.api('/api/partners/inquiries', { body: { ...body, product: 'unknown' } })).status, 400);
+    assert.equal((await s.api('/api/partners/inquiries', { body: { ...body, email: 'bad' } })).status, 400);
+    assert.equal(hooks.length, 3); assert.equal(count(), 4);
+
+    // 잘못된 웹훅 값(URL 아님)은 조용히 무시한다.
+    s.env.INQUIRY_NOTIFY_WEBHOOK = 'not a url';
+    assert.equal((await s.api('/api/partners/inquiries', { body })).status, 200); assert.equal(hooks.length, 3); assert.equal(count(), 5);
+    assert.equal(Number((s.em.db.prepare("SELECT count(*) n FROM audit_log WHERE action='partner.inquiry'").get() as any).n), 5);
+  } finally { s.restore(); }
+});
