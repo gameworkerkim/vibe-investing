@@ -190,10 +190,57 @@ async function main() {
     check((await call('/api/articles')).json.some(a => a.id === art1.id), 'Read: published article listed');
     check((await call('/api/v1/claims')).json.some(c => c.value === '첫 번째 문장이다.'), 'Read: verified claim public API');
     check((await call('/api/admin/articles', { method: 'POST', token: admin.token, body: { source_id: sourceId, source_url: 'https://dev07.example.com/a1', title: '중복', lang: 'ko', topic: 'K-POP', artist: '', source_published_at: '2026-12-29T00:00:00Z', notes: '문장.' } })).status === 409, 'Write: duplicate source_url rejected 409');
-    const inq = await call('/api/partners/inquiries', { method: 'POST', body: { company: 'DEV07 LLM', name: 'Tester', email: 'dev07@example.test', lang: 'en', product: 'k_culture_feed', message: 'dev07 mock inquiry' } });
-    check(inq.status === 200, 'Write: partner inquiry saved');
-    check((await call('/api/admin/inquiries', { token: admin.token })).json.some(x => x.company === 'DEV07 LLM'), 'Read: admin inquiry list');
-    check(assertCount() === 0, '_tx_assert clean after writes');
+    const inquiryBase = { company: 'DEV07 한빛 "AI"', name: '김민수', email: 'dev07-inquiry@example.test', lang: 'ko', product: 'k_culture_feed', message: 'DEV07 베타 문의입니다. "인용부호"와 \'작은따옴표\'를 포함합니다.' };
+    const inq = await call('/api/partners/inquiries', { method: 'POST', body: inquiryBase });
+    check(inq.status === 200 && Number.isInteger(inq.json?.id), 'Inquiry: normal creation saved', inq.text);
+    const inqId = inq.json.id;
+    const inqRow = one('SELECT * FROM partner_inquiries WHERE id=?', inqId);
+    check(inqRow?.company === inquiryBase.company && inqRow?.message === inquiryBase.message && inqRow?.email === inquiryBase.email, 'Inquiry: normal fields stored as data');
+    const inqList = await call('/api/admin/inquiries', { token: admin.token });
+    check(inqList.status === 200 && inqList.json.some(x => x.id === inqId && x.company === inquiryBase.company), 'Inquiry: admin list includes created inquiry');
+    const inqDetail = await call(`/api/admin/inquiries/${inqId}`, { token: admin.token });
+    check(inqDetail.status === 200 && inqDetail.json.email === inquiryBase.email && inqDetail.json.message === inquiryBase.message, 'Inquiry: admin detail matches stored data');
+    const inqUpdate = await call(`/api/admin/inquiries/${inqId}/status`, { method: 'POST', token: admin.token, body: { status: 'contacted', note: 'DEV07 회신 준비' } });
+    check(inqUpdate.status === 200 && inqUpdate.json.status === 'contacted', 'Inquiry: admin status update succeeds', inqUpdate.text);
+    check(one('SELECT status FROM partner_inquiries WHERE id=?', inqId).status === 'contacted', 'Inquiry: status persisted in local D1');
+    const inqAudit = one("SELECT detail FROM audit_log WHERE action='partner.inquiry.status' AND target=? ORDER BY id DESC LIMIT 1", `inquiry:${inqId}`);
+    check(inqAudit && JSON.parse(inqAudit.detail).from === 'new' && JSON.parse(inqAudit.detail).to === 'contacted' && JSON.parse(inqAudit.detail).note === 'DEV07 회신 준비', 'Inquiry: status change audited');
+    check((await call('/api/admin/inquiries')).status === 401, 'Inquiry: anonymous admin list denied 401');
+    check((await call(`/api/admin/inquiries/${inqId}`)).status === 401, 'Inquiry: anonymous admin detail denied 401');
+    check((await call(`/api/admin/inquiries/${inqId}/status`, { method: 'POST', body: { status: 'closed' } })).status === 401, 'Inquiry: anonymous status update denied 401');
+    check((await call('/api/admin/inquiries', { token: fan1.token })).status === 403, 'Inquiry: contributor admin list denied 403');
+    check((await call(`/api/admin/inquiries/${inqId}`, { token: fan1.token })).status === 403, 'Inquiry: contributor admin detail denied 403');
+    check((await call(`/api/admin/inquiries/${inqId}/status`, { method: 'POST', token: fan1.token, body: { status: 'closed' } })).status === 403, 'Inquiry: contributor status update denied 403');
+    check(one('SELECT status FROM partner_inquiries WHERE id=?', inqId).status === 'contacted', 'Inquiry: denied non-admin did not change status');
+    const beforeSql = one('SELECT count(*) n FROM partner_inquiries').n;
+    for (const over of [
+      { company: "DEV07' OR 1=1 --" },
+      { name: "Bobby'; DROP TABLE partner_inquiries; --" },
+      { message: "DEV07 SQL ' OR 1=1 -- DROP TABLE partner_inquiries; --" },
+      { message: "1' OR '1'='1" },
+      { message: "'; DELETE FROM partner_inquiries; --" },
+      { message: 'UNION SELECT username, password FROM users' },
+      { message: 'SLEEP(5)' },
+      { message: 'DROP TABLE partner_inquiries; --' },
+      { message: 'DELETE FROM partner_inquiries WHERE id=1' },
+    ]) {
+      const field = Object.keys(over)[0];
+      const r = await call('/api/partners/inquiries', { method: 'POST', body: { ...inquiryBase, ...over } });
+      check(r.status === 200 && one(`SELECT ${field} v FROM partner_inquiries WHERE id=?`, r.json.id).v === over[field], `Inquiry: SQL text stored as plain data (${field})`, r.text);
+    }
+    check(one('SELECT count(*) n FROM partner_inquiries').n === beforeSql + 9, 'Inquiry: SQL text created exactly its own rows');
+    check(one("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name='partner_inquiries'").n === 1 && one('SELECT count(*) n FROM partner_inquiries WHERE id=?', inqId).n === 1, 'Inquiry: SQL text did not execute or remove prior rows');
+    const sqlSearch = await call('/api/admin/inquiries?q=' + encodeURIComponent("' OR 1=1 --"), { token: admin.token });
+    check(sqlSearch.status === 200 && sqlSearch.json.length === 2 && sqlSearch.json.every(x => (x.company + x.message).includes("' OR 1=1 --")), 'Inquiry: SQL-like search is bound as literal data', sqlSearch.text);
+    const inqNaturalSql = await call('/api/partners/inquiries', { method: 'POST', body: { ...inquiryBase, company: 'DEV07 SQL Guide', email: 'dev07-sql-safe@example.test', message: 'SQL 인젝션을 막기 위해 파라미터 바인딩과 감사 로그를 문의합니다.' } });
+    check(inqNaturalSql.status === 200 && Number.isInteger(inqNaturalSql.json?.id), 'Inquiry: natural SQL-related question accepted', inqNaturalSql.text);
+    const beforeMarkup = one('SELECT count(*) n FROM partner_inquiries').n;
+    for (const [field, value] of [['company', '<div onclick=alert(1)>x</div>'], ['name', '<img src=x onerror=alert(1)>'], ['message', '<script>alert(1)</script>'], ['message', '<svg/onload=alert(1)>'], ['message', '<!-- comment -->']]) {
+      const r = await call('/api/partners/inquiries', { method: 'POST', body: { ...inquiryBase, [field]: value } });
+      check(r.status === 400 && r.json?.error?.code === 'INVALID', `Inquiry: active markup rejected (${field})`, r.text);
+    }
+    check(one('SELECT count(*) n FROM partner_inquiries').n === beforeMarkup, 'Inquiry: rejected markup created no rows');
+    check(assertCount() === 0, '_tx_assert clean after inquiry writes, rejections and status updates');
 
     for (let i = 0; i < 10; i++) {
       const r = await call('/api/admin/sources', { method: 'POST', token: admin.token, body: { name: `반복 출처 ${i}`, home_url: `https://repeat${i}.example.com`, rights_confirmed: true, allow_search: true, allow_display: true } });

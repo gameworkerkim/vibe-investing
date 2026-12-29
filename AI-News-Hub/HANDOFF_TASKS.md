@@ -52,7 +52,16 @@ Verified locally on 2026-12-30:
 - Supabase factor listing was corrected to the documented `GET /auth/v1/user` response (`user.factors`); `GET /auth/v1/factors` is not a listing endpoint in the official Supabase Auth OpenAPI. Unknown/malformed factor responses now return 502 instead of being treated as an empty list.
 - Actual Supabase project verification is still required for new API keys, `GET /user` factor payloads, MFA enroll/challenge/verify/delete responses, and PostgREST insert with a `sb_secret_...` key.
 - Remaining non-operator items: `token_revoked` log event (DEV-03), optional Turnstile (DEV-04), teaser i18n (DEV-05), production browser smoke tests (DEV-06), `wrangler dev` integration check (DEV-07), observability counters (DEV-08), and doc sync (DEV-09).
+- Merged 2026-12-30: admin LLM inquiry filtering/detail/status handling with audit logging, stricter inquiry input validation, and admin UI/tests.
 - Operator setup remains blocked until OPS-01 through OPS-16 are completed (D1 database_id, migrations, Supabase URL/anon/JWKS vars, secrets, admin bootstrap/TOTP enrollment, Access/rate-limit checks, deploy, smoke checks, logs privacy, rollback rehearsal).
+
+### 1.2 User-confirmed live verification (not independently re-verified in this local worktree)
+
+The following are owner-confirmed (사용자 확인) results for the deployed service; verification path details were not re-run or independently reproduced in this local workspace.
+
+- Two-factor authentication (admin TOTP login) works on the live service, as confirmed by the owner. This is **user-confirmed**, not an independently re-executed verification result in this workspace.
+- Supabase `public.login_logs` exists, and a dummy login-failure record was observed by the owner. Therefore `supabase/migrations/0001_login_logs.sql` does **not** need to be re-applied. Actual log values, account identifiers, and secrets are intentionally not recorded here.
+- `OPS-03` remains open only for any remaining RLS/policy/retention verification not covered by the owner confirmation; do not re-run the migration blindly.
 
 ## 2. Task checklist
 
@@ -62,7 +71,7 @@ Check boxes only when the task is completed with evidence. Add date, owner, and 
 
 - [ ] **OPS-01 D1 database ID**: replace `REPLACE_WITH_AI_NEWS_HUB_PROD_D1_DATABASE_ID` in `wrangler.jsonc` with the real `database_id` of D1 database `ai-news-hub-prod` (from Cloudflare dashboard or `npx wrangler@4 d1 list`). The ID is not a secret, but do not overwrite it with a different database.
 - [ ] **OPS-02 D1 migration**: apply all migrations (`0001_init.sql`, `0002_worker_tx.sql`) to remote D1: `npx wrangler@4 d1 migrations apply ai-news-hub-prod --remote` (authenticated through Cloudflare). Verify tables, indexes, `_tx_assert`, `uq_audit_prev`, and append-only triggers in D1. Confirm `local_credentials` and `sessions` do not exist.
-- [ ] **OPS-03 Supabase login-log migration**: run `supabase/migrations/0001_login_logs.sql` in Supabase SQL Editor (project `AI-News-Projet`, Seoul). Verify `public.login_logs`, indexes, RLS enabled, `login_logs_select_own` policy, no anon insert policy, and `cleanup_login_logs` execute grant to service_role only.
+- [ ] **OPS-03 Supabase login-log migration**: table existence and a dummy failed-login record are **user-confirmed** on the live project; do **not** re-apply `supabase/migrations/0001_login_logs.sql`. Remaining: verify RLS/policies/grants and retention cleanup if not already checked. Project: `AI-News-Projet`, Seoul.
 - [ ] **OPS-04 Login-log retention**: schedule `select public.cleanup_login_logs(90);` daily via Supabase pg_cron if available on Free; otherwise add a Cloudflare Worker Cron Trigger or scheduled GitHub Action. Log retention is 90 days; monitor Supabase 500 MB database usage.
 - [ ] **OPS-05 Worker non-secret vars**: set `SUPABASE_URL` and `SUPABASE_ANON_KEY` for the Supabase project (JWKS URL can be derived from `SUPABASE_URL` or set explicitly as `SUPABASE_JWKS_URL`). Keep `ENVIRONMENT=production`, `APP_BASE_URL=https://ainews.vibequant.cc`, `DEV_LOGIN=0`, `EMAIL_LOGIN=0`, `LOG_RETENTION_DAYS=90`. Add these to Wrangler config or dashboard and confirm dashboard and repo agree.
 - [ ] **OPS-06 Worker secrets**: set via `npx wrangler@4 secret put <NAME>` or dashboard:

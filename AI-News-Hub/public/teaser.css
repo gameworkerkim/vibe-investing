@@ -40,6 +40,11 @@ h1 .ok{color:var(--ok)}
 .hint{position:absolute;left:0;right:0;bottom:26px;text-align:center;color:#a9b0d6;font-size:14px;pointer-events:none}
 .motion{position:absolute;right:24px;bottom:18px;min-height:44px;background:none;border:0;color:#a9b0d6;font-size:14px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
 
+/* 멈춘 상태로 열리면 재생 단추를 눈에 띄게 둔다 */
+.still .hint{display:none}
+.still .motion{left:0;right:0;bottom:26px;margin:auto;width:max-content;min-height:52px;padding:0 26px;border-radius:26px;background:var(--ok);color:var(--ink);font-size:16px;font-weight:800;text-decoration:none;box-shadow:0 10px 40px rgba(140,240,208,.35)}
+.still .motion::before{content:"";display:inline-block;margin-right:10px;border:7px solid transparent;border-left:11px solid currentColor;border-right:0;vertical-align:-1px}
+
 .try{background:var(--paper);color:var(--ink);padding:112px 0 96px}
 .sub{color:var(--sub);font-size:18px;margin:16px 0 40px;max-width:38em}
 .desk{display:grid;grid-template-columns:1.5fr 1fr;gap:20px;align-items:start}
@@ -88,11 +93,29 @@ h1 .ok{color:var(--ok)}
 .t-foot p{margin:4px 0}.t-foot p:first-child{display:flex;flex-wrap:wrap;gap:0 22px;margin-bottom:12px}
 .t-foot a{color:#fff;font-size:15px;padding:10px 0;text-underline-offset:5px}
 
+.fx{position:fixed;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}
+.letters{display:inline-block;white-space:nowrap}.letters span{display:inline-block}
+.article li button{position:relative;overflow:hidden}
+.scan::after{content:"";position:absolute;inset:0 auto 0 0;width:38%;opacity:0;background:linear-gradient(90deg,transparent,rgba(91,75,224,.22) 60%,rgba(18,164,125,.75));pointer-events:none}
+.answer{position:relative;overflow:hidden}
+.answer.zap::before{content:"";position:absolute;inset:-10% auto -10% 0;width:32%;opacity:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.34),transparent);pointer-events:none}
 @media(prefers-reduced-motion:no-preference){
   .js .rise{opacity:0;transform:translateY(34px)}
   .js .rise.in{opacity:1;transform:none;transition:opacity .8s,transform .9s cubic-bezier(.2,.8,.2,1)}
-  .article li ins{animation:pop .5s cubic-bezier(.2,1.5,.4,1)}
-  @keyframes pop{from{transform:scale(.5);opacity:0}}
+  .letters span{animation:land .62s cubic-bezier(.2,1.6,.35,1) backwards}
+  @keyframes land{0%{transform:translateY(-1.1em) rotate(-28deg) scale(2.1);opacity:0}55%{color:var(--vio)}}
+  .answer .letters span{animation-name:land-dark}
+  @keyframes land-dark{0%{transform:translateY(-1em) rotate(24deg) scale(2.4);opacity:0;color:#fff}60%{color:#fff}}
+  .article li del{animation:struck .5s}
+  @keyframes struck{25%{transform:translateX(-6px) rotate(-2deg)}50%{transform:translateX(6px) rotate(2deg)}75%{transform:translateX(-3px)}}
+  .scan::after{animation:scan .85s cubic-bezier(.4,0,.2,1)}
+  @keyframes scan{0%{transform:translateX(-110%);opacity:1}80%{opacity:1}100%{transform:translateX(260%);opacity:0}}
+  .beat{animation:beat .6s cubic-bezier(.2,1.5,.4,1)}
+  @keyframes beat{35%{transform:scale(1.07);background:#7ff0cb}}
+  .answer.zap{animation:zap .7s cubic-bezier(.2,1.4,.4,1)}
+  .answer.zap::before{animation:sweep 1s ease-out}
+  @keyframes zap{30%{transform:scale(1.025);box-shadow:0 0 0 4px #8cf0d0,0 18px 90px rgba(18,164,125,.7)}}
+  @keyframes sweep{from{transform:translateX(-100%) skewX(-18deg);opacity:1}to{transform:translateX(320%) skewX(-18deg);opacity:0}}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 @media(max-width:820px){
@@ -105,8 +128,11 @@ h1 .ok{color:var(--ok)}
 }
 @media(max-width:560px){
   .wrap{padding:0 18px}.t-head-in{min-height:64px}#lang{margin-right:-8px}#lang :is(button,a){width:40px}
-  .hero-in{padding-top:104px}
+  .hero{min-height:max(880px,100svh)}.hero-in{padding-top:104px}
   .hint{bottom:58px}.motion{right:0;left:0;margin:auto;width:max-content;bottom:12px}
   .article{padding:22px 16px}.answer{padding:26px 20px}
   .article li button{padding:13px 4px}
+  .feedback{min-height:0}
+  .answer{scroll-margin-bottom:14px}
+  .ripple-in .btn,.price .btn{width:100%}
 }
