@@ -4,7 +4,10 @@ export const mix = (a, b, t) => a + (b - a) * t;
 const WAS = [255, 155, 125], OK = [140, 240, 208];
 export const color = (t, a) => `rgba(${WAS.map((v, i) => Math.round(mix(v, OK[i], t))).join(',')},${a})`;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-let paused = reduce.matches;
+const KEEP = 'ai-news-hub-motion';
+/* 기기의 동작 줄이기 설정을 따르되, 방문자가 직접 고른 값이 있으면 그 값을 쓴다 */
+const chosen = (() => { try { return localStorage.getItem(KEEP); } catch { return null; } })();
+let paused = chosen ? chosen === 'off' : reduce.matches;
 const redraws = [];
 
 /* 화면에 보일 때만 그린다 */
@@ -34,10 +37,10 @@ export const isPaused = () => paused;
 
 /* 움직임 멈추기 단추. 반환한 함수를 부르면 단추 글자를 다시 쓴다 */
 export function motionButton(button, text) {
-  const label = () => { button.textContent = text(paused); };
+  const label = () => { button.textContent = text(paused); button.parentElement.classList.toggle('still', paused); };
   const set = v => { paused = v; label(); redraws.forEach(f => f()); };
   button.hidden = false; label();
-  button.addEventListener('click', () => set(!paused));
+  button.addEventListener('click', () => { set(!paused); try { localStorage.setItem(KEEP, paused ? 'off' : 'on'); } catch {} });
   reduce.addEventListener('change', e => set(e.matches));
   return label;
 }
