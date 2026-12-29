@@ -22,6 +22,8 @@ async function sha256Hex(value: string): Promise<string> {
 }
 async function readJson(req: Request): Promise<Row> {
   if (!/^application\/json\b/.test(req.headers.get('content-type') ?? '')) throw new AppError(415, 'JSON_ONLY', 'JSON 형식만 받을 수 있습니다.');
+  const declared = Number(req.headers.get('content-length') ?? '');
+  if (Number.isFinite(declared) && declared > 65536) throw new AppError(413, 'TOO_LARGE', '내용이 너무 깁니다.');
   const text = await req.text();
   if (new TextEncoder().encode(text).length > 65536) throw new AppError(413, 'TOO_LARGE', '내용이 너무 깁니다.');
   let v: unknown;
@@ -414,7 +416,23 @@ export async function handleApi(request: Request, env: WorkerEnv, ctx: Execution
     }
     if (path === '/api/admin/inquiries' && method === 'GET') {
       await requireUser(request, env, deps, ['admin']);
-      return json(200, await domain.listInquiries(env));
+      const q: Row = {};
+      for (const k of ['status', 'product', 'lang', 'q']) { const v = url.searchParams.get(k); if (v !== null) q[k] = v; }
+      return json(200, await domain.listInquiries(env, q));
+    }
+    {
+      const im = /^\/api\/admin\/inquiries\/(\d+)$/.exec(path);
+      if (im && method === 'GET') {
+        await requireUser(request, env, deps, ['admin']);
+        return json(200, await domain.getInquiry(env, Number(im[1])));
+      }
+    }
+    {
+      const im = /^\/api\/admin\/inquiries\/(\d+)\/status$/.exec(path);
+      if (im && method === 'POST') {
+        const { user } = await requireUser(request, env, deps, ['admin']);
+        return json(200, await domain.updateInquiryStatus(env, user, Number(im[1]), await readJson(request), nowMs));
+      }
     }
 
     if (path.startsWith('/api/')) {

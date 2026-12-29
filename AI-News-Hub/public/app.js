@@ -19,14 +19,19 @@ const card = (t, ...k) => $('section', { class: 'card' }, t && $('h2', {}, t), k
 const field = (l, el) => { const id = 'f' + Math.random().toString(36).slice(2); el.id = id; return [$('label', { for: id }, l), el]; };
 const opts = o => Object.entries(o).map(([v, l]) => $('option', { value: v }, l));
 const safe = u => /^https?:\/\//.test(u) ? u : '#';
+const EMAIL_RE = /^[a-z0-9_'+-]+(?:\.[a-z0-9_'+-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/i;
+const safeMailto = e => typeof e === 'string' && e.length <= 200 && EMAIL_RE.test(e) ? 'mailto:' + e : null;
+const emailLink = e => { const h = safeMailto(e); return h ? $('a', { href: h, rel: 'noopener noreferrer' }, e) : $('span', {}, e || ''); };
 const out = (u, t) => $('a', { href: safe(u), target: '_blank', rel: 'noopener noreferrer' }, t);
 function diff(a, b) { const x = a.split(/(\s+)/), y = b.split(/(\s+)/); let i = 0, j = 0; while (i < x.length && i < y.length && x[i] === y[i]) i++; while (j < x.length - i && j < y.length - i && x.at(-1 - j) === y.at(-1 - j)) j++; const m = (z) => z.slice(i, z.length - j).join(''); return [x.slice(0, i).join(''), m(x) && $('del', {}, m(x)), ' ', m(y) && $('ins', {}, m(y)), x.slice(x.length - j).join('')]; }
-const ADMIN_PAGES = ['dash', 'articles', 'queue', 'sources', 'points', 'reports', 'audit', 'users'];
-const ADMIN_MENU = [['dash', '대시보드'], ['articles', '기사'], ['queue', '검토 큐'], ['sources', '출처'], ['points', '포인트'], ['reports', '신고'], ['audit', '감사 로그'], ['users', '구성원·설정']];
+const ADMIN_PAGES = ['dash', 'articles', 'queue', 'sources', 'points', 'reports', 'inquiries', 'audit', 'users'];
+const ADMIN_MENU = [['dash', '대시보드'], ['articles', '기사'], ['queue', '검토 큐'], ['sources', '출처'], ['points', '포인트'], ['reports', '신고'], ['inquiries', 'LLM 문의'], ['audit', '감사 로그'], ['users', '구성원·설정']];
 const ROLE = { contributor: '기여자', reviewer: '검토자', admin: '관리자' }, LANGNAME = { ko: '한국어', en: '영어', zh: '중국어' };
 const CAT = { privacy: '사생활', defamation: '명예훼손', copyright: '저작권', abuse: '어뷰징', other: '기타' };
 const PRODUCT = { k_culture_feed: 'K-컬처 검증 피드', news_grounding: '뉴스 그라운딩 API', multilingual: '다국어 정본', evaluation: '평가 서비스', other: '기타' };
 const qf = { status: '', lang: '', severity: '', source: '', text: '' };
+const iqf = { status: '', product: '', lang: '', q: '' };
+const INQ_STATUS = { new: ['신규', 'amber'], contacted: ['연락됨', 'blue'], closed: ['종료', 'green'] };
 let aui = null, pub = null, rv = null;
 
 const V = {
@@ -165,8 +170,27 @@ const V = {
     const P = { base: '정정 지급', officialSource: 'A등급 근거 추가', typo: '오탈자 지급', dailyCap: '하루 상한', monthlyCap: '월 상한', dailySuggestions: '하루 제안 한도', holdDays: '포인트 확정 대기(일)', appealDays: '이의 제기 기한(일)', burstUsers: '동시 제출 신호 기준' };
     return [$('div', { class: 'head' }, $('div', {}, $('h1', {}, '구성원·설정'), $('p', {}, '구성원, 이용 정지, 포인트 정책, LLM 고객사 문의를 관리합니다.'))),
       $('div', { class: 'two' }, $('div', {}, card('구성원', table(['번호', '활동명', '역할', '실험 그룹', '상태', '제안/승인', '작업'], us.map(u => [`U-${u.id}`, u.handle, ROLE[u.role] ?? u.role, u.cohort === 'control' ? '대조' : '포인트', tag(u.status === 'active' ? '활성' : '정지', u.status === 'active' ? 'green' : 'red'), `${u.suggestions}/${u.approved}`, u.status === 'active' && me && u.id !== me.id ? (() => { const r = $('input', { type: 'text', placeholder: '정지 사유' }); return $('div', { class: 'row' }, r, $('button', { class: 'btn danger', onclick: act(async () => { if (!r.value.trim()) throw new Error('사유가 필요합니다.'); await api(`/api/admin/users/${u.id}/suspend`, { reason: r.value }); }, '이용을 정지했습니다.') }, '정지')); })() : '-']))),
-        card('LLM 고객사 문의', inq.length ? $('ul', { class: 'hist' }, inq.map(x => $('li', {}, tag(PRODUCT[x.product] ?? x.product, 'blue'), ' ', tag(x.lang.toUpperCase()), ` ${x.company} · ${x.name}`, $('br'), $('a', { href: 'mailto:' + x.email }, x.email), $('br'), x.message, $('br'), $('span', { class: 'sub' }, time(x.created_at))))) : $('p', {}, '접수된 LLM 고객사 문의가 없습니다. 고객사 페이지는 /LLMLab 입니다.'))),
+        card('LLM 고객사 문의', inq.length ? $('ul', { class: 'hist' }, inq.map(x => $('li', {}, tag(PRODUCT[x.product] ?? x.product, 'blue'), ' ', tag((x.lang || '').toUpperCase()), ` ${x.company} · ${x.name}`, $('br'), emailLink(x.email), $('br'), x.message, $('br'), $('span', { class: 'sub' }, time(x.created_at))))) : $('p', {}, '접수된 LLM 고객사 문의가 없습니다. 고객사 페이지는 /LLMLab 입니다.'))),
         $('div', {}, card('포인트·기여 정책', table(['항목', '값'], Object.entries(set.policy).map(([k, v]) => [P[k] ?? k, v]))), card('업적 배지', table(['배지', '조건'], set.badges.map(b => [b.label, `${b.unit} ${b.goal}`]))), card('결정이 필요한 사항', $('ul', { class: 'hist' }, ['원문 이용 범위와 첫 시험에 쓸 출처', '참여 연령 (첫 실험 성인 권장)', '포인트 지급 값과 하루·월 상한', 'KPI 목표와 중단 기준', '신고된 글을 긴급 비공개할 담당자'].map(t => $('li', {}, t)))), card('고객사 페이지', $('p', { class: 'sub' }, 'LLM 사업자용 데이터 공급 안내 페이지입니다. 한국어, English, 中文를 지원하며 모바일과 웹뷰에서 열립니다.'), $('a', { class: 'btn', href: '/LLMLab', target: '_blank', rel: 'noopener', style: 'text-decoration:none' }, 'LLM 고객사 페이지 열기'))))];
+  },
+  async inquiries() {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(iqf)) if (v) qs.set(k, v);
+    const xs = await api('/api/admin/inquiries' + (qs.size ? '?' + qs : ''));
+    const pick = (k, label, options) => $('select', { 'aria-label': label, style: 'width:auto', onchange: e => { iqf[k] = e.target.value; draw(); } }, $('option', { value: '' }, label + ' 전체'), Object.entries(options).map(([v, l]) => $('option', { value: v, selected: iqf[k] === v }, l)));
+    const search = $('input', { type: 'search', 'aria-label': '문의 검색', placeholder: '회사·이름·내용 검색', maxlength: 100, value: iqf.q, style: 'width:200px', onchange: e => { iqf.q = e.target.value.trim(); draw(); } });
+    return [$('div', { class: 'head' }, $('div', {}, $('h1', {}, 'LLM 문의'), $('p', {}, 'LLM 고객사 문의를 조회하고 처리 상태를 기록합니다. 문의 내용은 관리자만 볼 수 있습니다.'))),
+      $('div', { class: 'row', style: 'margin-bottom:14px' }, pick('status', '상태', { new: '신규', contacted: '연락됨', closed: '종료' }), pick('lang', '언어', { ko: '한국어', en: '영어', zh: '중국어' }), pick('product', '상품', PRODUCT), search, $('span', { class: 'sub' }, `${xs.length}건`)),
+      xs.length ? $('div', {}, xs.map(x => {
+        const cur = INQ_STATUS[x.status] ?? [x.status, ''];
+        const st = $('select', { name: 'status', 'aria-label': `문의 I-${x.id} 상태` }, Object.entries(INQ_STATUS).map(([v, [l]]) => $('option', { value: v, selected: x.status === v }, l)));
+        const note = $('input', { type: 'text', name: 'note', maxlength: 1000, placeholder: '예: 견적 회신함', title: '메모는 감사 로그에 남아 지울 수 없습니다. 개인정보는 적지 마세요.', style: 'min-width:180px;flex:1' });
+        return card('', $('div', { class: 'row' }, tag(cur[0], cur[1]), tag(PRODUCT[x.product] ?? x.product, 'blue'), tag((x.lang || '').toUpperCase()), $('span', { class: 'sub' }, `I-${x.id} · ${time(x.created_at)}`)),
+          $('h2', { style: 'margin:8px 0 4px' }, `${x.company} · ${x.name}`),
+          $('p', { style: 'margin:0 0 8px' }, emailLink(x.email)),
+          $('p', { style: 'white-space:pre-wrap;margin:0 0 12px' }, x.message),
+          $('div', { class: 'row' }, field('상태', st), field('처리 메모 (지울 수 없음, 개인정보 금지)', note), $('button', { class: 'btn main', style: 'align-self:flex-end', onclick: act(() => api(`/api/admin/inquiries/${x.id}/status`, { status: st.value, ...(note.value.trim() ? { note: note.value.trim() } : {}) }), '문의 상태를 저장했습니다.') }, '상태 저장')));
+      })) : card('', '조건에 맞는 문의가 없습니다. 고객사 페이지는 /LLMLab 입니다.')];
   },
 };
 let seq = 0;

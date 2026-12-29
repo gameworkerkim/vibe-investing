@@ -1,4 +1,4 @@
-import { AppError, BADGES, POLICY, TYPES, bad, conflict, forbid, int, link, str } from './rules.ts';
+import { AppError, BADGES, POLICY, TYPES, INQUIRY_STATUSES, PARTNER_LANGS, PARTNER_PRODUCTS, bad, conflict, forbid, idOf, int, link, normalizeEmail, plainText, str } from './rules.ts';
 import { mockDraft } from './draft.ts';
 import type { AppUser, Row, WorkerEnv } from './worker_types.ts';
 
@@ -38,7 +38,7 @@ async function runBatch(env: WorkerEnv, list: Stmt[]): Promise<void> {
 async function nextId(env: WorkerEnv, table: 'sources' | 'articles' | 'suggestions' | 'reports' | 'partner_inquiries'): Promise<number> {
   return Number((await get<{ id: number }>(env, `SELECT coalesce(max(id),0)+1 id FROM ${table}`))!.id);
 }
-async function rowOf(env: WorkerEnv, table: 'articles' | 'suggestions' | 'claims' | 'sources' | 'users' | 'reports' | 'appeals', id: number): Promise<Row> {
+async function rowOf(env: WorkerEnv, table: 'articles' | 'suggestions' | 'claims' | 'sources' | 'users' | 'reports' | 'appeals' | 'partner_inquiries', id: number): Promise<Row> {
   const r = await get(env, `SELECT * FROM ${table} WHERE id=?`, id);
   if (!r) throw new AppError(404, 'NOT_FOUND', '대상을 찾을 수 없습니다.');
   return r;
@@ -520,8 +520,50 @@ export async function adminSuggestions(env: WorkerEnv): Promise<Row[]> {
 export function adminSettings(): Row {
   return { policy: POLICY, badges: BADGES, types: TYPES };
 }
-export async function listInquiries(env: WorkerEnv): Promise<Row[]> {
-  return all(env, 'SELECT id,company,name,email,lang,product,message,status,created_at FROM partner_inquiries ORDER BY id DESC LIMIT 100');
+export async function listInquiries(env: WorkerEnv, q: Row = {}): Promise<Row[]> {
+  const w: string[] = [], p: unknown[] = [];
+  if (q.status !== undefined && q.status !== '') {
+    if (!INQUIRY_STATUSES.includes(q.status as any)) throw bad('문의 상태를 확인해 주세요.');
+    w.push('status=?'); p.push(q.status);
+  }
+  if (q.product !== undefined && q.product !== '') {
+    if (!PARTNER_PRODUCTS.includes(q.product as any)) throw bad('관심 상품을 확인해 주세요.');
+    w.push('product=?'); p.push(q.product);
+  }
+  if (q.lang !== undefined && q.lang !== '') {
+    if (!PARTNER_LANGS.includes(q.lang as any)) throw bad('언어를 확인해 주세요.');
+    w.push('lang=?'); p.push(q.lang);
+  }
+  if (q.q !== undefined && q.q !== '') {
+    const term = str(q.q, '검색어', 100).replace(/[\\%_]/g, '\\$&');
+    w.push("(company LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\' OR message LIKE ? ESCAPE '\\')");
+    const like = `%${term}%`; p.push(like, like, like);
+  }
+  const where = w.length ? `WHERE ${w.join(' AND ')}` : '';
+  return all(env, `SELECT id,company,name,email,lang,product,message,status,created_at FROM partner_inquiries ${where} ORDER BY id DESC LIMIT 100`, ...p);
+}
+export async function getInquiry(env: WorkerEnv, id: number): Promise<Row> {
+  const target = idOf(id);
+  const r = await get(env, 'SELECT id,company,name,email,lang,product,message,status,created_at FROM partner_inquiries WHERE id=?', target);
+  if (!r) throw new AppError(404, 'NOT_FOUND', '문의를 찾을 수 없습니다.');
+  return r;
+}
+export async function updateInquiryStatus(env: WorkerEnv, actor: AppUser, id: number, b: Row, nowMs: number): Promise<Row> {
+  if (actor.role !== 'admin') throw forbid('이 작업을 할 권한이 없습니다.');
+  const target = idOf(id);
+  if (typeof b.status !== 'string' || !INQUIRY_STATUSES.includes(b.status as any)) throw bad('문의 상태를 확인해 주세요.');
+  const note = b.note === undefined || b.note === '' ? '' : plainText(b.note, '처리 메모', 1000, { multiline: true });
+  return withRetry(async () => {
+    const current = await rowOf(env, 'partner_inquiries', target);
+    const nowIso = nowIsoOf(nowMs);
+    const audits = await auditStmts(env, actor.id, [{ action: 'partner.inquiry.status', target: `inquiry:${target}`, detail: { from: current.status, to: b.status, ...(note ? { note } : {}) } }], nowIso);
+    await runBatch(env, [
+      { sql: 'UPDATE partner_inquiries SET status=? WHERE id=? AND status=?', params: [b.status, target, current.status] },
+      changesOne,
+      ...audits,
+    ]);
+    return { id: target, status: b.status };
+  });
 }
 export async function auditData(env: WorkerEnv): Promise<Row> {
   let prev = 'genesis', n = 0, check: Row = { ok: true, count: 0 };
@@ -576,12 +618,11 @@ export async function dashboard(env: WorkerEnv, actor: AppUser, nowMs: number): 
 }
 
 export async function createInquiry(env: WorkerEnv, b: Row, nowMs: number): Promise<Row> {
-  const company = str(b.company, '회사명', 120), name = str(b.name, '이름', 80), email = str(b.email, '이메일', 200).toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw bad('이메일 형식을 확인해 주세요.');
-  const lang = ['ko', 'en', 'zh'].includes(b.lang as string) ? b.lang as string : 'ko';
-  const products = ['k_culture_feed', 'news_grounding', 'multilingual', 'evaluation', 'other'];
-  if (!products.includes(b.product as string)) throw bad('관심 상품을 선택해 주세요.');
-  const message = str(b.message, '문의 내용', 2000);
+  const company = plainText(b.company, '회사명', 120), name = plainText(b.name, '이름', 80), email = normalizeEmail(b.email);
+  if (b.lang !== undefined && b.lang !== null && typeof b.lang !== 'string') throw bad('언어를 확인해 주세요.');
+  const lang = PARTNER_LANGS.includes(b.lang as any) ? b.lang as string : 'ko';
+  if (typeof b.product !== 'string' || !PARTNER_PRODUCTS.includes(b.product as any)) throw bad('관심 상품을 선택해 주세요.');
+  const message = plainText(b.message, '문의 내용', 2000, { multiline: true });
   return withRetry(async () => {
     const nowIso = nowIsoOf(nowMs), id = await nextId(env, 'partner_inquiries');
     const audits = await auditStmts(env, 0, [{ action: 'partner.inquiry', target: `inquiry:${id}`, detail: { company, lang, product: b.product } }], nowIso);

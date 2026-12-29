@@ -28,7 +28,7 @@ try:
         go('points'); g.get_by_text('지급 예정').first.wait_for(); assert g.get_by_text('해시 연결').count() == 1; shot('mvp-points-audit'); print('PASS 원장과 감사 로그 표시')
         user('mia'); go('me'); assert g.get_by_text('250P').count() == 1 and g.get_by_text('제안 S-1: 승인').count() == 1; print('PASS 기여자 포인트와 알림'); assert g.locator('.badge.on').inner_text().startswith('첫 정정') and g.locator('.badge').count() == 4; g.wait_for_timeout(200); shot('mvp-me'); print('PASS 업적 배지 표시')
         g.set_viewport_size({'width': 390, 'height': 844}); go('article/1'); shot('mvp-article-mobile'); user('admin1')
-        for v in ('me', 'dash', 'queue', 'articles', 'sources', 'reports', 'audit', 'users'): go(v); shot('m-' + v) if not shots else None; assert g.evaluate('document.documentElement.scrollWidth<=innerWidth'), v
+        for v in ('me', 'dash', 'queue', 'articles', 'sources', 'reports', 'inquiries', 'audit', 'users'): go(v); shot('m-' + v) if not shots else None; assert g.evaluate('document.documentElement.scrollWidth<=innerWidth'), v
         print('PASS 모바일 화면 가로 넘침 없음')
         g.set_viewport_size({'width': 1360, 'height': 900}); go('sources'); g.get_by_text('예시통신').first.wait_for(); go('reports'); g.get_by_text('신고 목록').wait_for(); go('audit'); assert g.get_by_text('해시 연결').count() == 1; go('users'); g.get_by_role('heading', name='LLM 고객사 문의').wait_for(); go('articles'); g.get_by_role('heading', name='기사 등록').wait_for(); g.get_by_role('heading', name='승인된 수정 되돌림').wait_for(); print('PASS 관리자 화면: 출처, 신고, 감사, 구성원·설정, 기사')
         g.goto(U + 'partners?lang=ko'); g.wait_for_timeout(600); assert g.locator('.claim').count() >= 1 and g.get_by_text('검증 데이터 피드').count() >= 1; assert g.evaluate('document.documentElement.scrollWidth<=innerWidth'); print('PASS LLM 고객사 페이지 샘플 데이터')
@@ -36,6 +36,10 @@ try:
         g.fill('[name=company]', 'Acme LLM'); g.fill('[name=name]', 'Lee'); g.fill('[name=email]', 'lee@acme.example'); g.fill('[name=message]', '8주 실증 문의 테스트입니다.')
         g.click('#submit'); g.get_by_text('已收到咨询').wait_for(); print('PASS LLM 고객사 문의 접수')
         g.set_viewport_size({'width': 390, 'height': 844}); g.wait_for_timeout(300); assert g.evaluate('document.documentElement.scrollWidth<=innerWidth') and g.locator('.mobile-cta').is_visible(); shot('partners-mobile'); g.set_viewport_size({'width': 1360, 'height': 900}); shot('partners-desktop'); print('PASS LLM 고객사 페이지 모바일')
+        go('inquiries'); g.get_by_role('heading', name='LLM 문의').wait_for(); g.get_by_text('Acme LLM').first.wait_for(); assert g.locator('a[href="mailto:lee@acme.example"]').count() == 1; shot('admin-inquiries')
+        g.select_option('select[name=status]', 'contacted'); g.fill('input[name=note]', '회신 준비'); g.get_by_role('button', name='상태 저장').click(); g.get_by_text('문의 상태를 저장했습니다.').wait_for(); g.wait_for_timeout(300)
+        assert g.locator('select[name=status]').first.input_value() == 'contacted'
+        go('audit'); g.get_by_text('partner.inquiry.status').first.wait_for(); print('PASS 관리자 LLM 문의 조회·상태 처리·감사 기록')
         email, pw = os.environ.get('LOCAL_ADMIN_EMAIL'), os.environ.get('LOCAL_ADMIN_PASSWORD')
         if email and pw:
             g.set_viewport_size({'width': 1360, 'height': 900}); g.evaluate('sessionStorage.clear()'); g.goto(U + '#login'); g.wait_for_timeout(400)
