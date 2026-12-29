@@ -1,8 +1,106 @@
+<!--
+---
+title: "[칼럼] 듄, 메시아는 만들어지는가?"
+title_en: "Dune: Is a Messiah Made?"
+subtitle: "혈통의 경제학, 기대의 심리학, 그리고 이름을 얻지 못한 사랑에 대하여"
+description: "프랭크 허버트의 『듄』과 『듄의 메시아』로 혈통, 기대, 리더십을 읽는다. 서러브레드 혈통서와 재벌 혼맥, 폴 아트레이데스와 챠니, 이룰란의 사랑을 통해 메시아를 기다리는 마음을 묻는다."
+abstract: |
+  프랭크 허버트의 『듄』과 『듄의 메시아』를 통해 메시아가 어떻게 만들어지는지 묻는 글이다.
+  베네 게세리트의 혈통 설계에서 출발해 서러브레드의 혈통서, 합스부르크 왕가, 재벌 혼맥과 가업 승계,
+  창업과 벤처투자의 혈통서를 살피고, 리더십의 낭만화와 2024년 12월 3일의 밤을 돌아본다.
+  이어 폴 아트레이데스와 챠니, 이룰란의 사랑을 읽으며 예상하지 못한 사람이 들어올 문을 열어 두자고 말한다.
+summary_for_ai: |
+  Column (KO), 2026-12-29, Dennis Kim. Essay on Frank Herbert's Dune (듄) and Dune Messiah (듄의 메시아), with spoilers for both novels. Not investment advice.
+  The Bene Gesserit breeding program aims to produce the Kwisatz Haderach, but Lady Jessica bears Paul Atreides a generation early. The essay argues a messiah is made twice: by lineage and by people who want to believe.
+  It connects this to Thoroughbred pedigrees (Jersey Act, myostatin speed variant likely from an unnamed British mare, Northern Dancer inbreeding), parental expectations (Brummelman), loss aversion (Kahneman and Tversky), and Habsburg inbreeding.
+  It then examines Korean chaebol marriage networks, Granovetter's weak ties, Japanese adult adoption in family firms, pedigree bias in venture capital, inherited versus self-made Korean wealth, Seo Jung-jin of Celltrion, and Schumpeter's creative destruction.
+  On leadership it cites Herbert's warnings about charismatic leaders, the romance of leadership (Meindl), Korea's industrialization, and the December 3, 2024 martial law night when ordinary citizens acted without a messiah.
+  The final sections read Paul's love for Chani through anticipatory grief and Princess Irulan through Veblen and disenfranchised grief. It concludes that society should leave a door open for unexpected people.
+date: 2026-12-29
+updated: 2026-12-29
+author: "김호광 (Dennis Kim)"
+lang: ko
+tags:
+  - "듄"
+  - "프랭크 허버트"
+  - "듄의 메시아"
+  - "폴 아트레이데스"
+  - "혈통"
+  - "리더십의 낭만화"
+keywords:
+  - "듄"
+  - "Dune"
+  - "듄의 메시아"
+  - "Dune Messiah"
+  - "듄 파트 3"
+  - "Dune: Part Three"
+  - "프랭크 허버트"
+  - "Frank Herbert"
+  - "드니 빌뇌브"
+  - "Denis Villeneuve"
+  - "티모시 샬라메"
+  - "Timothée Chalamet"
+  - "젠데이아"
+  - "Zendaya"
+  - "플로렌스 퓨"
+  - "Florence Pugh"
+  - "레베카 퍼거슨"
+  - "Rebecca Ferguson"
+  - "폴 아트레이데스"
+  - "Paul Atreides"
+  - "챠니"
+  - "Chani"
+  - "이룰란"
+  - "Princess Irulan"
+  - "레이디 제시카"
+  - "베네 게세리트"
+  - "퀴사츠 하데라크"
+  - "리산 알 가입"
+  - "메시아"
+  - "혈통"
+  - "서러브레드"
+  - "노던 댄서"
+  - "미오스타틴"
+  - "근친혼"
+  - "합스부르크"
+  - "재벌 혼맥"
+  - "가업 승계"
+  - "상속"
+  - "창업"
+  - "서정진"
+  - "셀트리온"
+  - "벤처투자"
+  - "손실 회피"
+  - "전망 이론"
+  - "약한 유대의 힘"
+  - "창조적 파괴"
+  - "베블런"
+  - "리더십의 낭만화"
+  - "카리스마 리더십"
+  - "존 F. 케네디"
+  - "한강의 기적"
+  - "비상계엄"
+  - "민주주의"
+  - "정략결혼"
+  - "예기 애도"
+  - "박탈된 애도"
+  - "영화"
+  - "영화평론"
+group: industry
+og_image: "https://vibequant.cc/og/dune-og.jpg"
+image: "https://vibequant.cc/og/dune-og.jpg"
+og_image_alt: "영화 《듄: 파트 3》 한국 포스터. 황금빛 사막에서 망토를 두른 남자가 등을 보인 채 서 있고, 푸른 눈의 여자가 그를 마주 본다"
+og_image_width: 1200
+og_image_height: 630
+schema_type: BlogPosting
+draft: false
+robots: index,follow
+---
+-->
+
 # [칼럼] 듄, 메시아는 만들어지는가?
 
-Dennis Kim · 2026년 12월 29일
-
-*혈통의 경제학, 기대의 심리학, 그리고 이름을 얻지 못한 사랑에 대하여*
+![영화 《듄: 파트 3》 한국 포스터. 황금빛 사막에서 망토를 두른 남자가 등을 보인 채 서 있고, 푸른 눈의 여자가 그를 마주 본다](images/dune-poster.jpg)
 
 *※ 주의: 이 글은 프랭크 허버트의 소설 『듄』과 『듄의 메시아』의 결말을 담고 있습니다. 영화와는 전개가 다른 부분이 있습니다.*
 
