@@ -4,6 +4,7 @@ K-pop 팬덤과 한국 문화 팬이 AI 뉴스의 오류를 근거와 함께 수
 
 - `Doc/`: 사업·제품·개발 기획서
 - `DEPLOYMENT_TASKS.md`: Supabase + Cloudflare 배포 작업·설정 목록 (영문, 다른 LLM/엔지니어 실행용)
+- `DEPLOYMENT_REVIEW.md`: 2026-12-29 UTC 배포 설정 관찰·검수 보고서와 재검수 체크리스트 (영문)
 - `QA-CHECKLIST.md`: 기능 체크리스트와 TDD 검수 리스트
 - `src/`, `public/`, `test/`: 비운영 MVP
 - 팬 화면: 기사 열람, 문장 단위 수정 제안, 내 기여(포인트·배지·알림) `/`

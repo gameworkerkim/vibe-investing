@@ -1,6 +1,7 @@
 # AI News Hub — Supabase & Cloudflare Deployment Task List and Settings Specification
 
 Status: ready for implementation (not yet deployed)
+Observed baseline (2026-12-29 UTC): see `DEPLOYMENT_REVIEW.md`. Actual Supabase project is `AI-News-Projet` (planned name in Section 3 was `ai-news-hub-prod`); Cloudflare D1 database is `ai-news-hub-prod`.
 Audience: the engineer or LLM agent who will provision Supabase, Cloudflare, and the production cutover
 Repository path: `AI-News-Hub/`
 Owner: Betalabs Inc. (Dennis Kim)
