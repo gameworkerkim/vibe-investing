@@ -8,7 +8,10 @@ const STATIC: Record<string, [string, string]> = {
   '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/style.css': ['style.css', 'text/css'],
   '/partners': ['partners.html', 'text/html'], '/partners.js': ['partners.js', 'text/javascript'], '/partners.css': ['partners.css', 'text/css'],
   '/LLMLab': ['partners.html', 'text/html'], '/news': ['index.html', 'text/html'], '/p/admin': ['index.html', 'text/html'], '/login': ['index.html', 'text/html'],
-  '/teaser.html': ['teaser.html', 'text/html'], '/teaser.css': ['teaser.css', 'text/css'],
+  '/teaser.html': ['teaser.html', 'text/html'], '/teaser.css': ['teaser.css', 'text/css'], '/teaser.js': ['teaser.js', 'text/javascript'],
+  '/terms': ['terms.html', 'text/html'], '/terms/en': ['terms-en.html', 'text/html'], '/terms/zh': ['terms-zh.html', 'text/html'], '/terms.css': ['terms.css', 'text/css'],
+  '/motion.js': ['motion.js', 'text/javascript'], '/teaser-i18n.js': ['teaser-i18n.js', 'text/javascript'],
+  '/flag-kr.svg': ['flag-kr.svg', 'image/svg+xml'], '/flag-us.svg': ['flag-us.svg', 'image/svg+xml'], '/flag-cn.svg': ['flag-cn.svg', 'image/svg+xml'],
 };
 async function body(req: IncomingMessage): Promise<Row> {
   if (!/^application\/json\b/.test(req.headers['content-type'] ?? '')) throw new AppError(415, 'JSON_ONLY', 'JSON 형식만 받을 수 있습니다.');
