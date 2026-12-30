@@ -684,6 +684,7 @@ const SLUG_OVERRIDES = {
   "Movie/Svaha.md": "svaha",
   "Movie/Million-Dollar-Baby.md": "million-dollar-baby",
   "Movie/Dune.md": "dune",
+  "Culture/Syrah-Wine-Poetry.md": "syrah-wine-poetry",
   "Movie/A-Good-Year.md": "a-good-year",
   "AI Bouble/Nvidia-After-Jensen-Huang.md": "nvidia-after-jensen-huang",
   "Movie/Possible-Love.md": "possible-love",

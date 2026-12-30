@@ -1,6 +1,60 @@
+<!--
+---
+title: "[칼럼] 시라를 마시는 밤, 왕들의 책을 읽다"
+title_en: "A Night of Syrah, Reading the Book of Kings"
+description: "시라 한 병을 열고 피르다우시의 『샤나메』를 읽는다. 쉬라즈 전설과 시라의 DNA 기원, 루스탐과 소흐랍, 그리고 시로 지은 궁전을 따라가는 글."
+abstract: |
+  시라 한 잔과 피르다우시의 『샤나메』를 함께 읽는 글이다.
+  쉬라즈에서 왔다는 포도 전설과 1998년 DNA 분석이 밝힌 프랑스 남동부 기원을 대조하고,
+  하페즈와 책의 도시 쉬라즈를 거쳐 『샤나메』의 운율, 루스탐과 소흐랍, 시인이 아들을 잃은 대목을 읽는다.
+  마지막에는 술탄 마흐무드 전설과 「시로 지은 궁전」 구절을 통해, 제국보다 오래 남는 말을 생각한다.
+summary_for_ai: |
+  Column (KO), 2026-12-29, Dennis Kim. Essay on Syrah/Shiraz wine and Ferdowsi's Shahnameh. Not investment advice.
+  The essay opens with a night glass of Syrah and the legend that the grape came from Shiraz in Persia. DNA analysis in 1998 showed Syrah's parents are Dureza and Mondeuse Blanche from southeastern France.
+  Shiraz remains a city of wine, Hafez, and books; a dated illustrated Shahnameh manuscript from 1333 is noted. Ferdowsi finished the Shahnameh in 1010 after about thirty years, writing in Persian after the Arab conquest.
+  The essay recites Shahnameh lines on wine, Esfandiyar's death, Rostam and Sohrab, Ferdowsi's lament for his son, and the closing claim that the poet will not die because he has scattered the seeds of speech.
+date: 2026-12-29
+updated: 2026-12-29
+author: "김호광 (Dennis Kim)"
+lang: ko
+tags:
+  - "시라"
+  - "Syrah"
+  - "쉬라즈"
+  - "Shiraz"
+  - "샤나메"
+  - "Shahnameh"
+keywords:
+  - "시라"
+  - "Syrah"
+  - "쉬라즈"
+  - "Shiraz"
+  - "샤나메"
+  - "Shahnameh"
+  - "피르다우시"
+  - "하페즈"
+  - "페르시아"
+  - "이란"
+  - "루스탐"
+  - "소흐랍"
+  - "와인"
+  - "페르시아 시"
+  - "왕들의 책"
+group: industry
+og_image: "https://vibequant.cc/og/syrah-wine-poetry-og.jpg"
+image: "https://vibequant.cc/og/syrah-wine-poetry-og.jpg"
+og_image_alt: "밤하늘의 별 아래 벽돌 캐러밴서라이. 뾰족한 아치와 중앙 이완이 있고, 열린 공간마다 따뜻한 불빛이 비친다"
+og_image_width: 1200
+og_image_height: 630
+schema_type: BlogPosting
+draft: false
+robots: index,follow
+---
+-->
+
 # [칼럼] 시라를 마시는 밤, 왕들의 책을 읽다
 
-2026년 12월 29일 · Dennis Kim
+![밤하늘의 별 아래 벽돌 캐러밴서라이. 뾰족한 아치와 중앙 이완이 있고, 열린 공간마다 따뜻한 불빛이 비친다](images/syrah-wine-poetry.jpg)
 
 ## 첫 잔, 이름이라는 전설
 
