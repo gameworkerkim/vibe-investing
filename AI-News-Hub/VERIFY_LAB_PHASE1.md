@@ -133,15 +133,19 @@ B=https://ainews.vibequant.cc
 | 3.15 | `curl -s -o /dev/null -w '%{http_code}\n' -H "authorization: Bearer $LAB_KEY_LIVE" -X POST -H 'content-type: application/json' -d '{"overlap_seconds":0}' $B/api/v1/keys/<LIVE키의 id>/rotate` | `400` (Idempotency-Key 없음). **실제 회전은 하지 않는다** — 검증자가 새 secret 을 받게 되므로 소유자가 직접 한다 |
 | 3.16 | `curl -s $B/api/public/sample-claims \| python3 -c 'import sys,json;d=json.load(sys.stdin);print(type(d).__name__,len(d)<=20)'` | `list True` |
 | 3.17 | `curl -s -D - -o /dev/null $B/api/v1/claims \| grep -iE '^(deprecation\|sunset\|link)'` | 세 헤더 모두, `sunset: Fri, 31 Dec 2027 00:00:00 GMT` |
-| 3.18 | `curl -s $B/partners \| grep -c 'partners.js'` 와 `curl -s $B/partners.js \| grep -c 'api/public/sample-claims'` | 둘 다 `1` 이상 |
+| 3.18 | `curl -sL $B/LLMLab \| grep -c 'partners.js'` 와 `curl -s $B/partners.js \| grep -c 'api/public/sample-claims'` | 둘 다 `1` 이상 (`/partners` 는 `/LLMLab` 으로 308) |
 | 3.19 | `curl -s $B/LLMLab/docs/api \| grep -c '제공 중'` | `13` 이상 |
-| 3.20 | `curl -s $B/lab-docs/llms.txt \| grep -c 'Status: live'` | `13` |
-| 3.21 | `curl -s $B/lab-docs/openapi.json \| python3 -c 'import sys,json;print(json.load(sys.stdin)["info"]["version"])'` | `0.3.0` |
-| 3.22 | 로컬 파일과 라이브 파일 해시 비교: `for f in lab-docs/llms.txt lab-docs/openapi.json partners.js app.js; do echo "$f $(shasum -a 256 public/$f \| cut -c1-12) $(curl -s $B/$f \| shasum -a 256 \| cut -c1-12)"; done` | 각 줄의 두 해시가 같음 (HTML 은 Cloudflare 가 스크립트를 주입하므로 비교 대상에서 뺐다) |
+| 3.20 | `curl -s $B/LLMLab/docs/llms.txt \| grep -c 'Status: live'` | `13` |
+| 3.21 | `curl -s $B/LLMLab/docs/openapi.json \| python3 -c 'import sys,json;print(json.load(sys.stdin)["info"]["version"])'` | `0.3.0` |
+| 3.22 | 로컬 파일과 라이브 파일 해시 비교(로컬 경로와 서빙 경로가 다름): `for pair in "lab-docs/llms.txt LLMLab/docs/llms.txt" "lab-docs/openapi.json LLMLab/docs/openapi.json" "partners.js partners.js" "app.js app.js" "lab-sandbox.js lab-sandbox.js"; do read -r loc srv <<< "$pair"; echo "$loc $(shasum -a 256 public/$loc \| cut -c1-12) $(curl -s $B/$srv \| shasum -a 256 \| cut -c1-12)"; done` | 각 줄의 두 해시가 같음 (HTML 은 Cloudflare 가 스크립트를 주입하므로 비교 대상에서 뺐다) |
 | 3.23 | 관리자(소유자만): `/p/admin#labkeys` 목록에서 검증용 두 키의 `마지막 사용` 이 갱신되고, 감사 로그에 `lab.key.create` 두 건이 있으며 detail 에 secret 이 없다 | 소유자가 화면으로 확인 |
 | 3.24 | 소유자: 검증용 두 키 해지 → `curl -s -o /dev/null -w '%{http_code}\n' -H "authorization: Bearer $LAB_KEY_LIVE" $B/api/v1/account` | `401` |
 
 Cloudflare 쪽(소유자 또는 Cloudflare 커넥터로): Worker `ai-news-hub` 의 최신 버전이 배포 시각과 맞고 바인딩이 12개 그대로인지, D1 `ai-news-hub-prod` 에 `lab_usage_events`·`lab_rate_minutes`·`lab_idempotency` 테이블과 `lab_customers.overage_policy` 컬럼이 있는지(`wrangler d1 execute ai-news-hub-prod --remote --command "SELECT name FROM sqlite_master WHERE name LIKE 'lab_%'"`).
+
+### 3절 실행 기록
+
+2026-12-30 (KST) 소유자 세션에서 배포 직후 키 없이 가능한 항목을 실행: 3.1·3.2 401, 3.16 `list 0 True`(게시 문장이 아직 없어 빈 배열), 3.17 세 헤더 확인, 3.18~3.22 기대값과 일치. 원격 D1 에 `lab_idempotency`·`lab_rate_minutes`·`lab_usage_events` 테이블과 `overage_policy`·`rotated_from` 컬럼 확인. Worker 버전 `4be31bbe-710f-4802-86b6-d060ab4908c7`. 키가 필요한 3.3~3.15·3.23·3.24 는 미실행.
 
 ## 4. 알려진 한계 (어긋남이 아님)
 
