@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>NURIWIKI 디자인 시안 v0.5 · 누리 AI × 2000년대 레트로 노트 프레임</title>
+<style>
+:root{
+  --sky:#CDE6F8;--sky2:#7EB6E6;--sky3:#4A86C5;--sky4:#2F5F99;
+  --cream:#FFF9EE;--white:#FFFFFF;--ink:#2B2A3A;--muted:#6A7284;--dim:#98A1B3;
+  --dot:#9CC3E6;--orange:#F26B21;--orange2:#C9500F;
+  --nuri:#FFD966;--nuri2:#E8A317;--q:#4A86C5;--mint:#7FE3C4;--peach:#FFC9A8;--peach2:#B8562A;--greyai:#9AA3B2;--pink:#FF7FB0;
+  --navy:#0B1026;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#E9F1F8;color:var(--ink);font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",Dotum,system-ui,sans-serif;font-size:14px;line-height:1.5}
+.px{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+button{font:inherit;cursor:default}
+
+/* ---------- gallery chrome ---------- */
+.gal{padding:28px 32px 60px}
+.gal h1{font-size:22px;letter-spacing:.02em}
+.gal .sub{color:var(--muted);font-size:13px;margin-top:4px}
+.gal h2{font-size:15px;margin:34px 0 10px;padding-left:10px;border-left:4px solid var(--sky2)}
+.row{display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap}
+.wrap{display:flex;flex-direction:column;gap:8px}
+.wrap .cap{font-size:12px;color:var(--muted)}
+.wrap .cap b{color:var(--ink)}
+.board{position:relative;overflow:hidden;box-shadow:0 1px 0 #B7CBE0,0 12px 30px rgba(40,70,110,.15);background:var(--sky)}
+.board.m{width:390px;height:844px;border-radius:30px;border:6px solid #1B1A2E}
+.board.pc{width:1280px;height:800px;border-radius:6px}
+.tok{display:flex;gap:10px;flex-wrap:wrap}
+.tok div{width:132px;border:1px solid #C9D6E4;background:#fff;font-size:11px;padding:6px;border-radius:3px}
+.tok i{display:block;height:34px;border-radius:2px;margin-bottom:5px;border:1px solid rgba(0,0,0,.08)}
+.persona{display:flex;gap:16px;align-items:center;background:#fff;border:1px dotted var(--dot);padding:14px 16px;max-width:920px;border-radius:4px}
+.persona p{font-size:13px}
+.persona .q{font-size:12px;color:var(--muted);margin-top:4px}
+body.only{background:#fff}
+body.only .gal{display:none}
+body.only .board{box-shadow:none;border-radius:0;border:0}
+body.only .board.m{width:390px;height:844px}
+.solo{position:fixed;left:0;top:0}
+
+/* ---------- shared retro components ---------- */
+.bar{height:48px;background:linear-gradient(180deg,var(--sky2),var(--sky3));color:#fff;display:flex;align-items:center;padding:0 12px;gap:8px;border-bottom:1px solid var(--sky4)}
+.bar .logo{display:flex;align-items:center;gap:6px;font-weight:800;letter-spacing:.02em;font-size:15px}
+.bar .logo .mk{width:22px;height:22px;background:#fff;border:1px solid var(--sky4);display:grid;place-items:center;border-radius:2px}
+.bar .sp{flex:1}
+.bar .ic{width:30px;height:30px;border:1px solid rgba(255,255,255,.7);border-radius:2px;display:grid;place-items:center;font-size:14px;background:rgba(255,255,255,.15)}
+.strip{height:24px;line-height:23px;background:var(--sky);border-bottom:1px dotted var(--dot);font-size:11px;color:var(--sky4);padding:0 12px;white-space:nowrap;overflow:hidden}
+.strip b{font-weight:700}
+.band{font-size:11px;color:var(--peach2);background:#FFF1E6;border-bottom:1px dotted #F2C7A6;padding:4px 12px;display:flex;gap:6px;align-items:center}
+.panel{background:var(--white);border:1px solid #BFD6EA;border-radius:3px;box-shadow:1px 1px 0 #BFD6EA}
+.panel .ph{font-size:12px;font-weight:700;color:var(--sky4);padding:7px 10px;border-bottom:1px dotted var(--dot);display:flex;align-items:center;gap:6px;background:linear-gradient(#F7FBFF,#EEF6FD)}
+.panel .ph .r{margin-left:auto;font-weight:400;color:var(--dim);font-size:11px}
+.panel .pb{padding:10px}
+.dotline{border-top:1px dotted var(--dot);margin:8px 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:34px;padding:0 14px;border:1px solid var(--orange2);background:linear-gradient(var(--orange),#E2581A);color:#fff;font-weight:700;font-size:13px;border-radius:2px;box-shadow:1px 1px 0 #9A3C0A}
+.btn.sm{height:26px;padding:0 9px;font-size:11px}
+.btn.ghost{background:#fff;color:var(--sky4);border-color:var(--sky2);box-shadow:1px 1px 0 var(--sky2)}
+.btn.sky{background:linear-gradient(var(--sky2),var(--sky3));border-color:var(--sky4);box-shadow:1px 1px 0 var(--sky4)}
+.tag{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:2px;line-height:16px;vertical-align:middle}
+.tag.v{background:var(--mint);color:#0B4A38}.tag.ai{background:var(--greyai);color:#fff}.tag.rk{background:var(--peach);color:#6B2B0A}.tag.of{background:var(--sky3);color:#fff}.tag.a{background:#fff;border:1px solid var(--nuri2);color:var(--nuri2)}.tag.b{background:#fff;border:1px solid var(--dim);color:var(--muted)}
+.cap{font-size:11px;color:var(--dim)}
+.P{font-weight:800;color:var(--orange)}
+.bubble{position:relative;background:#fff;border:1px dotted var(--sky3);border-radius:3px;padding:9px 11px;font-size:13px;line-height:1.5}
+.bubble:before{content:"";position:absolute;left:-8px;top:14px;border:4px solid transparent;border-right-color:var(--sky3)}
+.bubble.up:before{left:16px;top:-8px;border:4px solid transparent;border-bottom-color:var(--sky3)}
+.bubble .who{font-size:10px;color:#A8650A;font-weight:800;letter-spacing:.06em;margin-bottom:2px}
+.ask{display:flex;align-items:center;gap:6px;border:1px solid var(--sky2);background:#fff;padding:6px 6px 6px 10px;border-radius:2px;box-shadow:inset 1px 1px 0 #E3EEF8}
+.ask .blank{flex:1;min-width:0;border:0;border-bottom:2px solid var(--orange);color:var(--dim);font-size:15px;padding:2px 4px;background:#FFF9EE}
+.ask .tail{font-size:14px;color:var(--ink);white-space:nowrap}
+.chips{display:flex;gap:6px;overflow:hidden;white-space:nowrap}
+.chip{font-size:11px;border:1px solid var(--sky2);background:#fff;color:var(--sky4);padding:2px 8px;border-radius:10px}
+.chip.hot{border-color:var(--pink);color:#B0255F;background:#FFF0F6}
+.streak{display:flex;gap:4px}
+.streak i{width:20px;height:20px;border:1px solid var(--sky2);background:#fff;border-radius:2px;display:grid;place-items:center;font-size:10px;color:var(--dim);font-style:normal}
+.streak i.on{background:var(--orange);border-color:var(--orange2);color:#fff}
+.mrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-bottom:1px dotted var(--dot);align-items:center}
+.mrow:last-child{border-bottom:0}
+.mrow .n{font-size:13px;font-weight:700}
+.mrow .d{font-size:11px;color:var(--muted)}
+.mrow .big{grid-column:2;grid-row:1/span 3;text-align:right;font-size:18px;font-weight:900;color:var(--orange);letter-spacing:-.02em;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.mrow .big small{font-size:10px;color:var(--dim);font-weight:400;margin-left:3px}
+.prog{height:6px;background:#EAF2F9;border:1px solid #D5E4F1;border-radius:1px;overflow:hidden;width:160px}
+.prog b{display:block;height:100%;background:var(--sky3)}
+.claim{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:9px 10px;border-bottom:1px dotted var(--dot)}
+.claim:last-child{border-bottom:0}
+.claim .k{font-size:11px;color:var(--muted)}
+.claim .v{font-size:15px;font-weight:700}
+.claim .m{font-size:11px;color:var(--dim);display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.claim .act{grid-column:2;grid-row:1/span 3;align-self:center}
+.claim.empty{background:#FBFDFF}
+.claim.empty .v{color:var(--dim);font-weight:400;font-style:italic}
+.claim.wrong{background:#FFF7F0}
+.tabs5{position:absolute;left:0;right:0;bottom:0;height:64px;background:linear-gradient(#F4F9FE,#E3EFF9);border-top:1px solid var(--sky2);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:8px}
+.tabs5 div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;color:var(--sky4)}
+.tabs5 div.on{color:var(--orange2);font-weight:800}
+.tabs5 .ico{width:22px;height:22px;border:1px solid var(--sky3);background:#fff;border-radius:2px;display:grid;place-items:center;font-size:12px}
+.tabs5 div.on .ico{border-color:var(--orange2);background:#FFF1E6}
+.tabs5 .plus .ico{width:40px;height:40px;background:var(--orange);color:#fff;border-color:var(--orange2);font-size:22px;border-radius:3px;margin-top:-14px;box-shadow:1px 1px 0 #9A3C0A}
+.jump{display:flex;border-bottom:1px solid var(--sky2);background:var(--sky)}
+.jump div{padding:7px 0;flex:1;text-align:center;font-size:12px;color:var(--sky4);border-right:1px dotted var(--dot)}
+.jump div:last-child{border-right:0}
+.jump div.on{background:#fff;font-weight:800;color:var(--ink);border-top:2px solid var(--orange);margin-bottom:-1px}
+.mobile .body{position:absolute;left:0;right:0;top:0;bottom:64px;overflow:hidden;background:var(--sky)}
+.mobile .scroll{padding:8px 10px 20px;display:flex;flex-direction:column;gap:8px}
+.spine{position:absolute;left:0;top:0;bottom:0;width:8px;background:repeating-linear-gradient(180deg,transparent 0 6px,var(--sky2) 6px 9px,transparent 9px 14px);opacity:.6;pointer-events:none}
+
+/* mini room */
+.room{position:relative;overflow:hidden;border:1px solid var(--sky2);background:linear-gradient(180deg,#DDEEFB 0 58%,#F1E2C6 58% 100%);border-radius:2px}
+.room:after{content:"";position:absolute;left:0;right:0;top:58%;bottom:0;background:repeating-linear-gradient(90deg,transparent 0 23px,rgba(140,100,60,.14) 23px 24px),repeating-linear-gradient(180deg,transparent 0 11px,rgba(140,100,60,.14) 11px 12px)}
+.room .win{position:absolute;background:radial-gradient(circle at 20% 30%,#fff 0 1px,transparent 1.5px),radial-gradient(circle at 70% 20%,#fff 0 1px,transparent 1.5px),radial-gradient(circle at 45% 65%,#fff 0 1px,transparent 1.5px),radial-gradient(circle at 85% 75%,#fff 0 .8px,transparent 1.3px),radial-gradient(circle at 15% 80%,#fff 0 .8px,transparent 1.3px),#0B1026;border:3px solid #fff;outline:1px solid var(--sky2)}
+.room .win .earth{position:absolute;right:8px;bottom:8px}
+.room .desk{position:absolute;background:#B07A4A;border:1px solid #6B4523}
+.room .desk:before{content:"";position:absolute;left:4px;bottom:-14px;width:4px;height:14px;background:#6B4523}
+.room .desk:after{content:"";position:absolute;right:4px;bottom:-14px;width:4px;height:14px;background:#6B4523}
+.room .shelf{position:absolute;background:#D9B98C;border:1px solid #8B6A3E;display:flex;gap:2px;padding:2px;align-items:flex-end}
+.room .shelf i{display:block;width:5px;background:var(--sky3)}
+.room .shelf i:nth-child(2){background:var(--orange);height:70%}.room .shelf i:nth-child(3){background:var(--pink);height:85%}.room .shelf i:nth-child(4){background:var(--pink);height:60%}.room .shelf i:nth-child(5){background:var(--sky4);height:90%}
+.room .scope{position:absolute;width:6px;height:36px;background:#3A3F55;transform:rotate(-38deg);transform-origin:bottom center;border:1px solid #1B1A2E}
+.room .scope:after{content:"";position:absolute;left:-6px;top:-6px;width:16px;height:12px;background:#3A3F55;border:1px solid #1B1A2E}
+.room .tri{position:absolute;width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:22px solid #6B6F86}
+.room .frame{position:absolute;border:3px solid #C98A3A;background:#fff;display:grid;place-items:center;font-size:11px}
+.room .flag{position:absolute;width:3px;background:#6B4523}
+.room .flag:after{content:"★";position:absolute;left:3px;top:0;background:var(--pink);color:#fff;font-size:9px;line-height:14px;padding:0 5px;border:1px solid #B0255F}
+.room .av{position:absolute}
+.room .label{position:absolute;left:6px;top:5px;font-size:10px;background:rgba(255,255,255,.85);border:1px dotted var(--sky3);padding:1px 5px;color:var(--sky4)}
+.room .say{position:absolute;font-size:10px;background:#fff;border:1px solid var(--ink);padding:2px 6px;border-radius:8px;white-space:nowrap}
+.room .say:after{content:"";position:absolute;left:10px;bottom:-5px;width:6px;height:6px;background:#fff;border-right:1px solid var(--ink);border-bottom:1px solid var(--ink);transform:rotate(45deg)}
+.room .bed{position:absolute;background:var(--pink);border:1px solid #B0255F}
+.room .bed:before{content:"";position:absolute;left:4px;top:4px;width:18px;height:10px;background:#fff;border:1px solid #B0255F}
+.room .rug{position:absolute;border-radius:50%;background:repeating-radial-gradient(circle,var(--sky2) 0 3px,#fff 3px 6px);border:1px solid var(--sky3);opacity:.85}
+
+
+/* top10 rank roller */
+.top10 .ptabs{display:flex;gap:0;font-size:12px}
+.top10 .ptabs span{padding:0 8px;color:var(--dim);border-right:1px dotted var(--dot)}
+.top10 .ptabs span:last-child{border:0}
+.top10 .ptabs span.on{color:var(--sky4);font-weight:800}
+.roll{display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;border-bottom:1px dotted var(--dot);background:var(--cream);font-size:13px}
+.roll .rk{width:20px;height:20px;background:var(--orange);color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center;border-radius:2px}
+.roll .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.roll .ud{display:flex;flex-direction:column;gap:1px}
+.roll .ud i{width:16px;height:12px;border:1px solid var(--sky2);background:#fff;font-size:7px;display:grid;place-items:center;color:var(--sky4);font-style:normal}
+.roll .ex{font-size:11px;color:var(--sky4);border:1px solid var(--sky2);background:#fff;padding:2px 6px;border-radius:2px}
+.rank{list-style:none;counter-reset:r}
+.rank li{display:grid;grid-template-columns:20px 1fr auto;gap:8px;align-items:center;height:28px;padding:0 10px;border-bottom:1px dotted var(--dot);font-size:13px}
+.rank li:last-child{border:0}
+.rank li .n{font-weight:900;color:var(--sky4);font-size:12px;text-align:center}
+.rank li:nth-child(-n+3) .n{color:var(--orange)}
+.rank li .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank li .t small{color:var(--dim);font-size:11px;margin-left:4px}
+.rank li .c{font-size:10px;font-weight:800;min-width:30px;text-align:right}
+.c.up{color:#D9480F}.c.dn{color:#2F6FB0}.c.nw{color:#B0255F}.c.eq{color:var(--dim);font-weight:400}
+.rank.scroll5{max-height:140px;overflow-y:auto;position:relative}
+.scrollhint{font-size:10px;color:var(--dim);text-align:center;padding:5px 0 6px;border-top:1px dotted var(--dot)}
+.rank.two{columns:2;column-gap:0;column-rule:1px dotted var(--dot)}
+.rank.two li{break-inside:avoid;height:26px}
+@media (prefers-reduced-motion:reduce){.roll .t{animation:none}}
+
+/* ---------- PC book frame ---------- */
+.pc .page{position:absolute;inset:0;background:linear-gradient(160deg,#BBDAF3,#D9EAF8 50%,#C5E0F5)}
+.pc .book{position:absolute;left:40px;top:30px;width:1180px;height:740px;background:var(--sky);border:2px solid var(--sky2);border-radius:14px;box-shadow:2px 2px 0 var(--sky3),0 14px 30px rgba(40,70,110,.18)}
+.pc .rings{position:absolute;left:8px;top:28px;bottom:28px;width:22px;display:flex;flex-direction:column;justify-content:space-between}
+.pc .rings i{display:block;width:22px;height:9px;border:2px solid #5A7FA6;border-radius:5px;background:linear-gradient(#fff,#C9D8E8);box-shadow:1px 1px 0 rgba(0,0,0,.15)}
+.pc .tbar{position:absolute;left:40px;top:0;right:0;height:40px;background:linear-gradient(180deg,var(--sky2),var(--sky3));border-bottom:1px solid var(--sky4);border-radius:0 12px 0 0;color:#fff;display:flex;align-items:center;padding:0 16px;gap:10px;font-size:14px}
+.pc .tbar .ttl{font-weight:800;letter-spacing:.02em;display:flex;align-items:center;gap:8px}
+.pc .tbar .ttl .mk{width:24px;height:24px;background:#fff;border:1px solid var(--sky4);display:grid;place-items:center;border-radius:2px}
+.pc .tbar .sp{flex:1}
+.pc .tbar .ic{font-size:12px;border:1px solid rgba(255,255,255,.7);padding:3px 9px;border-radius:2px;background:rgba(255,255,255,.15)}
+.pc .vtabs{position:absolute;right:-30px;top:70px;display:flex;flex-direction:column;gap:6px}
+.pc .vtabs div{width:30px;height:84px;border:1px solid var(--sky3);border-left:0;background:linear-gradient(90deg,#DCEBF8,#C2DCF2);border-radius:0 6px 6px 0;writing-mode:vertical-rl;display:grid;place-items:center;font-size:12px;color:var(--sky4);letter-spacing:.2em;box-shadow:1px 1px 0 var(--sky3)}
+.pc .vtabs div.on{background:linear-gradient(90deg,#fff,#FFF4EA);color:var(--orange2);font-weight:800;border-color:var(--orange);width:34px;right:-34px}
+.pc .inner{position:absolute;left:40px;top:40px;right:0;bottom:24px;overflow:hidden;padding:14px 16px 0 14px;display:grid;grid-template-columns:232px 1fr 262px;gap:14px}
+.pc .col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.pc .foot{position:absolute;left:52px;right:16px;bottom:6px;font-size:10px;color:var(--sky4);display:flex;gap:12px}
+.lb{display:grid;grid-template-columns:18px 1fr auto;gap:6px;font-size:12px;padding:4px 0;border-bottom:1px dotted var(--dot);align-items:center}
+.lb:last-child{border:0}
+.lb .rk{font-weight:800;color:var(--sky4)}
+.lb .pt{color:var(--orange);font-weight:800;font-size:11px}
+.feed{font-size:12px;padding:6px 0;border-bottom:1px dotted var(--dot);display:grid;gap:2px}
+.feed:last-child{border:0}
+.feed .t{color:var(--dim);font-size:10px}
+.feed s{color:var(--dim)}
+.swatches{display:flex;gap:6px;flex-wrap:wrap}
+.swatches i{width:40px;height:28px;border:1px solid var(--sky2);display:grid;place-items:center;font-size:10px;color:#fff;font-style:normal;border-radius:2px;position:relative}
+.swatches i.lock:after{content:"🔒";position:absolute;right:-4px;top:-6px;font-size:10px}
+.badges{display:flex;gap:6px}
+.badges i{width:44px;height:44px;border:2px solid #C98A3A;background:#fff;display:grid;place-items:center;font-size:16px;font-style:normal;border-radius:2px;box-shadow:1px 1px 0 #C98A3A}
+.badges i.ghost{border-style:dotted;color:var(--dim);box-shadow:none;background:transparent}
+.lvl{display:flex;align-items:center;gap:8px;font-size:12px}
+.lvl .bar2{flex:1;height:8px;border:1px solid var(--sky2);background:#fff}
+.lvl .bar2 b{display:block;height:100%;background:linear-gradient(90deg,var(--mint),#1F9C7A);width:60%}
+.crewline{display:flex;gap:6px;align-items:center;font-size:12px}
+.crewline .avs{display:flex}
+.crewline .avs i{width:22px;height:22px;border:1px solid #fff;border-radius:50%;margin-left:-6px;display:grid;place-items:center;font-size:10px;font-style:normal;color:#fff}
+.crewline .avs i:first-child{margin-left:0}
+.talk{font-size:12px;padding:6px 0;border-bottom:1px dotted var(--dot)}
+.talk:last-child{border:0}
+.talk b{color:var(--sky4)}
+</style>
+</head>
+<body>
+<div class="gal">
+  <h1>NURIWIKI 디자인 시안 v0.5 · 누리 AI × 2000년대 레트로 노트 프레임</h1>
+  <div class="sub">2026-12-31 · 로드맵 2.4 페르소나·2.5 디자인 방향 기준 · 외부 폰트·이미지 0 · 모든 데이터는 가상 예시</div>
+
+  <h2>페르소나 · 누리 AI</h2>
+  <div class="persona">
+    <div data-pix="nuri" data-s="5"></div>
+    <div>
+      <p>"안녕 나는 누리 AI야. 알파 센타우리에서 지구가 궁금해서 보내온 외계 AI야. 나는 지구의 모든 것에 호기심이 있어. 알파 센타우리는 종족 간 욕망으로 멸망한 세상이야. 그래서 우리는 아름다운 지구를 연구해서 운명을 바꿀 기회를 얻고 싶어."</p>
+      <div class="q">공통 문형 <b>"○○에 대해서 알려줄래?"</b> · 17×20 픽셀 캐릭터 · <b>별(알파 센타우리) + 물음표(호기심)</b> · 노란 별 몸, 큰 눈, 분홍 볼, 하늘색 물음표 안테나 · 픽셀 방은 "누리의 관측실"(창밖 별과 지구) · 누리는 묻고 모을 뿐, 사실을 단정하지 않는다</div>
+    </div>
+  </div>
+
+  <h2>낮 스킨 토큰 (하늘색 노트 프레임)</h2>
+  <div class="tok">
+    <div><i style="background:#CDE6F8"></i>--sky #CDE6F8<br>바깥 배경·창틀 면</div>
+    <div><i style="background:#7EB6E6"></i>--sky2 #7EB6E6<br>테두리·탭</div>
+    <div><i style="background:#4A86C5"></i>--sky3 #4A86C5<br>제목 바·링크</div>
+    <div><i style="background:#FFF9EE"></i>--cream #FFF9EE<br>입력·패널 바탕</div>
+    <div><i style="background:#F26B21"></i>--orange #F26B21<br>주 행동·받기</div>
+    <div><i style="background:#FFD966;border-color:#E8A317"></i>--nuri #FFD966<br>누리 별 몸 · 외곽 #E8A317</div>
+    <div><i style="background:#4A86C5"></i>--q #4A86C5<br>누리 물음표 안테나</div>
+    <div><i style="background:#FFC9A8"></i>--peach<br>루키·본인 제공</div>
+    <div><i style="background:#9AA3B2"></i>--grey-ai<br>AI 초안·모델명</div>
+    <div><i style="background:#FF7FB0"></i>--pink-retro<br>크루 깃발·포인트 칩</div>
+    <div><i style="background:#0B1026"></i>--navy (밤 스킨)<br>창틀 남색 유지</div>
+  </div>
+
+  <h2>모바일 390×844 · 홈 / 문서 / 내 방</h2>
+  <div class="row">
+    <div class="wrap"><div class="cap"><b>M1 홈</b> · 누리 인사 + "○○에 대해서 알려줄래?" + 미션 보드 + 오류 체험 카드</div><div id="m-home" class="board m mobile"></div></div>
+    <div class="wrap"><div class="cap"><b>M2 문서</b> · 사실 카드·표식·빈 칸은 "누리가 궁금해해요"</div><div id="m-doc" class="board m mobile"></div></div>
+    <div class="wrap"><div class="cap"><b>M3 내 방</b> · 사용자의 픽셀 방 + 누리 방문 + 테마·배지·크루</div><div id="m-room" class="board m mobile"></div></div>
+  </div>
+
+  <h2>PC 1280×800 · 북 프레임 3단</h2>
+  <div class="row">
+    <div class="wrap"><div class="cap"><b>P1 홈</b> · 스프링 제본 창 · 왼쪽 누리 관측실 · 가운데 질문 바·미션 · 오른쪽 방금 고친 사실·크루 · 오른쪽 가장자리 세로 탭</div><div id="pc-home" class="board pc"></div></div>
+    <div class="wrap"><div class="cap"><b>P2 문서</b> · 같은 창틀 안에서 사실 카드·근거·의견</div><div id="pc-doc" class="board pc"></div></div>
+  </div>
+</div>
+
+<!-- ============ templates ============ -->
+<template id="t-m-home">
+  <div class="body">
+    <div class="spine"></div>
+    <div class="bar"><div class="logo"><span class="mk" data-pix="nuriface" data-s="2"></span>누리위키</div><div class="sp"></div><div class="ic">⌕</div><div class="ic">☾</div></div>
+    <div class="strip"><b>손님</b>의 관측 노트 · 데모 · 오늘 검증 <b>12</b> · 내 포인트 <b>3,200 P</b></div>
+    <div class="band"><span>★</span> 여긴 연습용 지구야. 포인트도 사실도 모두 예시야. — 누리</div>
+    <div class="scroll">
+      <div class="panel">
+        <div class="pb" style="display:grid;grid-template-columns:118px 1fr;gap:10px;align-items:stretch">
+          <div class="room" style="height:124px">
+            <div class="label">누리의 관측실</div>
+            <div class="win" style="left:10px;top:20px;width:42px;height:30px"><div class="earth" data-pix="earth" data-s="1" style="position:absolute;right:3px;bottom:3px"></div></div>
+            <div class="shelf" style="right:8px;top:30px;width:34px;height:24px"><i style="height:80%"></i><i></i><i></i><i></i></div>
+            <div class="av" data-pix="nuri" data-s="3" style="left:34px;bottom:10px"></div>
+          </div>
+          <div>
+            <div class="bubble"><div class="who">누리 AI</div>안녕, 나는 누리 AI야. 알파 센타우리에서 지구가 궁금해서 왔어. 오늘은 무엇을 알려줄래?</div>
+          </div>
+        </div>
+        <div class="pb" style="padding-top:0">
+          <div class="ask"><span class="blank">○○</span><span class="tail">에 대해서 알려줄래?</span><button class="btn sm">물어보기</button></div>
+          <div class="cap" style="margin-top:5px">인물·작품·단체 이름을 넣으면 누리가 아는 것과 모르는 것을 보여 줘</div>
+        </div>
+      </div>
+
+      <div class="panel top10">
+        <div class="ph"><div class="ptabs"><span class="on">지금 뜨는 주제</span><span>자주 검색 상위</span></div><span class="r">12:30 기준 · 1~10</span></div>
+        <div class="roll"><b class="rk">1</b><span class="t" data-roll>LUME 서울 공연 연기 <small style="color:#D9480F">▲2</small></span><span class="ud"><i>▲</i><i>▼</i></span><span class="ex">접기 ▴</span></div>
+        <ol class="rank scroll5"><li><span class="n">1</span><span class="t">LUME 서울 공연 연기</span><span class="c up">▲2</span></li><li><span class="n">2</span><span class="t">AI 초안 재검토 12건</span><span class="c nw">NEW</span></li><li><span class="n">3</span><span class="t">종이달 리그 승격</span><span class="c up">▲1</span></li><li><span class="n">4</span><span class="t">별빛 페스티벌 라인업</span><span class="c dn">▼2</span></li><li><span class="n">5</span><span class="t">오로라 레이블 소속사</span><span class="c eq">—</span></li><li><span class="n">6</span><span class="t">만료 재확인 3건</span><span class="c up">▲3</span></li><li><span class="n">7</span><span class="t">연남 ▣ 크루 가입</span><span class="c nw">NEW</span></li><li><span class="n">8</span><span class="t">서울 공연장 좌석수</span><span class="c dn">▼1</span></li><li><span class="n">9</span><span class="t">달빛 ☾ 시즌 완주</span><span class="c eq">—</span></li><li><span class="n">10</span><span class="t">패스트트랙 안내</span><span class="c dn">▼4</span></li></ol>
+        <div class="scrollhint">↓ 스크롤해서 6~10 · 탭하면 해당 문서의 빈 칸으로</div>
+      </div>
+
+      <div class="panel">
+        <div class="ph">오늘의 지구 연구 미션 <span class="r">일일 · <u>주간</u> · 시즌</span></div>
+        <div class="pb">
+          <div style="display:flex;justify-content:space-between;align-items:center"><div class="streak"><i class="on">월</i><i class="on">화</i><i class="on">수</i><i>목</i><i>금</i><i>토</i><i>일</i></div><span class="cap">3일 연속</span></div>
+          <div class="dotline"></div>
+          <div class="mrow"><div class="n">출석 체크</div><div class="d">누리의 관측실 들르기</div><div class="big"><span>+100<small>P</small></span><button class="btn sm">받기</button></div></div>
+          <div class="mrow"><div class="n">한 줄 검증 3개</div><div class="d">AI 초안 판정하기</div><div class="prog"><b style="width:33%"></b></div><div class="big"><span>+200<small>P · 1/3</small></span></div></div>
+          <div class="mrow"><div class="n">근거 붙이기 1건</div><div class="d">출처 URL과 함께</div><div class="prog"><b style="width:0"></b></div><div class="big"><span>+1,500<small>P</small></span></div></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="ph">누리가 틀린 것 같아 <span class="r">오류 수정 체험</span></div>
+        <div class="claim wrong"><div class="k">LUME · 서울 공연 날짜</div><div class="v">2027-05-03</div><div class="m"><span class="tag ai">AI 초안 · 모델명</span><span>공지와 다름</span></div><div class="act"><button class="btn sm">고치기</button></div></div>
+        <div class="pb" style="padding-top:6px"><div class="bubble up" style="margin-top:6px"><div class="who">누리 AI</div>내가 쓴 초안이 틀렸나 봐. 공지 날짜를 다시 볼래? 고쳐 주면 <span class="P">1,000 P</span>야.</div></div>
+      </div>
+
+      <div class="panel">
+        <div class="ph">방금 고쳐진 사실 <span class="r">더 보기 ›</span></div>
+        <div class="pb" style="padding-top:4px">
+          <div class="feed"><div><s>2027-05-03</s> → <b>2027-05-10</b> · LUME 서울 공연 날짜</div><div class="t">출처 A · 검증됨 · 3분 전 · sora_k</div></div>
+          <div class="feed"><div><s>비어 있음</s> → <b>서울</b> · 종이달 출생지</div><div class="t">출처 B · 루키 · 12분 전</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="tabs5"><div class="on"><span class="ico">⌂</span>홈</div><div><span class="ico">⌕</span>탐색</div><div class="plus"><span class="ico">＋</span>제안</div><div><span class="ico">★</span>미션</div><div><span class="ico">◉</span>내 방</div></div>
+</template>
+
+<template id="t-m-doc">
+  <div class="body">
+    <div class="spine"></div>
+    <div class="bar"><div class="ic">‹</div><div class="logo" style="font-size:14px">LUME</div><div class="sp"></div><div class="ic">⌕</div><div class="ic">☾</div></div>
+    <div class="strip">탐색 › 음악 › 그룹 · <b>종이달 리그</b> · 가상 예시</div>
+    <div class="scroll" style="padding:0 0 20px;gap:0">
+      <div style="background:#fff;padding:12px 12px 8px;border-bottom:1px solid var(--sky2)">
+        <div style="display:flex;gap:10px;align-items:center">
+          <div style="width:52px;height:52px;border:2px solid var(--sky2);background:var(--cream);display:grid;place-items:center;font-size:22px">♪</div>
+          <div><div style="font-size:20px;font-weight:900;letter-spacing:.02em">LUME <span class="cap">루메</span></div><div class="cap">가수 그룹 · 2021 데뷔 · 가상 인물</div><div style="margin-top:3px"><span class="tag v">검증 9</span> <span class="tag ai">AI 초안 3</span> <span class="tag rk">루키 1</span> <span class="tag b">빈 칸 2</span></div></div>
+        </div>
+      </div>
+      <div class="jump"><div class="on">사실</div><div>근거</div><div>역사 v2</div><div>의견 4</div></div>
+      <div style="padding:8px 10px;display:flex;flex-direction:column;gap:8px">
+        <div class="bubble" style="display:flex;gap:8px;align-items:center;border-style:solid;border-color:var(--sky2)"><span data-pix="nuri" data-s="2"></span><div><div class="who">누리 AI</div>이 문서엔 내가 모르는 칸이 2개 있어. 알려줄래?</div></div>
+        <div class="panel">
+          <div class="ph">기본 <span class="r">유효일 지나면 회색</span></div>
+          <div class="claim"><div class="k">활동명</div><div class="v">LUME</div><div class="m"><span class="tag of">공식</span><span class="tag a">출처 A</span>유효 2027-12</div><div class="act"><button class="btn sm ghost">근거</button></div></div>
+          <div class="claim"><div class="k">데뷔</div><div class="v">2021-11-09</div><div class="m"><span class="tag v">검증됨</span><span class="tag a">출처 A</span>3명 확인</div><div class="act"><button class="btn sm ghost">근거</button></div></div>
+          <div class="claim"><div class="k">멤버 수</div><div class="v">5</div><div class="m"><span class="tag rk">루키 · 본인 제공</span><span class="tag b">출처 B</span></div><div class="act"><button class="btn sm ghost">검증</button></div></div>
+        </div>
+        <div class="panel">
+          <div class="ph">활동</div>
+          <div class="claim wrong"><div class="k">서울 공연 날짜</div><div class="v">2027-05-03</div><div class="m"><span class="tag ai">AI 초안 · 모델명</span><span style="color:var(--peach2)">공지와 다름 · 1,000 P</span></div><div class="act"><button class="btn sm">고치기</button></div></div>
+          <div class="claim empty"><div class="k">소속사</div><div class="v">아직 몰라 · 누리가 궁금해해요</div><div class="m">출처와 함께 알려 주면 <span class="P">1,500 P</span></div><div class="act"><button class="btn sm ghost">알려주기</button></div></div>
+          <div class="claim empty"><div class="k">팬덤 이름</div><div class="v">아직 몰라</div><div class="m">빈 칸</div><div class="act"><button class="btn sm ghost">알려주기</button></div></div>
+        </div>
+        <div class="panel">
+          <div class="ph">함께 언급된 항목</div>
+          <div class="pb"><div class="chips"><span class="chip">종이달</span><span class="chip">별빛 페스티벌</span><span class="chip">오로라 레이블</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="tabs5"><div><span class="ico">⌂</span>홈</div><div class="on"><span class="ico">⌕</span>탐색</div><div class="plus"><span class="ico">＋</span>제안</div><div><span class="ico">★</span>미션</div><div><span class="ico">◉</span>내 방</div></div>
+</template>
+
+<template id="t-m-room">
+  <div class="body">
+    <div class="spine"></div>
+    <div class="bar"><div class="logo"><span class="mk" data-pix="nuriface" data-s="2"></span>내 방</div><div class="sp"></div><div class="ic">✎</div><div class="ic">☾</div></div>
+    <div class="strip"><b>소라</b>의 방 · Lv.2 · <b>3,200 P</b> · 공개 범위 전체</div>
+    <div class="jump"><div class="on">방</div><div>크루</div><div>배지</div><div>샵</div><div>초대</div><div>포인트</div></div>
+    <div class="scroll">
+      <div class="room" style="height:224px">
+        <div class="label">소라의 방 · 낮 테마</div>
+        <div class="win" style="left:22px;top:20px;width:64px;height:48px"><div class="earth" data-pix="earth" data-s="2"></div></div>
+        <div class="frame" style="left:120px;top:18px;width:30px;height:30px">🏅</div>
+        <div class="frame" style="left:156px;top:18px;width:30px;height:30px">✎</div>
+        <div class="frame" style="left:192px;top:18px;width:30px;height:30px;border-style:dotted;background:transparent;color:var(--dim)">?</div>
+        <div class="shelf" style="right:16px;top:40px;width:70px;height:40px"><i style="height:80%"></i><i></i><i></i><i></i><i></i></div>
+        <div class="bed" style="left:236px;bottom:30px;width:96px;height:44px"></div>
+        <div class="rug" style="left:60px;bottom:14px;width:120px;height:36px"></div>
+        <div class="desk" style="left:30px;bottom:58px;width:70px;height:12px"></div>
+        <div class="flag" style="right:110px;bottom:22px;height:60px"></div>
+        <div class="say" style="left:110px;bottom:98px">배지가 세 개나 있네!</div>
+        <div class="av" data-pix="nuri" data-s="3" style="left:112px;bottom:28px"></div>
+        <div class="av" data-pix="user" data-s="3" style="left:176px;bottom:36px"></div>
+      </div>
+      <div class="panel">
+        <div class="ph">누리의 한마디 <span class="r">친구 한마디 자리</span></div>
+        <div class="pb">
+          <div class="talk"><b>누리</b> 네 방에 놀러 왔어. 오늘 고친 사실이 알파 센타우리에 잘 도착했어.</div>
+          <div class="talk"><b>jiho.m</b> 크루 미션 같이 깨자 ✦</div>
+          <div class="talk"><b>byul</b> 별빛 크루에서 초대 왔어요</div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ph">레벨·꾸미기 <span class="r">칭호 · 관측 조수</span></div>
+        <div class="pb">
+          <div class="lvl"><b>Lv.2</b><div class="bar2"><b></b></div><span class="cap">1,200 P 더 모으면 Lv.3</span></div>
+          <div class="dotline"></div>
+          <div class="cap" style="margin-bottom:4px">테마 6 · 잠금은 업적으로 해제</div>
+          <div class="swatches"><i style="background:#CDE6F8;color:#4A86C5">낮</i><i style="background:#0B1026">밤</i><i style="background:#FFD1DC;color:#B0255F">벚꽃</i><i class="lock" style="background:#2E8B6B">네온</i><i class="lock" style="background:#F3E3C8;color:#8B6A3E">종이</i><i class="lock" style="background:#4A86C5">심해</i></div>
+          <div class="dotline"></div>
+          <div class="badges"><i>🏅</i><i>✎</i><i>★</i><i class="ghost">?</i><i class="ghost">?</i></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ph">소라의 크루 <span class="r">3명 · 4,500 P</span></div>
+        <div class="pb"><div class="crewline"><div class="avs"><i style="background:#4A86C5">소</i><i style="background:#2E8B6B">s</i><i style="background:#F26B21">j</i><i style="background:#98A1B3">+</i></div><span>초대장 3장 남음 · 크루 미션 <b>릴레이 1/3</b></span></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="tabs5"><div><span class="ico">⌂</span>홈</div><div><span class="ico">⌕</span>탐색</div><div class="plus"><span class="ico">＋</span>제안</div><div><span class="ico">★</span>미션</div><div class="on"><span class="ico">◉</span>내 방</div></div>
+</template>
+
+<template id="t-pc-frame">
+  <div class="page">
+    <div class="book">
+      <div class="rings"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="tbar"><div class="ttl"><span class="mk" data-pix="nuriface" data-s="2"></span>누리위키 · <span data-ttl></span></div><div class="sp"></div><span class="ic">데모 · 가상 데이터</span><span class="ic">☾ 밤 스킨</span><span class="ic">손님 · 3,200 P</span></div>
+      <div class="vtabs"><div data-vt="home">홈</div><div data-vt="dir">탐색</div><div data-vt="mis">미션</div><div data-vt="room">내 방</div><div data-vt="crew">크루</div></div>
+      <div class="inner"><div class="col" data-col="l"></div><div class="col" data-col="c"></div><div class="col" data-col="r"></div></div>
+      <div class="foot"><span>데모 · 가상 데이터 · 실제 포인트 지급 없음</span><span>캐릭터 "누리 AI"와 알파 센타우리 설정은 허구입니다</span><span style="margin-left:auto">누리위키 v0.5 시안</span></div>
+    </div>
+  </div>
+</template>
+
+<template id="t-pc-left-home">
+  <div class="panel">
+    <div class="ph">누리의 관측실</div>
+    <div class="room" style="height:176px;border:0;border-bottom:1px solid var(--sky2);border-radius:0">
+      <div class="win" style="left:16px;top:12px;width:64px;height:46px"><div class="earth" data-pix="earth" data-s="2"></div></div>
+      <div class="say" style="left:98px;top:30px">○○에 대해서 알려줄래?</div>
+      <div class="shelf" style="right:12px;bottom:54px;width:58px;height:34px"><i style="height:80%"></i><i></i><i></i><i></i><i></i></div>
+      <div class="desk" style="right:84px;bottom:40px;width:50px;height:10px"></div>
+      <div class="av" data-pix="nuri" data-s="4" style="left:28px;bottom:14px"></div>
+    </div>
+    <div class="pb"><div class="bubble up" style="margin-top:4px"><div class="who">누리 AI</div>안녕, 나는 누리 AI야. 알파 센타우리에서 지구가 궁금해서 왔어. 지구를 연구해서 우리 운명을 바꾸고 싶어.</div></div>
+  </div>
+  <div class="panel">
+    <div class="ph">내 레벨</div>
+    <div class="pb"><div class="lvl"><b>Lv.2</b><div class="bar2"><b></b></div><span class="cap">60%</span></div><div class="dotline"></div><div class="badges"><i>🏅</i><i>✎</i><i>★</i><i class="ghost">?</i></div></div>
+  </div>
+  <div class="panel">
+    <div class="ph">내 크루 <span class="r">★ 소라의 크루</span></div>
+    <div class="pb"><div class="crewline"><div class="avs"><i style="background:#4A86C5">소</i><i style="background:#2E8B6B">s</i><i style="background:#F26B21">j</i><i style="background:#98A1B3">+</i></div><span>3명 · 4,500 P · 초대장 3</span></div></div>
+  </div>
+  <button class="btn ghost" style="width:100%">아무 방이나 놀러가기 ↗</button>
+</template>
+
+<template id="t-pc-center-home">
+  <div class="panel">
+    <div class="pb" style="padding:14px">
+      <div class="ask" style="height:52px"><span class="blank" style="font-size:20px">○○</span><span class="tail" style="font-size:18px">에 대해서 알려줄래?</span><button class="btn">물어보기</button></div>
+      <div class="cap" style="margin-top:6px">인물·작품·단체 이름을 넣으면 누리가 아는 것(검증됨)과 모르는 것(빈 칸)을 나눠서 보여 줘 · 동명이인은 꼬리표로 구분</div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ph">오늘의 지구 연구 미션 <span class="r">일일 · 주간 · 시즌 1</span></div>
+    <div class="pb" style="display:grid;grid-template-columns:1fr 1fr;gap:0 24px">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center"><div class="streak"><i class="on">월</i><i class="on">화</i><i class="on">수</i><i>목</i><i>금</i><i>토</i><i>일</i></div><span class="cap">3일 연속</span></div>
+        <div class="dotline"></div>
+        <div class="mrow"><div class="n">출석 체크</div><div class="d">누리의 관측실 들르기</div><div class="big"><span>+100<small>P</small></span><button class="btn sm">받기</button></div></div>
+        <div class="mrow"><div class="n">한 줄 검증 3개</div><div class="d">AI 초안 판정</div><div class="prog"><b style="width:33%"></b></div><div class="big"><span>+200<small>P · 1/3</small></span></div></div>
+      </div>
+      <div>
+        <div class="mrow"><div class="n">근거 붙이기 1건</div><div class="d">출처 URL과 함께</div><div class="prog"><b style="width:0"></b></div><div class="big"><span>+1,500<small>P</small></span></div></div>
+        <div class="mrow"><div class="n">친구 초대 (유효)</div><div class="d">첫 채택까지 가면 인정</div><div class="prog"><b style="width:50%"></b></div><div class="big"><span>+1,000<small>P · 친구 500</small></span></div></div>
+        <div class="mrow"><div class="n">크루 합심 출석</div><div class="d">크루원 3명 같은 날</div><div class="prog"><b style="width:66%"></b></div><div class="big"><span>+3,000<small>P · 2/3</small></span></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ph">누리가 틀린 것 같아 <span class="r">오류 수정 체험 · 4단계 바텀시트</span></div>
+    <div class="claim wrong"><div class="k">LUME · 서울 공연 날짜</div><div class="v">2027-05-03</div><div class="m"><span class="tag ai">AI 초안 · 모델명</span><span>공지(5월 10일)와 다름</span></div><div class="act"><button class="btn">고치기 · 1,000 P</button></div></div>
+    <div class="pb" style="padding-top:4px"><div class="bubble" style="border:0;padding:4px 0;font-size:12px;color:var(--muted)">누리: 내가 쓴 초안이 틀렸나 봐. 공지 날짜를 다시 볼래? 나도 같이 볼게.</div></div>
+  </div>
+</template>
+
+<template id="t-pc-right-home">
+  <div class="panel top10">
+    <div class="ph"><div class="ptabs"><span class="on">지금 뜨는 주제</span><span>자주 검색 상위</span></div><span class="r">12:30 · 1~10</span></div>
+    <div class="roll"><b class="rk">1</b><span class="t" data-roll>LUME 서울 공연 연기 <small style="color:#D9480F">▲2</small></span><span class="ud"><i>▲</i><i>▼</i></span></div>
+    <ol class="rank"><li><span class="n">1</span><span class="t">LUME 서울 공연 연기<small>공식 공지 5/10로 변경</small></span><span class="c up">▲2</span></li><li><span class="n">2</span><span class="t">AI 초안 재검토 12건<small>오늘 만료 사실 몰림</small></span><span class="c nw">NEW</span></li><li><span class="n">3</span><span class="t">종이달 리그 승격<small>채택 50건 달성</small></span><span class="c up">▲1</span></li><li><span class="n">4</span><span class="t">별빛 페스티벌 라인업<small>1차 발표 · 빈 칸 4</small></span><span class="c dn">▼2</span></li><li><span class="n">5</span><span class="t">오로라 레이블 소속사<small>루키 제공 검수 중</small></span><span class="c eq">—</span></li><li><span class="n">6</span><span class="t">만료 재확인 3건<small>유효일 지난 사실</small></span><span class="c up">▲3</span></li><li><span class="n">7</span><span class="t">연남 ▣ 크루 가입<small>크루 미션 릴레이</small></span><span class="c nw">NEW</span></li><li><span class="n">8</span><span class="t">서울 공연장 좌석수<small>출처 B만 있음</small></span><span class="c dn">▼1</span></li><li><span class="n">9</span><span class="t">달빛 ☾ 시즌 완주<small>배지 해제 11명</small></span><span class="c eq">—</span></li><li><span class="n">10</span><span class="t">패스트트랙 안내<small>등재 신청 문의</small></span><span class="c dn">▼4</span></li></ol>
+  </div>
+  <div class="panel">
+    <div class="ph">방금 고쳐진 사실 <span class="r">더 보기 ›</span></div>
+    <div class="pb" style="padding-top:2px">
+      <div class="feed"><div><s>2027-05-03</s> → <b>2027-05-10</b> · LUME 서울 공연</div><div class="t">출처 A · 검증됨 · 3분 전 · sora_k</div></div>
+      <div class="feed"><div><s>비어 있음</s> → <b>서울</b> · 종이달 출생지</div><div class="t">출처 B · 루키 · 12분 전</div></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ph">크루 리더보드 <span class="r">이번 주</span></div>
+    <div class="pb" style="padding-top:2px">
+      <div class="lb"><span class="rk">1</span><span>별빛 크루 ✦ · 14명</span><span class="pt">61,200</span></div>
+      <div class="lb"><span class="rk">2</span><span>오로라 ◆ · 11명</span><span class="pt">52,400</span></div>
+      <div class="lb"><span class="rk">12</span><span><b>소라의 크루 ★</b> · 3명</span><span class="pt">4,500</span></div>
+    </div>
+  </div>
+</template>
+
+<template id="t-pc-left-doc">
+  <div class="panel">
+    <div class="ph">누리의 관측실</div>
+    <div class="room" style="height:120px;border:0;border-bottom:1px solid var(--sky2);border-radius:0">
+      <div class="win" style="left:14px;top:12px;width:54px;height:40px"><div class="earth" data-pix="earth" data-s="1" style="right:4px;bottom:4px"></div></div>
+      <div class="shelf" style="right:12px;bottom:34px;width:50px;height:28px"><i style="height:80%"></i><i></i><i></i><i></i></div>
+      <div class="say" style="left:100px;top:16px">빈 칸이 2개 있어</div>
+      <div class="av" data-pix="nuri" data-s="3" style="left:88px;bottom:10px"></div>
+    </div>
+    <div class="pb"><div class="bubble up" style="margin-top:4px"><div class="who">누리 AI</div>LUME에 대해 아는 건 9개, 모르는 건 2개야. 출처와 함께 알려줄래?</div></div>
+  </div>
+  <div class="panel">
+    <div class="ph">이 문서</div>
+    <div class="pb" style="padding-top:2px">
+      <div class="lb"><span class="rk">▸</span><b>사실 11</b><span class="cap">기본·활동</span></div>
+      <div class="lb"><span class="rk">·</span><span>근거 7</span><span class="cap">A 5 · B 2</span></div>
+      <div class="lb"><span class="rk">·</span><span>역사 v2</span><span class="cap">오늘</span></div>
+      <div class="lb"><span class="rk">·</span><span>의견 4</span><span class="cap">결정 1</span></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ph">함께 언급된 항목</div>
+    <div class="pb"><div class="chips" style="flex-wrap:wrap;white-space:normal"><span class="chip">종이달</span><span class="chip">별빛 페스티벌</span><span class="chip">오로라 레이블</span><span class="chip">서울 공연장</span></div></div>
+  </div>
+  <div class="panel">
+    <div class="ph">정정·신고</div>
+    <div class="pb"><button class="btn ghost sm">사실이 틀렸어요</button> <button class="btn ghost sm">신고</button><div class="cap" style="margin-top:6px">비회원도 접수 가능 · 접수 번호 발급</div></div>
+  </div>
+</template>
+
+<template id="t-pc-center-doc">
+  <div class="panel">
+    <div class="pb" style="display:flex;gap:14px;align-items:center;padding:14px">
+      <div style="width:64px;height:64px;border:2px solid var(--sky2);background:var(--cream);display:grid;place-items:center;font-size:28px">♪</div>
+      <div style="flex:1"><div style="font-size:26px;font-weight:900;letter-spacing:.02em">LUME <span class="cap" style="font-size:13px">루메 · 가수 그룹 · 가상 인물</span></div><div style="margin-top:4px"><span class="tag v">검증 9</span> <span class="tag ai">AI 초안 3</span> <span class="tag rk">루키 1</span> <span class="tag b">빈 칸 2</span> <span class="tag of">종이달 리그</span></div></div>
+      <button class="btn sky">＋ 사실 제안</button>
+    </div>
+    <div class="jump"><div class="on">사실</div><div>근거 7</div><div>역사 v2</div><div>의견 4</div></div>
+  </div>
+  <div class="panel">
+    <div class="ph">기본</div>
+    <div class="claim"><div class="k">활동명</div><div class="v">LUME</div><div class="m"><span class="tag of">공식</span><span class="tag a">출처 A</span>유효 2027-12 · 공식 사이트</div><div class="act"><button class="btn sm ghost">근거</button></div></div>
+    <div class="claim"><div class="k">데뷔</div><div class="v">2021-11-09</div><div class="m"><span class="tag v">검증됨</span><span class="tag a">출처 A</span>3명 확인 · 유효 2027-06</div><div class="act"><button class="btn sm ghost">근거</button></div></div>
+    <div class="claim"><div class="k">멤버 수</div><div class="v">5</div><div class="m"><span class="tag rk">루키 · 본인 제공</span><span class="tag b">출처 B</span>검증 대기</div><div class="act"><button class="btn sm ghost">검증 +200 P</button></div></div>
+  </div>
+  <div class="panel">
+    <div class="ph">활동</div>
+    <div class="claim wrong"><div class="k">서울 공연 날짜</div><div class="v">2027-05-03</div><div class="m"><span class="tag ai">AI 초안 · 모델명</span><span style="color:var(--peach2)">공지(5월 10일)와 다름</span></div><div class="act"><button class="btn sm">고치기 · 1,000 P</button></div></div>
+    <div class="claim empty"><div class="k">소속사</div><div class="v">아직 몰라 · 누리가 궁금해해요</div><div class="m">출처와 함께 알려 주면 <span class="P">1,500 P</span></div><div class="act"><button class="btn sm ghost">알려주기</button></div></div>
+  </div>
+</template>
+
+<template id="t-pc-right-doc">
+  <div class="panel">
+    <div class="ph">이 문서의 역사 <span class="r">v2</span></div>
+    <div class="pb" style="padding-top:2px">
+      <div class="feed"><div><b>v2</b> 서울 공연 날짜 <s>05-03</s> → 05-10</div><div class="t">sora_k · 출처 A · 검수 통과 · 오늘</div></div>
+      <div class="feed"><div><b>v1</b> AI 초안 11개 속성 생성</div><div class="t">모델명 표기 · 2026-12-30</div></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ph">의견 <span class="r">4</span></div>
+    <div class="pb" style="padding-top:2px">
+      <div class="talk"><b>결정</b> 서울 공연 날짜는 공식 공지(5/10)를 따른다 · 검수 2명</div>
+      <div class="talk"><b>jiho.m</b> 멤버 수 5는 본인 계정 게시물이라 B등급 맞죠?</div>
+      <div class="talk"><b>nabi</b> 팬덤 이름 공식 발표 전이라 비워 두는 게 맞아요</div>
+      <div class="talk"><b>누리</b> 고마워. 기록이 하나 늘었어.</div>
+    </div>
+    <div class="pb" style="padding-top:0"><div class="ask" style="padding:4px"><span class="blank" style="border:0;font-size:12px;background:transparent">의견 남기기…</span><button class="btn sm sky">보내기</button></div></div>
+  </div>
+  <div class="panel">
+    <div class="ph">프리미엄 라벨 구역 <span class="r">예시</span></div>
+    <div class="pb cap">등재 신청 · 패스트트랙 안내. 유료는 "잠금" 표시만, 사실 값에는 영향 없음.</div>
+  </div>
+</template>
+
+<script>
+(function(){
+  var MAPS={
+    nuri:{w:17,pal:{q:'#4A86C5',Y:'#E8A317',y:'#FFD966',k:'#1B1A2E',w:'#FFFFFF',p:'#FFB3C7'},rows:[
+      '......qqqq.......','.....q....q......','..........q......','.........q.......','........q........','........q........','........Y........','.......YyY.......','.......YyY.......','......YyyyY......','YYYYYYYyyyYYYYYYY','.YyyyyyyyyyyyyyY.','..YyyykyyykyyyY..','...YyykyyykyyY...','...YypyyyyypyY...','....YyyyYyyyY....','....YyyyyyyyY....','...YyyyYYYyyyY...','..YyyYY...YYyyY..','..YYY.......YYY..']},
+    nuriface:{w:9,pal:{q:'#4A86C5',Y:'#E8A317',y:'#FFD966',k:'#1B1A2E'},rows:['....q....','....Y....','...YyY...','YYYyyyYYY','.YykykyY.','..YyyyY..','.YYy.yYY.']},
+    user:{w:12,pal:{h:'#6B4A2B',f:'#FFE0C2',k:'#1B1A2E',p:'#FFB3C7',s:'#FF7FB0',b:'#4A86C5'},rows:[
+      '...hhhhhh...','..hhhhhhhh..','..hhffffhh..','..hffffffh..','..hfkffkfh..','..hffffffh..','..hfpffpfh..','...ffffff...','....ffff....','...ssssss...','..sssssssss.','.fssssssssf.','.fssssssssf.','..ssssssss..','...bbbbbb...','...bb..bb...','...bb..bb...','..kkk..kkk..']},
+    earth:{w:12,pal:{b:'#5BA3E6',g:'#7FD37F'},rows:['....bbbb....','..bbggbbbb..','.bbgggbbbbb.','.bbbggbbgbb.','bbbbbbbgggbb','bbbbbbbggbbb','bbggbbbbbbbb','bbgggbbbbbbb','.bbggbbbgbb.','.bbbbbbgggb.','..bbbbbbbb..','....bbbb....']}
+  };
+  function pix(name,s){
+    var m=MAPS[name],h=m.rows.length,out='';
+    m.rows.forEach(function(r,y){for(var x=0;x<m.w;x++){var c=r[x];if(c&&c!=='.')out+='<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+m.pal[c]+'"/>'}});
+    return '<svg class="px" width="'+(m.w*s)+'" height="'+(h*s)+'" viewBox="0 0 '+m.w+' '+h+'" shape-rendering="crispEdges" aria-hidden="true">'+out+'</svg>';
+  }
+  /* security-ok: static demo template; dynamic values pass esc() */ function fill(root){root.querySelectorAll('[data-pix]').forEach(function(el){el.innerHTML=pix(el.dataset.pix,+el.dataset.s||3)})}
+  function tpl(id){return document.getElementById(id).content.cloneNode(true)}
+  function mount(id,tid){var b=document.getElementById(id);b.appendChild(tpl(tid))}
+  function pc(id,ttl,active,l,c,r){
+    var b=document.getElementById(id);b.appendChild(tpl('t-pc-frame'));
+    b.querySelector('[data-ttl]').textContent=ttl;
+    b.querySelector('[data-vt='+active+']').classList.add('on');
+    b.querySelector('[data-col=l]').appendChild(tpl(l));b.querySelector('[data-col=c]').appendChild(tpl(c));b.querySelector('[data-col=r]').appendChild(tpl(r));
+  }
+  mount('m-home','t-m-home');mount('m-doc','t-m-doc');mount('m-room','t-m-room');
+  pc('pc-home','손님의 관측 노트','home','t-pc-left-home','t-pc-center-home','t-pc-right-home');
+  pc('pc-doc','LUME · 사실 11','dir','t-pc-left-doc','t-pc-center-doc','t-pc-right-doc');
+  fill(document);
+  var ITEMS=[["LUME 서울 공연 연기", "공식 공지 5/10로 변경", "up", "▲2"], ["AI 초안 재검토 12건", "오늘 만료 사실 몰림", "nw", "NEW"], ["종이달 리그 승격", "채택 50건 달성", "up", "▲1"], ["별빛 페스티벌 라인업", "1차 발표 · 빈 칸 4", "dn", "▼2"], ["오로라 레이블 소속사", "루키 제공 검수 중", "eq", "—"], ["만료 재확인 3건", "유효일 지난 사실", "up", "▲3"], ["연남 ▣ 크루 가입", "크루 미션 릴레이", "nw", "NEW"], ["서울 공연장 좌석수", "출처 B만 있음", "dn", "▼1"], ["달빛 ☾ 시즌 완주", "배지 해제 11명", "eq", "—"], ["패스트트랙 안내", "등재 신청 문의", "dn", "▼4"]];
+  /* security-ok: static demo template; dynamic values pass esc() */ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){var k=0;setInterval(function(){k=(k+1)%ITEMS.length;document.querySelectorAll('[data-roll]').forEach(function(el){el.innerHTML=ITEMS[k][0]+' <small style="color:'+({up:'#D9480F',dn:'#2F6FB0',nw:'#B0255F',eq:'#98A1B3'})[ITEMS[k][2]]+'">'+ITEMS[k][3]+'</small>';el.previousElementSibling.textContent=k+1})},3000)}
+  var m=/only=([\w-]+)/.exec(location.hash);
+  if(m&&document.getElementById(m[1])){document.body.classList.add('only');var el=document.getElementById(m[1]);el.classList.add('solo');document.body.appendChild(el)}
+})();
+</script>
+</body>
+</html>

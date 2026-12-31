@@ -87,6 +87,7 @@ The agent connects Futu MCP and Hy4 preview to WorkBuddy, pulls quotes for a Hon
 | [TokenForge](./TokenForge/) | Estimate token usage before and after rewriting a coding prompt |
 | [Alice AI Agent](./Alice-AI-Agent/) | Four isolated Slack bots, one per LLM provider, on a single iMac · hard budget caps · bot-to-bot handoff · zero inbound ports |
 | [AI Investor](./AIInvestor/) | Multilingual Telegram bot that explains stocks from different investment perspectives |
+| [NURIWIKI](./NURIWIKI/) · [demo](https://nuriwiki.ai/demo/) | Korean fact wiki: LLM drafts each attribute, people verify it with grade-A/B sources and earn rewards · business plan v3.2, retro design samples, fictional-data demo |
 
 <details>
 <summary>Tools in development and experimental projects</summary>

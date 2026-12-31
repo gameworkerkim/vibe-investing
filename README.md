@@ -87,6 +87,7 @@ WorkBuddy에 Futu MCP와 Hy4 preview를 연결해 홍콩·미국 관심 종목�
 | [TokenForge](./TokenForge/) | 코딩 프롬프트를 바꾸기 전후의 토큰 사용량 추정 |
 | [Alice AI Agent](./Alice-AI-Agent/) | iMac 한 대에서 LLM 공급자별 Slack 봇 4개를 격리 운영 · 예산 하드캡 · 봇 간 위임 · 인바운드 0 |
 | [AI Investor](./AIInvestor/) | 서로 다른 투자 관점으로 종목을 해설하는 다국어 텔레그램 봇 |
+| [NURIWIKI](./NURIWIKI/) · [데모](https://nuriwiki.ai/demo/) | AI 초안을 사람이 A급 1건·B급 2건 출처로 검증하고 보상받는 사실 위키 · 기획서 v3.2, 레트로 디자인 샘플, 가상 데이터 데모 |
 
 <details>
 <summary>개발 중인 도구와 실험 프로젝트</summary>

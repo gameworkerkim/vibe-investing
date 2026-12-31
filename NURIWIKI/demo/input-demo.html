@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ko" data-skin="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NuriWiki 입력기 데모 · Phase 0</title>
+<meta name="description" content="NuriWiki 입력기 데모. 네이티브 입력, 한글 IME 가드, AI 제안 칩, 빠른 이모지. 외부 라이브러리 없이 동작합니다.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%230B1026'/%3E%3Cpath fill='%237FE3C4' d='M3 3h2v10H3zM5 5h2v2H5zM7 7h2v2H7zM9 9h2v2H9zM11 3h2v10h-2z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="demo.css">
+<link rel="stylesheet" href="input-demo.css">
+</head>
+<body>
+<a class="skip" href="#lab">본문으로 건너뛰기</a>
+<div class="frame">
+  <header class="top" role="banner">
+    <a class="brand" href="./" aria-label="NuriWiki 데모로"><svg width="18" height="18" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><rect width="16" height="16" fill="#0B1026"/><path fill="#7FE3C4" d="M3 3h2v10H3zM5 5h2v2H5zM7 7h2v2H7zM9 9h2v2H9zM11 3h2v10h-2z"/></svg><span>NuriWiki</span></a>
+    <span style="flex:1;color:#B9B6D6;font-size:12.5px;text-align:right">입력기 데모 · Phase 0</span>
+    <button class="btn sm ghost" id="theme" type="button" aria-label="밤 스킨으로">밤</button>
+    <a class="btn sm ghost" href="./">데모로</a>
+  </header>
+  <div class="band" role="note">데모 · 가상 데이터 · 외부 라이브러리 0KB · AI 제안은 규칙 기반 모의</div>
+  <main class="lab" id="lab">
+    <h1 class="px">누리위키 입력기</h1>
+    <p class="lead">네이티브 입력이 코어입니다. 한글 IME 조합 중에는 AI 호출과 값 변형을 보류하고, 제안은 <b>AI 제안</b> 칩으로 보여 준 뒤 <b>적용</b>을 눌러야 반영됩니다. 이모지는 모바일 OS 키보드와 최근/큐레이션 바로 씁니다.</p>
+
+    <section class="card" aria-labelledby="val-h">
+      <h2 id="val-h"><span class="tag ai">D3</span> 값 입력 · AI 정규화</h2>
+      <p class="small">전각 숫자·날짜 표기를 입력하면 디바운스 후 정규화 제안이 뜹니다. 한글 조합 중에는 제안이 뜨지 않습니다.</p>
+      <label class="lbl" for="val">값</label>
+      <input class="in" id="val" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" placeholder="예: ２０２７년 ５월 ３일 · 2027.5.3 · @serin_lume">
+      <div class="quick" id="val-quick">
+        <button class="btn sm ghost" type="button" data-fill="２０２７년 ５월 ３일">전각 날짜</button>
+        <button class="btn sm ghost" type="button" data-fill="2027.5.3">점 표기</button>
+        <button class="btn sm ghost" type="button" data-fill="@serin_lume">핸들</button>
+      </div>
+      <div class="status">
+        <span class="ime-pill" id="val-ime" role="status">입력 대기</span>
+        <span class="tiny" id="val-meta">0자</span>
+        <span class="tiny">Debounce 350ms · AbortController</span>
+      </div>
+      <div class="ai-box" id="val-ai" hidden aria-live="polite"></div>
+    </section>
+
+    <section class="card" aria-labelledby="url-h">
+      <h2 id="url-h"><span class="tag ai">D3</span> 출처 URL · 등급 추출</h2>
+      <p class="small">URL에서 제목·발표 주체·날짜를 추출하고 등급을 추정합니다. 커뮤니티·익명 글은 근거로 쓸 수 없습니다.</p>
+      <label class="lbl" for="url">출처 URL</label>
+      <input class="in" id="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" placeholder="https://">
+      <div class="quick" id="url-quick">
+        <button class="btn sm ghost" type="button" data-fill="https://lume.example/notice/2027-05-10">공식 공지</button>
+        <button class="btn sm ghost" type="button" data-fill="https://news.example.com/article/123">독립 보도</button>
+        <button class="btn sm ghost" type="button" data-fill="https://theqoo.net/123">커뮤니티</button>
+        <button class="btn sm ghost" type="button" data-fill="lume.example/notice/2027-05-10">스킴 없음</button>
+      </div>
+      <div class="status">
+        <span class="ime-pill" id="url-ime" role="status">입력 대기</span>
+        <span class="tiny">A 공식 1건 또는 B 독립 2건</span>
+      </div>
+      <div class="ai-box" id="url-ai" hidden aria-live="polite"></div>
+      <div class="chosen" id="url-chosen" hidden></div>
+    </section>
+
+    <section class="card" aria-labelledby="talk-h">
+      <h2 id="talk-h"><span class="tag verified">D4</span> 의견 입력 · 한글 IME · 이모지</h2>
+      <p class="small">한글을 조합해 보세요. 조합이 끝난 뒤에만 입력 이벤트가 확정됩니다. 빠른 이모지는 최근 사용을 기기에만 저장합니다.</p>
+      <label class="lbl" for="talk">의견</label>
+      <textarea class="in" id="talk" rows="4" enterkeyhint="enter" placeholder="사실과 출처만 남겨 주세요. 한글 조합을 테스트해 보세요."></textarea>
+      <div class="quick">
+        <button class="btn sm ghost" type="button" id="talk-fill">문장 예시</button>
+        <button class="btn sm ghost" type="button" id="talk-clear">비우기</button>
+        <span class="tiny" style="align-self:center">모바일에서는 OS 이모지 키보드 사용</span>
+      </div>
+      <div class="status">
+        <span class="ime-pill" id="talk-ime" role="status">입력 대기</span>
+        <span class="tiny" id="talk-meta">0자</span>
+      </div>
+      <div class="emoji-bar" id="emoji-bar"></div>
+      <div class="log" id="talk-log" aria-live="off">IME 이벤트 로그가 여기에 표시됩니다.</div>
+      <p class="note">이모지는 사실 속성(D3)에는 넣지 않고 의견(D4)·프로필에만 허용합니다.</p>
+    </section>
+
+    <section class="card" aria-labelledby="narr-h">
+      <h2 id="narr-h"><span class="tag official">P2</span> 서술형 문단 · textarea + 미리보기</h2>
+      <p class="small">라이브러리 없이 소스 편집과 미리보기를 분리합니다. 굵게(<code>**문장**</code>)와 링크만 미리보기로 확인합니다.</p>
+      <label class="lbl" for="narr">문단</label>
+      <textarea class="in" id="narr" rows="4" placeholder="예: **루메**는 2024년 데뷔했다. 공식 공지는 https://lume.example/notice 에서 확인할 수 있다."></textarea>
+      <div class="quick">
+        <button class="btn sm ghost" type="button" id="narr-preview-btn">미리보기</button>
+        <button class="btn sm ghost" type="button" id="narr-clear">비우기</button>
+      </div>
+      <div class="ai-box" id="narr-preview" hidden></div>
+    </section>
+
+    <section class="card plain">
+      <div class="row between">
+        <div>
+          <b>실제 데모에 적용된 입력기</b>
+          <div class="small">D3 값 입력의 정규화 제안과 D4 의견의 빠른 이모지가 같은 <span class="kbd">input-kit.js</span>를 씁니다.</div>
+        </div>
+        <a class="btn sm primary" href="./#/e/lume?f=%EC%84%9C%EC%9A%B8%20%EA%B3%B5%EC%97%B0%20%EB%82%A0%EC%A7%9C">데모에서 D3 열기</a>
+      </div>
+      <p class="note mt" id="api-mode">AI 제안: 로컬 규칙 모의 · URL에 <code>?api=https://staging-api.nuriwiki.ai</code>를 붙이면 Worker API를 사용합니다.</p>
+      <p class="note mt" id="event-stats" aria-live="polite">이벤트: 아직 없음</p>
+      <p class="note mt">이 페이지는 실제 데이터를 전송·저장하지 않습니다. 빠른 이모지 최근 목록만 이 브라우저의 localStorage에 저장됩니다.</p>
+    </section>
+  </main>
+</div>
+
+<script src="input-kit.js"></script>
+<script>
+(function () {
+  'use strict';
+  var NI = window.NuriInput;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function tag(text, cls) { return el('span', 'tag ' + cls, text); }
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  var apiParam = new URLSearchParams(location.search).get('api');
+  if (apiParam && /^https?:\/\//.test(apiParam)) window.NURI_API_BASE = apiParam;
+  if (NI.apiBase()) {
+    $('#api-mode').textContent = 'AI 제안: Worker API 사용 중 (' + NI.apiBase() + ')';
+  }
+
+  var eventCounts = {};
+  function track(name) {
+    NI.track(name);
+  }
+  window.addEventListener('nuri:input-event', function (ev) {
+    var name = ev.detail && ev.detail.name;
+    if (!name) return;
+    eventCounts[name] = (eventCounts[name] || 0) + 1;
+    var parts = Object.keys(eventCounts).map(function (k) { return k + ' ' + eventCounts[k]; });
+    $('#event-stats').textContent = '이벤트: ' + parts.join(' · ');
+  });
+
+  var dark = false;
+  $('#theme').onclick = function () {
+    dark = !dark;
+    document.documentElement.dataset.skin = dark ? 'night' : 'day';
+    $('#theme').textContent = dark ? '낮' : '밤';
+    $('#theme').setAttribute('aria-label', dark ? '낮 스킨으로' : '밤 스킨으로');
+  };
+
+  /* ---------- 값 입력 + AI 정규화 ---------- */
+  var val = $('#val'), valAi = $('#val-ai'), valIme = $('#val-ime'), valMeta = $('#val-meta');
+  function updateValMeta() { valMeta.textContent = val.value.length + '자'; }
+  val.addEventListener('input', updateValMeta);
+  var valGuardTracked = false;
+  var valCtl = NI.attachAI(val, {
+    delay: 350,
+    suggest: async function (value, ctx) {
+      if (!value.trim()) return null;
+      var signal = ctx && ctx.signal;
+      try {
+        var fromApi = await NI.apiNormalize(value, signal);
+        if (fromApi) return { value: fromApi.value, isDate: fromApi.kind === 'date', engine: 'api' };
+      } catch (e) {}
+      var norm = NI.normalizeValue(value, 'auto');
+      if (!norm || norm === value) return null;
+      return { value: norm, isDate: /^\d{4}-\d{2}-\d{2}$/.test(norm), engine: 'rules' };
+    },
+    onSuggestion: function (s) {
+      /* security-ok: static demo template; dynamic values pass esc() */ if (!s) { valAi.hidden = true; valAi.innerHTML = ''; return; }
+      track('suggestion_shown');
+      /* security-ok: static demo template; dynamic values pass esc() */ valAi.hidden = false; valAi.innerHTML = '';
+      var row = el('div', 'ai-sug');
+      row.append(tag('AI 제안', 'ai'));
+      var txt = el('span', 'txt grow');
+      txt.append(s.isDate ? '날짜 형식으로 정규화: ' : '값 정리: ');
+      txt.append(el('code', null, s.value));
+      row.append(txt);
+      var apply = el('button', 'btn sm primary', '적용'); apply.type = 'button';
+      var dismiss = el('button', 'btn sm ghost', '닫기'); dismiss.type = 'button';
+      apply.onclick = function () {
+        track('suggestion_applied');
+        val.value = s.value; updateValMeta();
+        /* security-ok: static demo template; dynamic values pass esc() */ valAi.hidden = true; valAi.innerHTML = '';
+        val.dispatchEvent(new Event('input', { bubbles: true }));
+        val.focus();
+      };
+      /* security-ok: static demo template; dynamic values pass esc() */ dismiss.onclick = function () { track('suggestion_dismissed'); valAi.hidden = true; valAi.innerHTML = ''; val.focus(); };
+      row.append(apply, dismiss);
+      valAi.append(row);
+    },
+    onComposing: function (flag) {
+      if (flag && !valGuardTracked) { valGuardTracked = true; track('composition_guard'); }
+      if (!flag) valGuardTracked = false;
+      valIme.textContent = flag ? '한글 조합 중 · AI 호출 보류' : '입력 완료';
+      valIme.classList.toggle('on', flag);
+    },
+    onPending: function (pending) {
+      if (pending) { valIme.textContent = 'AI 제안 계산 중…'; valIme.classList.remove('on'); }
+      else if (!valCtl.isComposing()) { valIme.textContent = '입력 완료'; valIme.classList.remove('on'); }
+    }
+  });
+  $$('#val-quick [data-fill]').forEach(function (b) {
+    b.onclick = function () {
+      val.value = b.dataset.fill; updateValMeta();
+      val.dispatchEvent(new Event('input', { bubbles: true }));
+      val.focus();
+    };
+  });
+
+  /* ---------- 출처 URL ---------- */
+  var url = $('#url'), urlAi = $('#url-ai'), urlIme = $('#url-ime'), urlChosen = $('#url-chosen');
+  function gradeTag(gr) {
+    if (gr === 'A') return tag('A 공식', 'gA');
+    if (gr === 'B') return tag('B 독립', 'gB');
+    return tag('근거 없음', 'gN');
+  }
+  function showChosen(src) {
+    /* security-ok: static demo template; dynamic values pass esc() */ urlChosen.hidden = false; urlChosen.innerHTML = '';
+    var card = el('div', 'source-card');
+    var top = el('div', 'row between');
+    top.append(el('b', null, '선택된 출처'));
+    top.append(gradeTag(src.gr));
+    card.append(top);
+    card.append(el('div', null, src.title));
+    card.append(el('div', 'tiny', src.by + (src.date ? ' · ' + src.date : '')));
+    card.append(el('div', 'tiny', src.url));
+    urlChosen.append(card);
+  }
+  NI.attachAI(url, {
+    delay: 300,
+    suggest: async function (value, ctx) {
+      if (!value.trim()) return null;
+      var norm = NI.normalizeUrl(value);
+      var src = null;
+      try { src = await NI.apiSource(value, ctx && ctx.signal); } catch (e) {}
+      if (!src) src = NI.extractSource(norm);
+      if (!src) return { invalid: true, norm: norm };
+      var finalNorm = src.url || norm;
+      return { norm: finalNorm, src: src, needNorm: finalNorm !== value, engine: src.fetched ? 'fetch' : 'rules' };
+    },
+    onSuggestion: function (s) {
+      /* security-ok: static demo template; dynamic values pass esc() */ if (!s) { urlAi.hidden = true; urlAi.innerHTML = ''; urlIme.textContent = '입력 대기'; return; }
+      /* security-ok: static demo template; dynamic values pass esc() */ urlAi.hidden = false; urlAi.innerHTML = '';
+      var row = el('div', 'ai-sug');
+      if (s.invalid) {
+        row.append(tag('AI 제안', 'ai'));
+        row.append(el('span', 'txt grow', 'https://로 시작하는 URL을 입력하세요.'));
+        urlAi.append(row);
+        urlIme.textContent = 'URL 확인 필요';
+        return;
+      }
+      track('suggestion_shown');
+      row.append(tag('AI 제안', 'ai'));
+      var card = el('div', 'ai-card grow');
+      card.append(el('div', 'ttl', s.src.title));
+      card.append(el('div', 'meta', s.src.by + (s.src.date ? ' · ' + s.src.date : '')));
+      card.append(gradeTag(s.src.gr));
+      if (s.needNorm) card.append(el('div', 'tiny', 'URL 정규화 제안: ' + s.norm));
+      if (s.src.gr === null) card.append(el('div', 'warn', '커뮤니티·익명 글은 근거로 쓸 수 없습니다.'));
+      row.append(card);
+      if (s.needNorm) {
+        var normBtn = el('button', 'btn sm', 'URL 적용'); normBtn.type = 'button';
+        normBtn.onclick = function () {
+          url.value = s.norm;
+          url.dispatchEvent(new Event('input', { bubbles: true }));
+          url.focus();
+        };
+        row.append(normBtn);
+      }
+      if (s.src.gr) {
+        var use = el('button', 'btn sm primary', '이 출처 사용'); use.type = 'button';
+        /* security-ok: static demo template; dynamic values pass esc() */ use.onclick = function () { track('source_applied'); showChosen(s.src); urlAi.hidden = true; urlAi.innerHTML = ''; };
+        row.append(use);
+      }
+      var dismiss = el('button', 'btn sm ghost', '닫기'); dismiss.type = 'button';
+      /* security-ok: static demo template; dynamic values pass esc() */ dismiss.onclick = function () { track('suggestion_dismissed'); urlAi.hidden = true; urlAi.innerHTML = ''; url.focus(); };
+      row.append(dismiss);
+      urlAi.append(row);
+      urlIme.textContent = s.src.gr === null ? '근거로 사용 불가' : '출처 추출 완료';
+    }
+  });
+  $$('#url-quick [data-fill]').forEach(function (b) {
+    b.onclick = function () {
+      url.value = b.dataset.fill;
+      url.dispatchEvent(new Event('input', { bubbles: true }));
+      url.focus();
+    };
+  });
+
+  /* ---------- 의견 · IME · 이모지 ---------- */
+  var talk = $('#talk'), talkIme = $('#talk-ime'), talkMeta = $('#talk-meta'), talkLog = $('#talk-log');
+  function updateTalkMeta() { talkMeta.textContent = talk.value.length + '자'; }
+  function addLog(msg) {
+    var t = new Date().toLocaleTimeString('ko-KR', { hour12: false });
+    var lines = [t + '  ' + msg].concat((talkLog.dataset.lines || '').split('\n').filter(Boolean));
+    lines = lines.slice(0, 6);
+    talkLog.dataset.lines = lines.join('\n');
+    talkLog.textContent = lines.join('\n');
+  }
+  function setTalkIme(composing) {
+    talkIme.textContent = composing ? '한글 조합 중 · 값 변형/AI 호출 보류' : '입력 완료';
+    talkIme.classList.toggle('on', composing);
+  }
+  talk.addEventListener('input', updateTalkMeta);
+  NI.attachComposition(talk, {
+    onStart: function () { track('composition_guard'); setTalkIme(true); addLog('compositionstart'); },
+    onEnd: function () { setTalkIme(false); addLog('compositionend'); },
+    onComposing: function () { setTalkIme(true); },
+    onInput: function () { setTalkIme(false); updateTalkMeta(); addLog('input 확정'); },
+    onSettled: function () { setTalkIme(false); updateTalkMeta(); }
+  });
+  NI.mountEmojiBar($('#emoji-bar'), talk, {
+    onInsert: function (emoji) { track('emoji_inserted'); addLog('이모지 삽입 ' + emoji); }
+  });
+  $('#talk-fill').onclick = function () {
+    talk.value = '공연이 5월 10일로 연기됐습니다.';
+    updateTalkMeta();
+    talk.dispatchEvent(new Event('input', { bubbles: true }));
+    talk.focus();
+  };
+  $('#talk-clear').onclick = function () {
+    talk.value = ''; updateTalkMeta();
+    talk.dispatchEvent(new Event('input', { bubbles: true }));
+    talk.focus();
+  };
+
+  /* ---------- P2 서술형 문단: textarea + 미리보기 ---------- */
+  var narr = $('#narr'), narrPreview = $('#narr-preview');
+  function renderNarrative(text) {
+    var safe = esc(text)
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/(https?:\/\/[^\s<]+)/g, function (url) {
+        return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + '</a>';
+      });
+    return safe.split(/\n{2,}/).map(function (p) {
+      return '<p>' + p.replace(/\n/g, '<br>') + '</p>';
+    }).join('');
+  }
+  $('#narr-preview-btn').onclick = function () {
+    narrPreview.hidden = false;
+    /* security-ok: static demo template; dynamic values pass esc() */ narrPreview.innerHTML = renderNarrative(narr.value) || '<p class="small">내용을 입력하세요.</p>';
+    track('narrative_preview');
+  };
+  $('#narr-clear').onclick = function () {
+    /* security-ok: static demo template; dynamic values pass esc() */ narr.value = ''; narrPreview.hidden = true; narrPreview.innerHTML = ''; narr.focus();
+  };
+})();
+</script>
+</body>
+</html>
