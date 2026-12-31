@@ -17,6 +17,7 @@ export const CTI_GROUP_FALLBACK = { id: "other", title_ko: "기타 CTI", title_e
 
 /** Featured CTI reports (basename match) — order = display order */
 export const FEATURED_CTI_PATHS = [
+  "CTI-2026-12-31-Tving_KR.md",
   "CTI-2026-1010-HWP_KR.md",
   "CTI-2026-1008-FortiBleed.md",
   "CTI-2026-10-07-Qilin-Japan-Arrest.md",
